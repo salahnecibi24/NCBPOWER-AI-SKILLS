@@ -2,21 +2,23 @@
 
 ## Purpose
 
-NCBPOWER AI SKILLS packages a local governance layer for DeepSeek Harness. It has four jobs:
+NCBPOWER AI SKILLS packages a local, host-neutral governance layer for coding agents. It has four jobs:
 
 1. Decide when a skill may be used.
 2. Create project instructions for new projects.
 3. Ask the right question when work starts on an existing project.
-4. Keep design and programming rules visible across projects and languages.
+4. Keep design and programming rules visible across projects, languages, and agent hosts.
 
 It is intentionally file-based. There is no runtime server, database, account, or dashboard.
 
 ## Layers
 
 ```text
-Built-in DSH behavior
+Host agent runtime
         |
-User-level global constitution (AGENTS.md)
+Native global instruction file (CLAUDE.md, .codex/AGENTS.md, ...)
+        |
+NCBPOWER core AGENTS.md (directly for DSH; through a managed block for other hosts)
         |
 Project instructions (AGENTS.md / CLAUDE.md / docs/agents)
         |
@@ -27,40 +29,61 @@ Selected skill content
 
 The user's direct request is above all of these. System and developer instructions are above the user-level files. The Global Design and Coding Constitution is a floor: a project can add to it but cannot weaken it without the user's direct request.
 
+DSH uses the core `AGENTS.md` directly as its native global instruction file. Claude Code, Codex, and generic hosts load their own native instruction file; the installer adds a managed block that points to the core.
+
+Project instructions are portable across hosts. The core tells every agent to read `AGENTS.md` and `CLAUDE.md` at the start of work, even when the host normally loads a different project filename. The bootstrap therefore only needs to write one canonical project file, `AGENTS.md`.
+
 ## Installable payload
 
-The installer copies the `dsh/` directory and the `skills/` directory into a DSH home.
+The `core/` directory is host-neutral content. The `skills/` directory follows the Agent Skills convention. The installer copies them to the adapter's paths.
 
-| Repository source | Installed path | Role |
-|---|---|---|
-| `dsh/AGENTS.md` | `<dsh-home>/AGENTS.md` | Global DSH constitution |
-| `dsh/memory/` | `<dsh-home>/memory/` | Preferences, skill metadata, project log, constitutions |
-| `dsh/bootstrap/` | `<dsh-home>/bootstrap/` | Project instruction templates |
-| `dsh/scripts/bootstrap-project.mjs` | `<dsh-home>/scripts/bootstrap-project.mjs` | Project bootstrap |
-| `skills/` | `<dsh-home>/skills/` | 80 active skills + 6 retired aliases |
-| `licenses/` | `<dsh-home>/memory/licenses/` | Third-party license texts |
-| `LICENSE` | `<dsh-home>/memory/licenses/NCBPOWER-AI-SKILLS-MIT.txt` | Custom MIT license |
+| Repository source | Installed role |
+|---|---|
+| `core/AGENTS.md` | Global Agent Constitution |
+| `core/memory/` | Preferences, skill metadata, project log, constitutions |
+| `core/bootstrap/` | Project instruction templates |
+| `core/scripts/bootstrap-project.mjs` | Project bootstrap |
+| `skills/` | 80 active skills + 6 retired aliases |
+| `licenses/` | Third-party license texts |
+| `LICENSE` | Custom MIT license |
+
+The installer also writes a managed instruction block into the host's native instruction file unless the core `AGENTS.md` is itself that native file (DSH's default).
 
 ## Path tokens
 
-Governance files and project templates are distributed with `{{DSH_HOME}}` placeholders. The installer replaces them with the absolute target path when copying.
+Core files and project templates use `{{CORE_HOME}}`. The installer replaces it with the absolute core path when copying. The bootstrap can also substitute it if the templates are read directly from the source tree.
 
 Project templates contain two kinds of placeholders:
 
-- `{{DSH_HOME}}`: rendered by the installer.
+- `{{CORE_HOME}}`: rendered by the installer.
 - `{{PROJECT_NAME}}`, `{{DATE}}`, `{{ROOT}}`, `{{STACK}}`, `{{COMMANDS}}`, `{{TRACKER_NAME}}`, and `{{TRACKER_SUMMARY}}`: rendered by the project bootstrap.
 
-The bootstrap script can also substitute `{{DSH_HOME}}` itself, so it works if the templates are read directly from the source tree. In the installed copy the token is already resolved.
+The native instruction block uses absolute paths for the core, the bootstrap, and the skill directory. That keeps it independent of the agent's working directory.
+
+## Adapters
+
+An adapter decides the core path, the native instruction file, and the skills directory.
+
+| Profile | Core | Native instruction file | Skills |
+|---|---|---|---|
+| `dsh` | `~/.dsh` | `<core>/AGENTS.md` directly | `~/.dsh/skills` |
+| `claude-code` | `~/.ncbpower` | `<home>/.claude/CLAUDE.md` plus managed block | `<home>/.claude/skills` |
+| `codex` | `~/.ncbpower` | `<home>/.codex/AGENTS.md` plus managed block | `<home>/.agents/skills` |
+| `generic` | `--core-home` or `~/.ncbpower` | `--instructions-file` plus managed block | `--skills-dir` |
+
+Claude Code and Codex share the `~/.ncbpower` core by default. DSH keeps `~/.dsh` to preserve its existing layout and memory. `--core-home` can unify cores or use a custom location; `--home`, `--dsh-home`, `--instructions-file`, and `--skills-dir` override individual paths.
+
+The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- NCBPOWER-AI-SKILLS:END -->`. For a host that uses it, the installer appends it when absent and refreshes it only with `--force`. It backs up the host instruction file before any change and never replaces the whole file. DSH's default core `AGENTS.md` is the native file itself and follows payload rules.
 
 ## Session flow
 
-1. DSH loads `<dsh-home>/AGENTS.md`.
-2. The agent reads project instructions when a project is present.
-3. New project without `AGENTS.md`/`CLAUDE.md`: the agent runs the bootstrap.
-4. Existing project: the agent performs a read-only exploration and, if the requested work type is unclear, asks one multi-select intake question.
+1. The host loads its native instruction file.
+2. The agent reads the Global Agent Constitution. For DSH that is the native file itself; for other profiles the native file contains the managed block that points to it.
+3. At the start of project work, the agent reads `AGENTS.md` and `CLAUDE.md` when present. A new project without either file triggers the bootstrap.
+4. In an existing project, the agent performs a read-only exploration and, if the requested work type is unclear, asks one multi-select intake question.
 5. The agent proposes the primary and supporting skill and waits for approval.
 6. On approval, it loads the skill and works under the project instructions and the design/coding constitution.
-7. At the end, it records work and updates the project docs or memory when required.
+7. At the end, it records work and updates project docs or memory when required.
 
 ## Skill catalog
 
@@ -81,12 +104,14 @@ Retired alias map:
 | `review-animations` | `improve-animations review` |
 | `interrupt-ui` | `improve-animations interrupt` |
 
+A host without a native skill tool can still use the catalog: the global constitution says each skill is a folder with `SKILL.md`, and the instruction block names the skills directory. After approval, the agent reads the selected `SKILL.md` and its references.
+
 ## Project bootstrap
 
-`bootstrap-project.mjs` is a single-file Node script. It:
+`bootstrap-project.mjs` is a single-file Node script installed in the core. It:
 
 - resolves a project root from the nearest `.git` directory or the supplied directory;
-- refuses to treat the home directory, a drive root, or a DSH directory as a project root;
+- refuses to treat the home directory, a drive root, or a core directory as a project root;
 - detects Node.js/TypeScript, Tauri, Rust, Python, Go, PHP, Ruby, Flutter/Dart, and .NET;
 - reads package scripts and package-manager lockfiles to suggest commands;
 - writes `AGENTS.md` and six `docs/agents/` files;
@@ -106,13 +131,13 @@ The existing-project workflow is a global behavior. It is triggered at the start
 - A work-type choice is not skill approval.
 - The agent does not assume a redesign, audit, or restructuring because the project exists.
 
-The detailed workflow and skill map live in `dsh/memory/EXISTING_PROJECT_CONSTITUTION.md`.
+The detailed workflow and skill map live in [core/memory/EXISTING_PROJECT_CONSTITUTION.md](core/memory/EXISTING_PROJECT_CONSTITUTION.md).
 
 ## Memory model
 
 Memory is split by scope:
 
-- **Global:** user preferences, the global constitution, the design/coding constitution, existing-project rules, skill metadata, and installation records.
+- **Global:** user preferences, the constitution, the design/coding constitution, existing-project rules, skill metadata, and installation records.
 - **Project:** `AGENTS.md`, `docs/agents/`, ADRs, glossary, product/design docs, and the project's own files.
 
 Project memory is not copied into global memory. Administrative records are updated automatically; explicit user preferences are recorded immediately, while inferred preferences are shown first.
@@ -121,23 +146,39 @@ Project memory is not copied into global memory. Administrative records are upda
 
 `scripts/install.mjs` is a cross-platform Node.js script with no third-party dependencies.
 
-- Default target: `DSH_HOME` or `~/.dsh`.
-- Default behavior: safe merge. Existing files and existing skill directories are skipped.
-- `--force`: backs up the target to `<dsh-home>/.ncbpower-backups/<timestamp>/` before replacing it.
+- Profiles: `dsh`, `claude-code`, `codex`, and `generic`.
+- Default DSH target: `DSH_HOME` or `~/.dsh`.
+- Default other core: `~/.ncbpower`.
+- Default behavior: safe merge. Existing payload files, skill directories, and managed instruction blocks are skipped.
+- `--force`: backs up payload targets under `<core-home>/.ncbpower-backups/<timestamp>/`, backs up the native instruction file next to itself, and replaces or refreshes the existing targets.
 - `--dry-run`: prints what would happen without writing.
 - `--dsh-home`: selects a non-default DSH home.
+- `--instructions-file` and `--skills-dir`: select native paths explicitly; both are required for `generic`.
 
-The installer refuses the user's home directory, a filesystem root, and the source repository itself. It does not write outside the selected target.
+The installer refuses the user's home directory, a filesystem root, the source repository, and identical core and skill directories. It writes only the selected core, skill directory, and native instruction file. It does not use the network.
+
+## Skills-only install
+
+The Agent Skills CLI can install only the `skills/` content:
+
+```powershell
+npx skills add salahnecibi24/NCBPOWER-AI-SKILLS -g -a '*' --copy
+```
+
+That route bypasses the installer, the core, the project bootstrap, the memory files, and the license texts stored at the repository root. It is for hosts that already have their own instruction system. The full installer remains the route for the governed behavior.
 
 ## Tests
 
 `tests/install.test.mjs` uses Node's built-in test runner and only Node APIs. It covers:
 
 - help and dry-run;
-- default installation and file/token checks;
+- default DSH installation and file/token checks;
 - safe merge and skip behavior;
 - force-mode backups and replacement;
-- the installed bootstrap and its generated project files.
+- the installed bootstrap and its generated project files;
+- the Claude Code profile and its managed instruction block, including append, skip, and force-refresh;
+- the Codex profile paths;
+- the generic profile and its required options.
 
 The command is:
 
@@ -149,17 +190,19 @@ The third-party test files inside `skills/security-audit` are upstream tests and
 
 ## Design decisions
 
-- **Instructions over a plugin.** The system uses Markdown and a small bootstrap script, so it can be audited and changed without a plugin build. The trade-off is that the approval gate is a policy, not a technical lock.
+- **Host-neutral core, thin adapters.** The content is shared and the host differences stay in installer path resolution and the native instruction integration. Adding a host should not require rewriting the constitution.
+- **Portable project instructions.** `AGENTS.md` is canonical and the core tells every agent to read it, so a project does not need one instruction file per host.
+- **Instructions over a plugin.** The system uses Markdown and a small Node.js bootstrap, so it can be audited and changed without a plugin build. The trade-off is that the approval gate is a policy, not a technical lock.
 - **English repository, user-language runtime.** Documentation and custom instructions are English; upstream test fixtures may include non-English Unicode sample data. The installed agent responds in the user's language.
 - **One primary skill per stage.** This prevents conflicting design and engineering processes from being stacked.
 - **No mandatory network.** The installer and bootstrap do not require network access. Some individual skills may fetch data when used; review them before use.
 - **No duplicate production data.** Project data and personal paths are excluded from this repository.
-- **Third-party content stays attributed.** Active third-party skills are bundled as-is except for the model-invocation flag change and the English translation of Chinese reference documentation in three Rust skills; licenses remain in `licenses/`.
+- **Third-party content stays attributed.** Active third-party skills are bundled as-is except for the model-invocation flag change, the English translation of Chinese reference documentation in three Rust skills, and the host-neutral script path in the Impeccable skill (`<skill-base-dir>/scripts`); licenses remain in `licenses/`.
 
 ## Deliberate scope limits
 
-This repository bundles the curated core and the Rust/OpenSpec bundle. It does not include the old duplicate copies, the HyperFrames video bundle, GitNexus, or the Vercel `find-skills` utility. Those were outside the approved package scope. The governance layer still allows installing them separately if a project needs them.
+This repository bundles the curated core and the Rust/OpenSpec bundle. It does not include the old duplicate copies, the HyperFrames video bundle, GitNexus, or the Vercel `find-skills` utility. Those were outside the approved package scope. Projects can install them separately.
 
-The installer does not include an uninstall command. Rollback uses the backup directory and manual restore.
+The installer does not include an uninstall command. Rollback uses the backup directories and manual restore.
 
-Upstream hooks and provider plugins are not installed. The skill files are present, but optional integrations must be configured from their upstream documentation.
+Upstream hooks and provider plugins are not activated by the installer. Their skill files are present, and the Impeccable skill includes an optional DeepSeek Harness hook bundle; optional integrations must be configured from their upstream documentation.

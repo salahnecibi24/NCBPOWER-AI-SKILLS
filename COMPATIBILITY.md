@@ -1,0 +1,73 @@
+# Agent Compatibility
+
+NCBPOWER AI SKILLS separates one host-neutral **core** from a small **adapter** for each agent. The core contains the Global Agent Constitution, the design and coding rules, memory, project templates, the bootstrap, and licenses. The skills directory follows the Agent Skills convention.
+
+An adapter only answers three questions:
+
+1. Where does the core live?
+2. Which native global instruction file should point to it?
+3. Where does the host discover skills?
+
+## What "compatible" requires
+
+For the full governed experience, the agent host needs:
+
+- a persistent global instruction file (or a custom-instructions field) that it loads at session start;
+- local file access, so the agent can read the core and project files;
+- a shell that can run Node.js for the automatic `bootstrap-project.mjs` step;
+- Agent Skills discovery (`SKILL.md`), or the ability to read a chosen `SKILL.md` file directly.
+
+The core tells an agent without a native skill tool to read the selected `SKILL.md` after the user approves it. An agent with no shell can still follow the written constitution, but it cannot create the project instructions automatically.
+
+The approval gate is a written policy. It is not an operating-system sandbox, and it does not force a host to obey the file.
+
+## Built-in profiles
+
+| Profile | Command | Core | Global instruction file | Skills |
+|---|---|---|---|---|
+| DeepSeek Harness (`dsh`, default) | `node scripts/install.mjs` | `~/.dsh` | `~/.dsh/AGENTS.md` | `~/.dsh/skills` |
+| Claude Code | `node scripts/install.mjs --agent claude-code` | `~/.ncbpower` | managed block in `~/.claude/CLAUDE.md` | `~/.claude/skills` |
+| Codex | `node scripts/install.mjs --agent codex` | `~/.ncbpower` | managed block in `~/.codex/AGENTS.md` | `~/.agents/skills` |
+
+`--dsh-home` still selects a custom DSH home. `--core-home` overrides the core location for any profile. `--skills-dir` and `--instructions-file` override the adapter paths. `--home` overrides the user home used for default paths, which is useful for tests or a portable workspace.
+
+DSH keeps the v1 layout (`~/.dsh`) so an existing installation keeps working. Claude Code and Codex share `~/.ncbpower` by default, so their memory and project log have one source. If you use DSH and another profile on the same machine, the default behavior is two cores. Set `--core-home` consistently if you want one shared core; for DSH this writes a managed block into `~/.dsh/AGENTS.md` instead of replacing it with the core. If that file already contains an older full NCBPOWER constitution, back it up and remove the old full copy before switching layout.
+
+## Any other agent
+
+Use the generic profile with the file your agent loads and the skill directory it discovers:
+
+```powershell
+node scripts/install.mjs --agent generic `
+  --instructions-file "$HOME\.my-agent\GLOBAL.md" `
+  --skills-dir "$HOME\.my-agent\skills"
+```
+
+The core defaults to `~/.ncbpower`; set `--core-home` if the agent needs a different location. The installer validates the paths, installs the core and skills, and appends the managed block to the instruction file. It never replaces the whole instruction file.
+
+If the host stores global instructions only in a settings UI, use a local reference file with the generic profile to install the core and skills, then copy the block from that file into the host's custom-instructions field. The block contains the absolute core and skill paths. The reference file itself can be kept as a backup.
+
+For the skill layer alone, use the official Agent Skills CLI:
+
+```powershell
+npx skills add salahnecibi24/NCBPOWER-AI-SKILLS -g -a '*' --copy
+```
+
+The CLI supports many agents and installs the skill folders into the agents it recognizes. Use `npx skills --help` for the current agent list. If the remote clone is slow, clone the repository yourself and pass the local checkout path to the same command. The CLI route does not install the core, the project bootstrap, memory, or the managed instruction block; use the full installer when you need those. When you use both routes, keep one source per skill directory to avoid duplicate skills.
+
+## Project instructions across agents
+
+The bootstrap always writes `AGENTS.md`. The core instructs every agent to read `AGENTS.md` and `CLAUDE.md` at the start of work when they exist, even if the host normally loads a different project filename. That makes a project bootstrapped by one agent usable by another without a second project instruction file.
+
+The bootstrap skips a project when either `AGENTS.md` or `CLAUDE.md` exists, so a project is never re-bootstrapped or overwritten by another agent.
+
+## What is verified
+
+The repository tests verify, in temporary homes:
+
+- the installed core and skill layout for DSH, Claude Code, Codex, and generic profiles;
+- the managed instruction block and its preservation of existing content;
+- safe merge, force backups, and per-profile skill directory paths;
+- the bootstrap and generated project files.
+
+The tests do not launch DSH, Claude Code, Codex, or another agent host. They verify the files and integration points. Actual behavior still depends on the host reading its instruction file and the agent following the written policy.

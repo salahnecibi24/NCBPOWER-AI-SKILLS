@@ -2,7 +2,7 @@
 
 > Version 1.0 — 2026-12-30.
 > A mandatory reference for design and programming in every project and language, from the first design decision through maintenance.
-> Language rules: `{{DSH_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md`.
+> Language rules: `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md`.
 
 ## Process
 
@@ -91,7 +91,7 @@
 
 ### 7. Languages
 
-The rules above apply to every language. Before writing, open `{{DSH_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md` and read the section for the project's language. If the language has no section yet, follow its official guide and security tooling, and propose adding a section to that appendix.
+The rules above apply to every language. Before writing, open `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md` and read the section for the project's language. If the language has no section yet, follow its official guide and security tooling, and propose adding a section to that appendix.
 
 ## Completion
 

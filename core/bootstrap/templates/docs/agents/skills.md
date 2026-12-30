@@ -1,6 +1,6 @@
 # Skill Instructions for This Project
 
-The full routing reference is `{{DSH_HOME}}/AGENTS.md`. The source and version record is `{{DSH_HOME}}/memory/SKILL_LIBRARIES.md`.
+The full routing reference is `{{CORE_HOME}}/AGENTS.md`. The source and version record is `{{CORE_HOME}}/memory/SKILL_LIBRARIES.md`.
 
 ## Use protocol
 

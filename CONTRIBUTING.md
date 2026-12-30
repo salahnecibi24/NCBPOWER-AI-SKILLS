@@ -22,7 +22,7 @@ Thanks for improving NCBPOWER AI SKILLS.
    ```
 3. Keep the instructions deterministic: state what the skill does, its scope, its completion criteria, and its limits.
 4. Confirm the license. Add the license text to `licenses/` if it is new, and record the source in [THIRD_PARTY.md](THIRD_PARTY.md).
-5. Update [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md) and [SKILLS.md](SKILLS.md).
+5. Update [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) and [SKILLS.md](SKILLS.md).
 6. If the skill has a routing role, add it to the relevant global or project instructions.
 7. Run:
    ```powershell
@@ -35,9 +35,11 @@ Do not add a retired name as a new skill. Use the active skill and keep compatib
 ## Modifying the installer or bootstrap
 
 - Use only Node.js built-in modules. Do not add runtime dependencies for the core scripts.
-- Keep `scripts/install.mjs` safe by default: skip existing files unless `--force`; back up before overwriting; refuse home, filesystem root, and the source repository.
-- Keep `dsh/scripts/bootstrap-project.mjs` deterministic and non-destructive. It must never overwrite an existing `AGENTS.md` or `CLAUDE.md`.
+- Keep `scripts/install.mjs` safe by default: skip existing payload files and skill directories unless `--force`; back up before overwriting; never replace a separate host instruction file, only add or refresh the managed block; refuse home, filesystem root, and the source repository.
+- Keep all built-in profiles working: `dsh`, `claude-code`, `codex`, and `generic`. Do not hardcode a host path in the `core/` content; use `{{CORE_HOME}}` or an adapter path.
+- Keep `core/scripts/bootstrap-project.mjs` deterministic and non-destructive. It must never overwrite an existing `AGENTS.md` or `CLAUDE.md`.
 - Keep path handling cross-platform. Do not hardcode `C:\Users\...` in the public source.
+- Keep skills host-neutral. Use the skill's own relative paths or `<skill-base-dir>` for bundled scripts and references instead of one host's skills directory.
 - Run:
   ```powershell
   npm test
@@ -50,7 +52,8 @@ Do not add a retired name as a new skill. Use the active skill and keep compatib
 - Update [INSTALL.md](INSTALL.md) if the installer options or target layout change.
 - Update [USAGE.md](USAGE.md) if the approval gate, bootstrap, or intake behavior changes.
 - Update [ARCHITECTURE.md](ARCHITECTURE.md) for structural changes.
-- Update [SKILLS.md](SKILLS.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md) when content changes.
+- Update [SKILLS.md](SKILLS.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) when content changes.
+- Update [COMPATIBILITY.md](COMPATIBILITY.md) when a profile, native path, or install route changes.
 
 ## What not to do
 

@@ -1,6 +1,6 @@
 # Default User Preferences
 
-> Read alongside `{{DSH_HOME}}/AGENTS.md`. Edit this file to match your own workflow.
+> Read alongside `{{CORE_HOME}}/AGENTS.md`. Edit this file to match your own workflow.
 > This is the default profile installed by NCBPOWER AI SKILLS; it is intentionally opinionated.
 
 ## Communication and work
@@ -13,7 +13,7 @@
 
 ## Design and programming
 
-- Adopt the **Global Design and Coding Constitution** at `{{DSH_HOME}}/memory/CODING_CONSTITUTION.md`, plus the language rules at `{{DSH_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md`.
+- Adopt the **Global Design and Coding Constitution** at `{{CORE_HOME}}/memory/CODING_CONSTITUTION.md`, plus the language rules at `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md`.
 - It is a minimum in every project and language. A project may add to it; a project file must not weaken it without the user's direct request.
 - It covers: design without duplication, sensitive data protection, code protection, deliberate design and programming, lightness and performance, and resistance to AI clichés.
 
@@ -22,7 +22,7 @@
 - **Always ask and explain a proposed skill before using it**, including why it fits, its scope, and the alternatives.
 - Exceptions: a direct `/name` request, an explicit request, "automatic" or "no questions" for a specific task, or a sub-skill of an approved primary skill.
 - Keep installed skills available for model selection, and use one primary skill per stage without overlap.
-- When updating a library or adding a skill: review its license and update `{{DSH_HOME}}/memory/SKILL_LIBRARIES.md`.
+- When updating a library or adding a skill: review its license and update `{{CORE_HOME}}/memory/SKILL_LIBRARIES.md`.
 - The old motion-skill names are retired; use their current replacements.
 
 ## Existing-project intake

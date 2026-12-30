@@ -35,7 +35,11 @@ test("installer help works", () => {
   const result = run([installer, "--help"]);
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Usage:/);
+  assert.match(result.stdout, /--agent/);
   assert.match(result.stdout, /--dsh-home/);
+  assert.match(result.stdout, /--instructions-file/);
+  assert.match(result.stdout, /--skills-dir/);
+  assert.match(result.stdout, /claude-code/);
 });
 
 test("dry-run writes nothing", () => {
@@ -82,10 +86,13 @@ test("default install writes the governed payload and skills", () => {
 
     const unresolved = listFiles(target)
       .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
-      .filter((file) => fs.readFileSync(file, "utf8").includes("{{DSH_HOME}}"));
+      .filter((file) => /{{(?:CORE|DSH)_HOME}}/.test(fs.readFileSync(file, "utf8")));
     assert.deepEqual(unresolved, []);
 
-    assert.equal(fs.readFileSync(path.join(target, "AGENTS.md"), "utf8").includes(target), true);
+    const coreAgents = fs.readFileSync(path.join(target, "AGENTS.md"), "utf8");
+    assert.equal(coreAgents.includes(target), true);
+    assert.equal(coreAgents.includes("Global Agent Constitution"), true);
+    assert.equal(coreAgents.includes("DeepSeek Harness"), false);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }
@@ -181,11 +188,180 @@ test("installed bootstrap creates project instructions and skips a second run", 
     const generated = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
     assert.equal(/\{\{[A-Z_]+\}\}/.test(generated), false);
     assert.equal(generated.includes(target), true);
+    assert.equal(generated.includes("DeepSeek Harness"), false);
+    assert.match(generated, /Canonical project instructions/);
     assert.match(fs.readFileSync(path.join(target, "memory", "PROJECTS.md"), "utf8"), new RegExp(project.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
     const second = run([bootstrap, "--root", project]);
     assert.equal(second.status, 0, second.stderr);
     assert.equal(JSON.parse(second.stdout).status, "skipped");
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("claude-code uses the shared core and a managed instruction block", () => {
+  const workspace = tempDir("ncbpower-claude-");
+  const home = path.join(workspace, "home");
+  const claudeHome = path.join(home, ".claude");
+  const coreHome = path.join(home, ".ncbpower");
+  const instructionFile = path.join(claudeHome, "CLAUDE.md");
+  try {
+    fs.mkdirSync(claudeHome, { recursive: true });
+    fs.writeFileSync(instructionFile, "# My Claude rules\n\nKEEP-ME\n", "utf8");
+
+    const first = run([installer, "--agent", "claude-code", "--home", home]);
+    assert.equal(first.status, 0, first.stderr);
+    assert.equal(fs.existsSync(path.join(coreHome, "AGENTS.md")), true);
+    assert.equal(fs.existsSync(path.join(claudeHome, "skills")), true);
+    assert.equal(
+      fs.readdirSync(path.join(claudeHome, "skills"), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).length,
+      86,
+    );
+
+    const content = fs.readFileSync(instructionFile, "utf8");
+    assert.match(content, /KEEP-ME/);
+    assert.match(content, /<!-- NCBPOWER-AI-SKILLS:START -->/);
+    assert.equal(content.includes(coreHome), true);
+    assert.equal(content.includes(path.join(claudeHome, "skills")), true);
+    assert.equal(content.includes("{{CORE_HOME}}"), false);
+
+    const backups = listFiles(claudeHome)
+      .filter((file) => path.basename(file).startsWith("CLAUDE.md.ncbpower-backup-"));
+    assert.equal(backups.length, 1);
+    assert.match(fs.readFileSync(backups[0], "utf8"), /KEEP-ME/);
+
+    const changedBlock = content.replace("Read and follow the NCBPOWER core", "Read SENTINEL-IN-BLOCK");
+    fs.writeFileSync(instructionFile, changedBlock, "utf8");
+    const second = run([installer, "--agent", "claude-code", "--home", home]);
+    assert.equal(second.status, 0, second.stderr);
+    assert.match(second.stdout, /copied=0/);
+    assert.match(fs.readFileSync(instructionFile, "utf8"), /SENTINEL-IN-BLOCK/);
+
+    const forced = run([installer, "--agent", "claude-code", "--home", home, "--force"]);
+    assert.equal(forced.status, 0, forced.stderr);
+    const refreshed = fs.readFileSync(instructionFile, "utf8");
+    assert.equal(refreshed.includes("SENTINEL-IN-BLOCK"), false);
+    assert.match(refreshed, /KEEP-ME/);
+    const forcedBackups = listFiles(claudeHome)
+      .filter((file) => path.basename(file).startsWith("CLAUDE.md.ncbpower-backup-"));
+    assert.equal(forcedBackups.length, 2);
+    assert.equal(
+      forcedBackups.some((file) => fs.readFileSync(file, "utf8").includes("SENTINEL-IN-BLOCK")),
+      true,
+    );
+
+    const backupRoot = path.join(coreHome, ".ncbpower-backups");
+    const backupRuns = fs.readdirSync(backupRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory());
+    assert.equal(backupRuns.length, 1);
+    const payloadBackups = listFiles(backupRoot);
+    assert.equal(payloadBackups.some((file) => file.endsWith(path.join("AGENTS.md"))), true);
+    assert.equal(
+      payloadBackups.some((file) => file.endsWith(path.join("skills", "grill-me", "SKILL.md"))),
+      true,
+    );
+
+    const unresolved = listFiles(home)
+      .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
+      .filter((file) => /{{(?:CORE|DSH)_HOME}}/.test(fs.readFileSync(file, "utf8")));
+    assert.deepEqual(unresolved, []);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("codex uses its native instruction file and shared skill directory", () => {
+  const workspace = tempDir("ncbpower-codex-");
+  const home = path.join(workspace, "home");
+  try {
+    fs.mkdirSync(home, { recursive: true });
+    const result = run([installer, "--agent", "codex", "--home", home]);
+    assert.equal(result.status, 0, result.stderr);
+
+    const instructionFile = path.join(home, ".codex", "AGENTS.md");
+    const skillsDir = path.join(home, ".agents", "skills");
+    assert.equal(fs.existsSync(path.join(home, ".ncbpower", "AGENTS.md")), true);
+    assert.equal(fs.existsSync(instructionFile), true);
+    assert.equal(fs.existsSync(skillsDir), true);
+    assert.match(result.stdout, /written to a new instruction file/);
+    assert.match(result.stdout, /CREATE-INSTRUCTION/);
+    assert.equal(
+      fs.readdirSync(skillsDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).length,
+      86,
+    );
+    const content = fs.readFileSync(instructionFile, "utf8");
+    assert.equal(content.includes(path.join(home, ".ncbpower")), true);
+    assert.equal(content.includes(skillsDir), true);
+    assert.equal(content.includes(".dsh"), false);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("dsh can use a shared core with a managed instruction stub", () => {
+  const workspace = tempDir("ncbpower-dsh-shared-");
+  const home = path.join(workspace, "home");
+  const coreHome = path.join(home, "shared-core");
+  const dshHome = path.join(home, ".dsh");
+  try {
+    const result = run([
+      installer,
+      "--agent", "dsh",
+      "--home", home,
+      "--core-home", coreHome,
+      "--dsh-home", dshHome,
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.existsSync(path.join(coreHome, "AGENTS.md")), true);
+    assert.equal(fs.existsSync(path.join(dshHome, "AGENTS.md")), true);
+    assert.equal(fs.existsSync(path.join(dshHome, "skills")), true);
+    assert.equal(
+      fs.readdirSync(path.join(dshHome, "skills"), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).length,
+      86,
+    );
+    const content = fs.readFileSync(path.join(dshHome, "AGENTS.md"), "utf8");
+    assert.match(content, /<!-- NCBPOWER-AI-SKILLS:START -->/);
+    assert.equal(content.includes(coreHome), true);
+    assert.equal(content.includes(path.join(dshHome, "skills")), true);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("generic accepts explicit instruction and skill paths", () => {
+  const workspace = tempDir("ncbpower-generic-");
+  const home = path.join(workspace, "home");
+  const instructionFile = path.join(workspace, "custom-agent", "INSTRUCTIONS.md");
+  const skillsDir = path.join(workspace, "custom-agent", "skills");
+  try {
+    fs.mkdirSync(path.dirname(instructionFile), { recursive: true });
+    fs.writeFileSync(instructionFile, "# My custom agent\n\nKEEP-GENERIC\n", "utf8");
+    const result = run([
+      installer,
+      "--agent", "generic",
+      "--home", home,
+      "--instructions-file", instructionFile,
+      "--skills-dir", skillsDir,
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.existsSync(path.join(home, ".ncbpower", "AGENTS.md")), true);
+    assert.equal(
+      fs.readdirSync(skillsDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).length,
+      86,
+    );
+    const content = fs.readFileSync(instructionFile, "utf8");
+    assert.match(content, /KEEP-GENERIC/);
+    assert.equal(content.includes(skillsDir), true);
+    assert.equal(content.includes(path.join(home, ".ncbpower")), true);
+
+    const missing = run([installer, "--agent", "generic", "--home", home]);
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /--instructions-file is required/);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }

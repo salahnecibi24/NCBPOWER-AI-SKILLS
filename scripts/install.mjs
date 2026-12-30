@@ -5,55 +5,255 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const payloadRoot = path.join(repoRoot, "dsh");
+const payloadRoot = path.join(repoRoot, "core");
 const skillsRoot = path.join(repoRoot, "skills");
 const licensesRoot = path.join(repoRoot, "licenses");
 const customLicense = path.join(repoRoot, "LICENSE");
+const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+const START_MARKER = "<!-- NCBPOWER-AI-SKILLS:START -->";
+const END_MARKER = "<!-- NCBPOWER-AI-SKILLS:END -->";
 
 function printHelp() {
-  console.log(`NCBPOWER AI SKILLS installer
+  console.log(`NCBPOWER AI SKILLS installer v${packageJson.version}
 
 Usage:
-  node scripts/install.mjs [options]
+  node scripts/install.mjs --agent <agent> [options]
+
+Agents:
+  dsh            DeepSeek Harness. Core: ~/.dsh. Skills: ~/.dsh/skills. (Default)
+  claude-code    Claude Code. Core: ~/.ncbpower. Skills: ~/.claude/skills.
+  codex          Codex. Core: ~/.ncbpower. Skills: ~/.agents/skills.
+  generic        Any agent with a Markdown instruction file. Requires
+                 --instructions-file and --skills-dir.
 
 Options:
-  --dsh-home <path>   Target DeepSeek Harness home. Default: DSH_HOME or ~/.dsh
-  --force             Replace existing files and skill directories, after backing them up
-  --dry-run           Show what would change without writing anything
-  --help              Show this help
+  --agent <name>             Agent profile. Default: dsh
+  --home <path>              Override the user home used for default paths
+  --core-home <path>         Override the shared core directory. Default:
+                             ~/.dsh for DSH; ~/.ncbpower for other agents
+  --dsh-home <path>          DSH home. Default: DSH_HOME or ~/.dsh
+  --instructions-file <path> Global instruction file to update. Required for
+                             generic; overrides the profile default
+  --skills-dir <path>        Skill directory. Required for generic; overrides
+                             the profile default
+  --force                    Replace existing files and skill directories, and
+                             refresh an existing instruction block, after backup
+  --dry-run                  Show what would change without writing anything
+  --help, -h                 Show this help
 
-Default behavior is a safe merge:
-  - missing files and skills are installed;
-  - existing files and skill directories are skipped;
-  - use --force to replace them. Existing targets are copied to
-    <dsh-home>/.ncbpower-backups/<timestamp>/ first.
+Safe merge:
+  Missing files and skills are installed. Existing payload files and skill
+  directories are skipped unless --force is used. A host instruction file that
+  uses a managed block is never replaced: NCBPOWER adds or refreshes a block between
+  ${START_MARKER}
+  and ${END_MARKER}
+  and backs up the file first. Other content in that file is preserved.
+
+Backups:
+  Payload and skill backups: <core-home>/.ncbpower-backups/<timestamp>/
+  Instruction-file backups: <instruction-file>.ncbpower-backup-<timestamp>
 `);
 }
 
 function parseArgs(argv) {
-  const options = { force: false, dryRun: false, help: false, dshHome: null };
+  const options = {
+    agent: "dsh",
+    force: false,
+    dryRun: false,
+    help: false,
+    home: null,
+    coreHome: null,
+    dshHome: null,
+    instructionsFile: null,
+    skillsDir: null,
+  };
+  const valueOptions = new Map([
+    ["--agent", "agent"],
+    ["--home", "home"],
+    ["--core-home", "coreHome"],
+    ["--dsh-home", "dshHome"],
+    ["--instructions-file", "instructionsFile"],
+    ["--skills-dir", "skillsDir"],
+  ]);
+
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--help" || arg === "-h") {
       options.help = true;
-    } else if (arg === "--force") {
-      options.force = true;
-    } else if (arg === "--dry-run") {
-      options.dryRun = true;
-    } else if (arg === "--dsh-home") {
-      if (!argv[i + 1]) throw new Error("--dsh-home requires a directory");
-      options.dshHome = argv[++i];
-    } else if (arg.startsWith("--dsh-home=")) {
-      options.dshHome = arg.slice("--dsh-home=".length);
-    } else {
-      throw new Error(`Unknown option: ${arg}`);
+      continue;
     }
+    if (arg === "--force") {
+      options.force = true;
+      continue;
+    }
+    if (arg === "--dry-run") {
+      options.dryRun = true;
+      continue;
+    }
+
+    const equalsAt = arg.indexOf("=");
+    const name = equalsAt === -1 ? arg : arg.slice(0, equalsAt);
+    if (!valueOptions.has(name)) throw new Error(`Unknown option: ${arg}`);
+
+    let value;
+    if (equalsAt !== -1) {
+      value = arg.slice(equalsAt + 1);
+    } else {
+      value = argv[++i];
+    }
+    if (!value) throw new Error(`${name} requires a value`);
+    options[valueOptions.get(name)] = value;
   }
   return options;
 }
 
-function assertPath(value, label) {
-  if (!value || typeof value !== "string") throw new Error(`${label} is required`);
+function resolveTargets(options) {
+  const home = path.resolve(options.home || os.homedir());
+  const agent = options.agent;
+  if (!["dsh", "claude-code", "codex", "generic"].includes(agent)) {
+    throw new Error(`Unknown agent profile: ${agent}. Use dsh, claude-code, codex, or generic.`);
+  }
+  if (options.dshHome && agent !== "dsh") {
+    throw new Error("--dsh-home is only valid with --agent dsh. Use --core-home for a shared core.");
+  }
+
+  let providerHome = null;
+  if (agent === "dsh") {
+    providerHome = path.resolve(options.dshHome || process.env.DSH_HOME || path.join(home, ".dsh"));
+  } else if (agent === "claude-code") {
+    providerHome = path.join(home, ".claude");
+  } else if (agent === "codex") {
+    providerHome = path.join(home, ".codex");
+  }
+
+  let coreHome;
+  if (options.coreHome) coreHome = path.resolve(options.coreHome);
+  else if (agent === "dsh") coreHome = providerHome;
+  else coreHome = path.join(home, ".ncbpower");
+
+  let instructionFile;
+  if (options.instructionsFile) instructionFile = path.resolve(options.instructionsFile);
+  else if (agent === "dsh") instructionFile = path.join(providerHome, "AGENTS.md");
+  else if (agent === "claude-code") instructionFile = path.join(providerHome, "CLAUDE.md");
+  else if (agent === "codex") instructionFile = path.join(providerHome, "AGENTS.md");
+  else throw new Error("--instructions-file is required with --agent generic");
+
+  let skillsDir;
+  if (options.skillsDir) skillsDir = path.resolve(options.skillsDir);
+  else if (agent === "dsh") skillsDir = path.join(providerHome, "skills");
+  else if (agent === "claude-code") skillsDir = path.join(providerHome, "skills");
+  else if (agent === "codex") skillsDir = path.join(home, ".agents", "skills");
+  else throw new Error("--skills-dir is required with --agent generic");
+
+  return {
+    agent,
+    home,
+    providerHome,
+    coreHome: path.resolve(coreHome),
+    instructionFile: path.resolve(instructionFile),
+    skillsDir: path.resolve(skillsDir),
+  };
+}
+
+function assertSafeWrite(target, label, home) {
+  const resolved = path.resolve(target);
+  const parsedRoot = path.parse(resolved).root;
+  if (resolved === home || resolved === parsedRoot) {
+    throw new Error(`Refusing to install ${label} directly into home or filesystem root: ${resolved}`);
+  }
+  if (resolved === repoRoot || resolved.startsWith(`${repoRoot}${path.sep}`)) {
+    throw new Error(`Refusing to install ${label} into the source repository: ${resolved}`);
+  }
+  const stat = fs.lstatSync(resolved, { throwIfNoEntry: false });
+  if (stat && label === "instruction file" && stat.isDirectory()) {
+    throw new Error(`Instruction file is a directory: ${resolved}`);
+  }
+  if (stat && label !== "instruction file" && stat.isFile()) {
+    throw new Error(`Target ${label} is a file, not a directory: ${resolved}`);
+  }
+}
+
+function samePath(left, right) {
+  const leftResolved = path.resolve(left);
+  const rightResolved = path.resolve(right);
+  if (process.platform === "win32") {
+    return leftResolved.toLowerCase() === rightResolved.toLowerCase();
+  }
+  return leftResolved === rightResolved;
+}
+
+function isWithin(base, target) {
+  const relative = path.relative(base, target);
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+}
+
+function buildInstructionBlock({ coreHome, skillsDir, newline = "\n" }) {
+  const memory = path.join(coreHome, "memory");
+  const lines = [
+    START_MARKER,
+    "## NCBPOWER AI SKILLS",
+    "",
+    "Read and follow the NCBPOWER core at the start of any project work:",
+    `- Core instructions: \`${path.join(coreHome, "AGENTS.md")}\``,
+    `- Design and coding floor: \`${path.join(memory, "CODING_CONSTITUTION.md")}\``,
+    `- Language rules: \`${path.join(memory, "CODING_CONSTITUTION-LANGUAGES.md")}\` (project language section)`,
+    `- Existing-project workflow: \`${path.join(memory, "EXISTING_PROJECT_CONSTITUTION.md")}\``,
+    `- Project bootstrap: \`node "${path.join(coreHome, "scripts", "bootstrap-project.mjs")}" --root "."\``,
+    `- Skills: \`${skillsDir}\``,
+    END_MARKER,
+  ];
+  return lines.join(newline);
+}
+
+function planInstructionWrite(instructionFile, blockForNewline, force) {
+  const exists = fs.existsSync(instructionFile);
+  if (exists && fs.statSync(instructionFile).isDirectory()) {
+    throw new Error(`Instruction file is a directory: ${instructionFile}`);
+  }
+  const original = exists ? fs.readFileSync(instructionFile, "utf8") : "";
+  const startCount = original.split(START_MARKER).length - 1;
+  const endCount = original.split(END_MARKER).length - 1;
+
+  if (startCount !== endCount || startCount > 1) {
+    throw new Error(
+      `Instruction file has an incomplete or repeated NCBPOWER block: ${instructionFile}`,
+    );
+  }
+
+  const hasBlock = startCount === 1;
+  if (hasBlock && !force) {
+    return { action: "skip", original, content: original, exists };
+  }
+
+  const newline = exists && original.includes("\r\n") ? "\r\n" : "\n";
+  const block = blockForNewline(newline);
+
+  if (hasBlock) {
+    const start = original.indexOf(START_MARKER);
+    const end = original.indexOf(END_MARKER);
+    if (end < start) {
+      throw new Error(`Instruction file has NCBPOWER markers in the wrong order: ${instructionFile}`);
+    }
+    return {
+      action: "update",
+      original,
+      content: original.slice(0, start) + block + original.slice(end + END_MARKER.length),
+      exists,
+    };
+  }
+
+  let content;
+  if (!exists || original.length === 0) {
+    content = `${block}\n`;
+  } else {
+    const separator = original.endsWith(newline)
+      ? newline
+      : original.endsWith("\n")
+        ? "\n"
+        : `${newline}${newline}`;
+    content = `${original}${separator}${block}${newline}`;
+  }
+  return { action: "append", original, content, exists };
 }
 
 function main() {
@@ -63,42 +263,79 @@ function main() {
     return;
   }
 
-  assertPath(payloadRoot, "payload");
   for (const required of [payloadRoot, skillsRoot, licensesRoot, customLicense]) {
     if (!fs.existsSync(required)) throw new Error(`Missing source path: ${required}`);
   }
 
-  const home = os.homedir();
-  const target = path.resolve(
-    options.dshHome || process.env.DSH_HOME || path.join(home, ".dsh"),
-  );
-  const parsedRoot = path.parse(target).root;
-  if (target === home || target === parsedRoot) {
-    throw new Error(`Refusing to install directly into home or filesystem root: ${target}`);
+  const targets = resolveTargets(options);
+  const { agent, coreHome, instructionFile, skillsDir, home } = targets;
+  assertSafeWrite(coreHome, "core home", home);
+  assertSafeWrite(skillsDir, "skills directory", home);
+  assertSafeWrite(instructionFile, "instruction file", home);
+  if (samePath(coreHome, skillsDir)) {
+    throw new Error("Core home and skills directory must be different paths.");
   }
-  if (target === repoRoot || target.startsWith(`${repoRoot}${path.sep}`)) {
-    throw new Error(`Refusing to install into the source repository: ${target}`);
+  if (samePath(instructionFile, coreHome) || samePath(instructionFile, skillsDir)) {
+    throw new Error("Instruction file must be a file path, not the core home or skills directory.");
   }
+
+  const useDirectCore = samePath(instructionFile, path.join(coreHome, "AGENTS.md"));
+  if (!useDirectCore && isWithin(skillsDir, instructionFile)) {
+    throw new Error("Instruction file must not be inside the skills directory.");
+  }
+  if (!useDirectCore && isWithin(coreHome, instructionFile)) {
+    throw new Error("Instruction file must not be inside the core home unless it is the core AGENTS.md.");
+  }
+
+  const instructionPlan = useDirectCore
+    ? null
+    : planInstructionWrite(
+        instructionFile,
+        (newline) => buildInstructionBlock({ coreHome, skillsDir, newline }),
+        options.force,
+      );
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const backupRoot = path.join(target, ".ncbpower-backups", timestamp);
+  const backupRoot = path.join(coreHome, ".ncbpower-backups", timestamp);
   const stats = { copied: 0, overwritten: 0, skipped: 0 };
   const changed = [];
-
-  function render(text) {
-    return text.replaceAll("{{DSH_HOME}}", () => target);
-  }
+  let payloadBackups = 0;
 
   function record(action, targetPath, backupPath) {
     changed.push({ action, path: targetPath, backup: backupPath || null });
   }
 
-  function backup(targetPath) {
-    const relative = path.relative(target, targetPath);
+  function render(text) {
+    return text.replaceAll("{{CORE_HOME}}", () => coreHome);
+  }
+
+  function backupPayload(targetPath) {
+    let relative;
+    if (isWithin(coreHome, targetPath)) {
+      relative = path.relative(coreHome, targetPath);
+    } else if (isWithin(skillsDir, targetPath)) {
+      relative = path.join("skills", path.relative(skillsDir, targetPath));
+    } else {
+      throw new Error(`Refusing to back up a path outside the core and skill directories: ${targetPath}`);
+    }
     const destination = path.join(backupRoot, relative);
     if (!options.dryRun) {
       fs.mkdirSync(path.dirname(destination), { recursive: true });
       fs.cpSync(targetPath, destination, { recursive: true, force: true });
+    }
+    payloadBackups += 1;
+    return destination;
+  }
+
+  function backupInstructionFile() {
+    let destination = `${instructionFile}.ncbpower-backup-${timestamp}`;
+    let suffix = 1;
+    while (fs.existsSync(destination)) {
+      destination = `${instructionFile}.ncbpower-backup-${timestamp}-${suffix}`;
+      suffix += 1;
+    }
+    if (!options.dryRun) {
+      fs.copyFileSync(instructionFile, destination);
     }
     return destination;
   }
@@ -121,7 +358,7 @@ function main() {
 
     let backupPath = null;
     if (exists) {
-      backupPath = backup(targetPath);
+      backupPath = backupPayload(targetPath);
       stats.overwritten += 1;
       record("overwrite", targetPath, backupPath);
     } else {
@@ -159,11 +396,10 @@ function main() {
   }
 
   function installSkills() {
-    const targetSkills = path.join(target, "skills");
-    if (!fs.existsSync(targetSkills) && !options.dryRun) fs.mkdirSync(targetSkills, { recursive: true });
+    if (!fs.existsSync(skillsDir) && !options.dryRun) fs.mkdirSync(skillsDir, { recursive: true });
     for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
       const source = path.join(skillsRoot, entry.name);
-      const targetPath = path.join(targetSkills, entry.name);
+      const targetPath = path.join(skillsDir, entry.name);
       if (entry.isDirectory()) {
         const exists = fs.existsSync(targetPath);
         if (exists && !options.force) {
@@ -173,7 +409,7 @@ function main() {
         }
         let backupPath = null;
         if (exists) {
-          backupPath = backup(targetPath);
+          backupPath = backupPayload(targetPath);
           stats.overwritten += 1;
           record("overwrite", targetPath, backupPath);
         } else {
@@ -190,19 +426,55 @@ function main() {
     }
   }
 
-  if (!options.dryRun) fs.mkdirSync(target, { recursive: true });
-
-  installFile(path.join(payloadRoot, "AGENTS.md"), path.join(target, "AGENTS.md"), { renderTokens: true });
-  installTree(path.join(payloadRoot, "memory"), path.join(target, "memory"), { renderTokens: true });
-  installTree(path.join(payloadRoot, "bootstrap"), path.join(target, "bootstrap"), { renderTokens: true });
-  installTree(path.join(payloadRoot, "scripts"), path.join(target, "scripts"), { renderTokens: true });
-  installTree(licensesRoot, path.join(target, "memory", "licenses"));
-  installFile(customLicense, path.join(target, "memory", "licenses", "NCBPOWER-AI-SKILLS-MIT.txt"));
+  if (!options.dryRun) fs.mkdirSync(coreHome, { recursive: true });
+  installFile(path.join(payloadRoot, "AGENTS.md"), path.join(coreHome, "AGENTS.md"), {
+    renderTokens: true,
+  });
+  installTree(path.join(payloadRoot, "memory"), path.join(coreHome, "memory"), {
+    renderTokens: true,
+  });
+  installTree(path.join(payloadRoot, "bootstrap"), path.join(coreHome, "bootstrap"), {
+    renderTokens: true,
+  });
+  installTree(path.join(payloadRoot, "scripts"), path.join(coreHome, "scripts"), {
+    renderTokens: true,
+  });
+  installTree(licensesRoot, path.join(coreHome, "memory", "licenses"));
+  installFile(customLicense, path.join(coreHome, "memory", "licenses", "NCBPOWER-AI-SKILLS-MIT.txt"));
   installSkills();
+
+  let instructionBackup = null;
+  if (!useDirectCore) {
+    if (instructionPlan.action === "skip") {
+      stats.skipped += 1;
+      record("skip-instruction", instructionFile);
+    } else {
+      if (instructionPlan.exists) instructionBackup = backupInstructionFile();
+      if (instructionPlan.action === "append") {
+        if (instructionPlan.exists) {
+          stats.overwritten += 1;
+          record("append-instruction", instructionFile, instructionBackup);
+        } else {
+          stats.copied += 1;
+          record("create-instruction", instructionFile);
+        }
+      } else {
+        stats.overwritten += 1;
+        record("update-instruction", instructionFile, instructionBackup);
+      }
+      if (!options.dryRun) {
+        fs.mkdirSync(path.dirname(instructionFile), { recursive: true });
+        fs.writeFileSync(instructionFile, instructionPlan.content, "utf8");
+      }
+    }
+  }
 
   console.log("NCBPOWER AI SKILLS installer");
   console.log(`Source: ${repoRoot}`);
-  console.log(`Target: ${target}`);
+  console.log(`Agent: ${agent}`);
+  console.log(`Core: ${coreHome}`);
+  console.log(`Skills: ${skillsDir}`);
+  console.log(`Instructions: ${instructionFile}${useDirectCore ? " (core AGENTS.md)" : ""}`);
   console.log(`Mode: ${options.dryRun ? "dry-run" : options.force ? "force" : "safe merge"}`);
   console.log("");
   for (const item of changed) {
@@ -211,14 +483,27 @@ function main() {
   }
   console.log("");
   console.log(`Summary: copied=${stats.copied}, overwritten=${stats.overwritten}, skipped=${stats.skipped}`);
+  if (!useDirectCore) {
+    if (instructionPlan.action === "skip") {
+      console.log("Existing NCBPOWER instruction block was left unchanged. Use --force to refresh it.");
+    } else if (instructionPlan.action === "append") {
+      console.log(instructionPlan.exists
+        ? "NCBPOWER instructions were appended to the existing instruction file."
+        : "NCBPOWER instructions were written to a new instruction file.");
+    } else if (instructionPlan.action === "update") {
+      console.log("NCBPOWER instruction block was refreshed; other content was preserved.");
+    }
+  }
   if (stats.overwritten > 0 || stats.skipped > 0) {
-    console.log("Existing files were preserved unless --force was used.");
+    console.log(useDirectCore
+      ? "Existing payload and skill files are preserved unless --force is used."
+      : "Existing payload and skill files are preserved unless --force is used. Host instruction files receive only the managed block.");
   }
   if (options.dryRun) {
     console.log("Dry run: no files were written.");
   } else {
-    console.log("Installation complete. Review the installed files and start a new DSH session.");
-    if (stats.overwritten > 0) console.log(`Backups: ${backupRoot}`);
+    console.log("Installation complete. Start a new agent session so the instruction file is reloaded.");
+    if (payloadBackups > 0) console.log(`Backups: ${backupRoot}`);
   }
 }
 

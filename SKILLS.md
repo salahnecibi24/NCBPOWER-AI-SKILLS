@@ -2,7 +2,15 @@
 
 This package contains **86 skill directories**: **80 active skills** and **6 retired compatibility aliases**.
 
-Each active skill follows the Agent Skills convention: a directory under `skills/` with a `SKILL.md` file. Active skills are model-invocable, but the global approval gate still requires the agent to propose and explain a skill before loading it.
+Each active skill follows the Agent Skills convention: a directory under `skills/` with a `SKILL.md` file. The same directories work in DSH, Claude Code, Codex, and other Agent Skills-compatible hosts. Active skills are model-invocable, but the global approval gate still requires the agent to propose and explain a skill before loading it.
+
+The skill catalog can be installed with the Agent Skills CLI:
+
+```powershell
+npx skills add salahnecibi24/NCBPOWER-AI-SKILLS -g -a '*' --copy
+```
+
+That route installs the skill folders only. The full installer also installs the host-neutral core, the project bootstrap, and the license texts. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Bundled libraries
 
@@ -16,7 +24,7 @@ Each active skill follows the Agent Skills convention: a directory under `skills
 | Rust Skills / OpenSpec | 33 | https://github.com/full-stack-skills/rust-skills | Apache-2.0 |
 | NCBPOWER compatibility aliases | 6 | This repository | MIT |
 
-Source versions and commits are in [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md). License texts and attribution are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/).
+Source versions and commits are in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). License texts and attribution are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/).
 
 ## Matt Pocock skills (27)
 
@@ -34,7 +42,7 @@ Emil's `prototype` is not installed because Matt's `prototype` is the canonical 
 
 ## Impeccable (1)
 
-`impeccable`.
+`impeccable`. Its script references are relative to the skill folder (`<skill-base-dir>/scripts`), so the skill works outside DSH. The optional DeepSeek Harness hook bundle remains at `skills/impeccable/dsh-plugin/`.
 
 ## Cloudflare Security Audit (1)
 
@@ -67,7 +75,7 @@ These are hidden from the model and remain available as user invocation shims.
 - The agent must explain a skill and wait for approval before loading it, except for a direct `/name` request, explicit request, "automatic" mode, or a sub-skill of an approved skill.
 - One primary skill per stage. For design, never use `design-taste-frontend` and `impeccable` as primaries in the same pass.
 - `prototype` is Matt's version. `security-audit` is guidance by default; a full audit is explicit.
-- For skill routing, see [dsh/AGENTS.md](dsh/AGENTS.md) and `docs/agents/skills.md` in each bootstrapped project.
+- For skill routing, see [core/AGENTS.md](core/AGENTS.md) and `docs/agents/skills.md` in each bootstrapped project.
 
 ## Scope
 
@@ -77,4 +85,4 @@ This distribution does not include the duplicate legacy skill copies, the HyperF
 
 - Read `skills/<name>/SKILL.md` for a specific skill.
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before adding or updating one.
-- Keep source records current in [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [licenses/](licenses/).
+- Keep source records current in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [licenses/](licenses/).

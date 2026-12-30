@@ -5,11 +5,11 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const scriptsDir = path.dirname(fileURLToPath(import.meta.url));
-const dshHome = path.resolve(scriptsDir, "..");
-const templatesDir = path.join(dshHome, "bootstrap", "templates");
+const coreHome = path.resolve(scriptsDir, "..");
+const templatesDir = path.join(coreHome, "bootstrap", "templates");
 const agentsTemplate = path.join(templatesDir, "AGENTS.md");
 const docsTemplatesDir = path.join(templatesDir, "docs", "agents");
-const projectsLog = path.join(dshHome, "memory", "PROJECTS.md");
+const projectsLog = path.join(coreHome, "memory", "PROJECTS.md");
 
 function fail(message) {
   console.error(`ERROR: ${message}`);
@@ -127,8 +127,8 @@ function main() {
   if (
     projectRoot === home ||
     projectRoot === parsedRoot ||
-    projectRoot === dshHome ||
-    projectRoot.startsWith(`${dshHome}${path.sep}`)
+    projectRoot === coreHome ||
+    projectRoot.startsWith(`${coreHome}${path.sep}`)
   ) {
     console.log(JSON.stringify({
       status: "skipped",
@@ -166,7 +166,7 @@ function main() {
     COMMANDS: environment.commands,
     TRACKER_NAME: trackerName,
     TRACKER_SUMMARY: trackerSummary,
-    DSH_HOME: dshHome,
+    CORE_HOME: coreHome,
   });
 
   const docsRoot = path.join(projectRoot, "docs", "agents");
@@ -190,7 +190,7 @@ function main() {
     }
     if (!fs.existsSync(source)) throw new Error(`Missing docs template: ${source}`);
     writeNewFile(target, applyTokens(fs.readFileSync(source, "utf8"), {
-      DSH_HOME: dshHome,
+      CORE_HOME: coreHome,
       ROOT: projectRoot,
     }));
     created.push(target);
@@ -204,7 +204,7 @@ function main() {
   if (!fs.existsSync(projectsLog)) {
     fs.writeFileSync(
       projectsLog,
-      "# Project Log\n\nThis file records projects that received automatic DSH instruction bootstrap. It is a setup memory, not a list of every project.\n\n| Date | Path | Tracker | Status |\n|---|---|---|---|\n",
+      "# Project Log\n\nThis file records projects that received automatic NCBPOWER instruction bootstrap. It is a setup memory, not a list of every project.\n\n| Date | Path | Tracker | Status |\n|---|---|---|---|\n",
       "utf8",
     );
   }

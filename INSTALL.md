@@ -3,38 +3,91 @@
 ## Requirements
 
 - Node.js **18 or newer**.
-- DeepSeek Harness (DSH) installed if you want the runtime behavior.
 - Git to clone this repository.
+- A supported agent host for the runtime behavior. The installer itself does not need DSH, Claude Code, or Codex to be running.
+- Network access only to clone the repository or to run the Agent Skills CLI. The installer and bootstrap do not use the network, do not run package managers, and do not install global npm packages.
 
-The installer itself does not use the network, does not run package managers, and does not install global npm packages.
+## Install routes
 
-## Quick install
+1. **Full governed install** — use `scripts/install.mjs`. It installs the core and skills and connects them to the agent's global instruction file.
+2. **Skills only** — use the official Agent Skills CLI when the agent already has its own governance or you only want the skill catalog.
+
+```powershell
+npx skills add salahnecibi24/NCBPOWER-AI-SKILLS -g -a '*' --copy
+```
+
+The skills-only route does not install the NCBPOWER core, project bootstrap, memory, or managed instruction block. See [COMPATIBILITY.md](COMPATIBILITY.md) for the tradeoffs.
+
+## Built-in profiles
+
+| Profile | Core | Global instruction integration | Skills |
+|---|---|---|---|
+| `dsh` (default) | `~/.dsh` | `~/.dsh/AGENTS.md` is the global instruction file | `~/.dsh/skills` |
+| `claude-code` | `~/.ncbpower` | managed block in `~/.claude/CLAUDE.md` | `~/.claude/skills` |
+| `codex` | `~/.ncbpower` | managed block in `~/.codex/AGENTS.md` | `~/.agents/skills` |
+| `generic` | `--core-home` or `~/.ncbpower` | managed block in `--instructions-file` | `--skills-dir` |
+
+Notes:
+
+- DSH keeps the v1 layout by default. `--dsh-home` and the `DSH_HOME` environment variable still work.
+- Claude Code and Codex share `~/.ncbpower` by default, so their memory has one source.
+- The generic profile requires both `--instructions-file` and `--skills-dir`.
+- `--home` overrides the user home that the defaults are resolved from. It is mainly for tests and portable workspaces.
+
+## Quick start
+
+Clone and preview first:
 
 ```powershell
 git clone https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS.git
 cd NCBPOWER-AI-SKILLS
 node scripts/install.mjs --dry-run
+```
+
+DSH (the existing default):
+
+```powershell
 node scripts/install.mjs
 ```
 
-Then start a new DSH session so the new global instructions are loaded.
+Claude Code:
 
-Default target:
+```powershell
+node scripts/install.mjs --agent claude-code --dry-run
+node scripts/install.mjs --agent claude-code
+```
 
-- Windows: `%USERPROFILE%\.dsh`
-- macOS and Linux: `~/.dsh`
+Codex:
 
-Override it with `--dsh-home` or the `DSH_HOME` environment variable.
+```powershell
+node scripts/install.mjs --agent codex --dry-run
+node scripts/install.mjs --agent codex
+```
+
+Another agent with a known instruction file and skill directory:
+
+```powershell
+node scripts/install.mjs --agent generic `
+  --instructions-file "$HOME\.my-agent\GLOBAL.md" `
+  --skills-dir "$HOME\.my-agent\skills"
+```
+
+Start a new agent session after installation so the instruction file is reloaded.
+
+### Custom DSH home
 
 ```powershell
 node scripts/install.mjs --dsh-home "D:\dsh-home"
+node scripts/install.mjs --dsh-home "D:\dsh-home" --force
 ```
+
+`--dsh-home` is only valid with `--agent dsh`. Use `--core-home` to separate a shared core from the DSH home; the installer then writes a managed block into `~/.dsh/AGENTS.md` instead of treating the core as the DSH global instruction file.
 
 ## What is installed
 
-Under the target DSH home:
+The core contains:
 
-- `AGENTS.md` — the global DSH constitution.
+- `AGENTS.md` — the Global Agent Constitution.
 - `memory/PREFERENCES.md` — default user preferences.
 - `memory/SKILL_LIBRARIES.md` — source, version, license, and retired-alias record.
 - `memory/CODING_CONSTITUTION.md` — global design and coding rules.
@@ -44,25 +97,54 @@ Under the target DSH home:
 - `memory/licenses/` — third-party license texts and the custom MIT license.
 - `bootstrap/templates/` — English project instruction templates.
 - `scripts/bootstrap-project.mjs` — deterministic project bootstrap.
-- `skills/` — 86 skill directories: 80 active skills and 6 retired compatibility aliases.
 
-All `{{DSH_HOME}}` placeholders in the installed governance and template files are replaced with the chosen target. Project placeholders such as `{{PROJECT_NAME}}` remain until the bootstrap creates a project.
+The skill directory contains **86 skill directories**: **80 active skills** and **6 retired compatibility aliases**.
+
+All `{{CORE_HOME}}` placeholders in the installed core are replaced with the chosen core path. Project placeholders such as `{{PROJECT_NAME}}` remain until the bootstrap creates a project.
+
+### Managed instruction block
+
+For Claude Code, Codex, and generic installs, the installer adds this block to the existing native instruction file:
+
+```text
+<!-- NCBPOWER-AI-SKILLS:START -->
+## NCBPOWER AI SKILLS
+
+Read and follow the NCBPOWER core at the start of any project work:
+- Core instructions: `<core>/AGENTS.md`
+...
+- Skills: `<skills-dir>`
+<!-- NCBPOWER-AI-SKILLS:END -->
+```
+
+The block points to the absolute core path, the project bootstrap, and the active skill directory. For these profiles, the installer never replaces the whole instruction file. If the file already contains a block, it skips it unless `--force` is used. `--force` refreshes only the block and preserves the content outside it.
+
+DSH's default install does not use a managed block; its core `AGENTS.md` is the native global instruction file. If you use `--core-home` with DSH and the core is elsewhere, the installer adds the managed block to `~/.dsh/AGENTS.md`.
+
+### Backups
+
+- Payload and skill backups: `<core-home>/.ncbpower-backups/<timestamp>/`.
+- Instruction-file backups: `<instruction-file>.ncbpower-backup-<timestamp>`.
+
+The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` is used; existing instruction content outside the managed block is never removed.
 
 ## Modes
 
 ### Safe merge (default)
 
-- Missing files and skills are installed.
-- Existing files and skill directories are **skipped**.
-- Nothing existing is deleted or overwritten.
-- The output lists every skipped item and prints a summary.
+- Missing payload files and skills are installed.
+- Existing payload files and skill directories are **skipped**.
+- An existing native instruction file is preserved. The installer appends the managed block when it is absent and skips it when it is present.
+- Any existing instruction file that is changed is backed up first.
+- The output lists every action and prints a summary.
 
-This is the right default for a machine that already has DSH configuration. It may leave an old `AGENTS.md` in place; review the skip messages.
+This is the right default for a machine that already has agent configuration. Review skipped files before switching to `--force`.
 
 ### Dry run
 
 ```powershell
-node scripts/install.mjs --dry-run
+node scripts/install.mjs --agent codex --dry-run
+node scripts/install.mjs --dsh-home "D:\dsh-home" --dry-run
 ```
 
 Shows the planned actions and summary without writing anything. Use it before a first install or a forced update.
@@ -70,16 +152,31 @@ Shows the planned actions and summary without writing anything. Use it before a 
 ### Force
 
 ```powershell
-node scripts/install.mjs --force
+node scripts/install.mjs --agent claude-code --force
 ```
 
-Replaces existing targets. Before replacing, each existing file or skill directory is copied to:
+Replaces existing payload targets and skill directories. Before replacing, each existing file or skill directory is copied to:
 
 ```text
-<dsh-home>/.ncbpower-backups/<timestamp>/
+<core-home>/.ncbpower-backups/<timestamp>/
 ```
 
-The backup preserves the relative path, so you can restore any file. Only use `--force` after reviewing the existing global instructions and the backup location.
+An existing instruction block is refreshed, and the instruction file is backed up next to itself. Only use `--force` after reviewing the existing instructions and the backup location.
+
+## Custom paths and shared cores
+
+| Option | Effect |
+|---|---|
+| `--agent <name>` | Selects `dsh`, `claude-code`, `codex`, or `generic`. |
+| `--home <path>` | Overrides the user home for default path resolution. |
+| `--core-home <path>` | Places the core at a custom path. Default: `~/.dsh` for DSH, `~/.ncbpower` for other profiles. |
+| `--dsh-home <path>` | Selects a custom DSH home. Ignored as an error for other profiles. |
+| `--skills-dir <path>` | Overrides the skill directory. |
+| `--instructions-file <path>` | Overrides the native instruction file. Required for generic. |
+
+Claude Code and Codex share `~/.ncbpower` by default. To share a core between DSH and another profile, use the same `--core-home` for both. For DSH, the installer writes the managed block into its instruction file when the core is elsewhere. If `~/.dsh/AGENTS.md` already contains an older full NCBPOWER constitution, back it up and remove the old full copy before switching layout, or those rules will remain next to the managed block.
+
+The generic profile is the extension point for other agents. The installer validates that the instruction file is a file and that the skill directory is a directory (or absent). It then installs the core and skills and updates the instruction file.
 
 ## Safety checks
 
@@ -89,40 +186,62 @@ The installer refuses to write directly into:
 - a filesystem root;
 - the source repository itself or a directory inside it.
 
-The installer does not create or modify anything outside the selected DSH home.
+It also refuses a core home and skill directory that are the same path. It does not use the network. It writes only the selected core, skill directory, and instruction file. Review `--dry-run` before installing into an existing agent home, and review the managed-block diff in the instruction file after installation.
 
 ## Verify the installation
 
-1. Confirm that the files exist:
+1. Confirm the files exist. For DSH:
 
 ```powershell
 Get-ChildItem "$HOME\.dsh\AGENTS.md", "$HOME\.dsh\memory", "$HOME\.dsh\scripts", "$HOME\.dsh\skills"
 ```
 
-2. Confirm the skill count. The package installs 86 directories under `skills` (80 active and 6 aliases), unless some were skipped.
-3. Open `~/.dsh/AGENTS.md` and check that the paths point to your actual DSH home.
+For Claude Code:
+
+```powershell
+Get-ChildItem "$HOME\.ncbpower\AGENTS.md", "$HOME\.claude\CLAUDE.md", "$HOME\.claude\skills"
+```
+
+For Codex:
+
+```powershell
+Get-ChildItem "$HOME\.ncbpower\AGENTS.md", "$HOME\.codex\AGENTS.md", "$HOME\.agents\skills"
+```
+
+2. Confirm the skill count. The package installs 86 directories under the selected skill directory (80 active and 6 aliases), unless some were skipped.
+3. Check the instruction file:
+   - DSH: open `~/.dsh/AGENTS.md` and check that the paths point to the actual core.
+   - Other profiles: open the native file and check the managed block between the `NCBPOWER-AI-SKILLS` markers. It should list the core and the skill directory.
 4. Run the repository tests:
 
 ```powershell
 npm test
 ```
 
-5. Start a new DSH session. The global instructions are read at session start.
+5. Start a new agent session. The host must reload its instruction file.
 
 ## Manual bootstrap use
 
-The agent normally runs the bootstrap automatically. You can also run it yourself:
+The agent normally runs the bootstrap automatically. The bootstrap path is in the managed instruction block. You can also run it yourself.
+
+For DSH:
 
 ```powershell
 node "$HOME\.dsh\scripts\bootstrap-project.mjs" --root "."
 ```
 
-On Windows, quote paths that contain spaces. The script:
+For another profile, use `<core-home>` printed by the installer:
+
+```powershell
+node "<core-home>\scripts\bootstrap-project.mjs" --root "."
+```
+
+The script:
 
 - finds the project root (nearest `.git` directory, otherwise the given directory);
-- skips the home directory, a drive root, and DSH directories;
+- skips the home directory, a drive root, and NCBPOWER core directories;
 - creates `AGENTS.md` and `docs/agents/`;
-- logs the project in `~/.dsh/memory/PROJECTS.md`;
+- logs the project in `<core-home>/memory/PROJECTS.md`;
 - skips a project that already has `AGENTS.md` or `CLAUDE.md`;
 - is idempotent.
 
@@ -130,43 +249,50 @@ On Windows, quote paths that contain spaces. The script:
 
 ```powershell
 git pull
-node scripts/install.mjs --dry-run
-node scripts/install.mjs --force
+node scripts/install.mjs --agent claude-code --dry-run
+node scripts/install.mjs --agent claude-code --force
 ```
 
-Review the diff and the dry-run output first. Forced updates back up existing files and skills. Preserve any local customization in `~/.dsh/memory/PREFERENCES.md` or in your own skill files before overwriting.
+Review the diff and the dry-run output first. Forced updates back up existing payload files, skill directories, and the instruction block. Preserve local customization in `<core-home>/memory/PREFERENCES.md` or in your own skill files before overwriting.
 
-Third-party skills are copied as bundled. To update one, follow its upstream repository and update the version record in `dsh/memory/SKILL_LIBRARIES.md` and `THIRD_PARTY.md` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Including `--force` on a non-DSH profile refreshes both the payload and the instruction block. Without it, existing payload files and skill directories are skipped and an existing managed block is left unchanged.
+
+Third-party skills are copied as bundled. To update one, follow its upstream repository and update the version record in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) and [THIRD_PARTY.md](THIRD_PARTY.md) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Rollback
 
-The installer does not have an automatic uninstall command. To undo a forced update:
+The installer does not have an automatic uninstall command.
 
-1. Open the backup path printed by the installer:
-   `<dsh-home>/.ncbpower-backups/<timestamp>/`.
-2. Copy the previous `AGENTS.md`, `memory/`, `bootstrap/`, `scripts/`, or `skills/` entries back.
-3. Restore individual files if you only need one.
-4. Start a new DSH session.
+- To undo a forced payload or skill update, open the backup path printed by the installer, `<core-home>/.ncbpower-backups/<timestamp>/`, and copy the previous `AGENTS.md`, `memory/`, `bootstrap/`, `scripts/`, or `skills/` entries back.
+- To undo a managed instruction block, restore `<instruction-file>` from its `.ncbpower-backup-<timestamp>` copy. If you only want to remove NCBPOWER, delete the block between the `NCBPOWER-AI-SKILLS:START` and `END` markers after backing up the file.
+- Start a new agent session.
 
-For a fresh install, remove the files that the repository installed only after confirming they were not there before. Keep your own data and backups.
+For a fresh install, remove the files that the installer created only after confirming they were not there before. Keep your own data and backups.
 
 ## Manual installation alternative
 
-Using `scripts/install.mjs` is recommended because it merges safely and replaces `{{DSH_HOME}}` placeholders. If you must copy manually:
+Using `scripts/install.mjs` is recommended because it merges safely, renders `{{CORE_HOME}}`, and manages instruction blocks. If you must install the DSH profile by hand:
 
-- Copy `dsh/AGENTS.md` to `~/.dsh/AGENTS.md`.
-- Copy `dsh/memory/` to `~/.dsh/memory/`.
-- Copy `dsh/bootstrap/` to `~/.dsh/bootstrap/`.
-- Copy `dsh/scripts/` to `~/.dsh/scripts/`.
+- Copy `core/AGENTS.md` to `~/.dsh/AGENTS.md`.
+- Copy `core/memory/` to `~/.dsh/memory/`.
+- Copy `core/bootstrap/` to `~/.dsh/bootstrap/`.
+- Copy `core/scripts/` to `~/.dsh/scripts/`.
 - Copy `skills/` to `~/.dsh/skills/`.
 - Copy `licenses/` to `~/.dsh/memory/licenses/` and copy the root `LICENSE` there as `NCBPOWER-AI-SKILLS-MIT.txt`.
-- Replace every `{{DSH_HOME}}` with your actual DSH home path in the installed files.
+- Replace every `{{CORE_HOME}}` with your actual DSH home path in the installed files.
+
+For other profiles, the instruction block and shared-core paths are easier to get wrong by hand; use the installer or the generic profile.
 
 ## Troubleshooting
 
-- **The agent does not follow the global rules.** Check that `~/.dsh/AGENTS.md` exists and that you started a new session.
-- **The global `AGENTS.md` was skipped.** Your file already existed. Review it, then use a controlled merge or `--force` after checking the backup.
+- **The agent does not follow the global rules.** Check that the native instruction file exists, contains the managed block or (for DSH) the core, and that you started a new agent session. Some hosts cache instructions until restart.
+- **A native instruction file was not changed.** It may already contain the managed block. Use `--force` after reviewing it to refresh the block.
+- **The installer reports an incomplete NCBPOWER block.** The instruction file has a start marker without an end marker, or more than one block. Repair the markers after backing up the file, then rerun.
+- **The global DSH `AGENTS.md` was skipped.** The file already existed. Review it, then use a controlled merge or `--force` after checking the backup.
 - **A skill was skipped.** The skill directory already exists. Use `--force` only after reviewing it.
-- **A path contains spaces.** Quote it in PowerShell or in `--dsh-home`.
-- **A node version error appears.** Use Node.js 18 or newer.
-- **The bootstrap runs but records no project.** It may have found an existing `AGENTS.md`/`CLAUDE.md`, or the path may be home, a drive root, or inside the DSH directory.
+- **A generic install says a path is required.** `--agent generic` requires both `--instructions-file` and `--skills-dir`.
+- **An agent has no global instruction file.** Use a local reference file with the generic profile to install the core and skills, then paste the generated block into the host's custom-instructions field. See [COMPATIBILITY.md](COMPATIBILITY.md).
+- **A path contains spaces.** Quote it in PowerShell and in the installer options.
+- **A Node version error appears.** Use Node.js 18 or newer.
+- **The bootstrap runs but records no project.** It may have found an existing `AGENTS.md`/`CLAUDE.md`, or the path may be home, a drive root, or inside a NCBPOWER core directory.
+- **Skills appear twice.** Both the full installer and the Agent Skills CLI may have installed the same skill directory. Keep one source per host.

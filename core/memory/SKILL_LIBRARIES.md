@@ -1,14 +1,14 @@
 # Skill Libraries and Versions
 
 Read this file when choosing a skill, updating a library, or resolving a conflict.
-The active behavioral policy is in `{{DSH_HOME}}/AGENTS.md`.
+The active behavioral policy is in `{{CORE_HOME}}/AGENTS.md`.
 
 ## State
 
-- Installed skills: `{{DSH_HOME}}/skills`.
+- Installed skills: the host agent's skill directory. For a default DSH install it is `{{CORE_HOME}}/skills`; other adapters name it in the managed instruction block.
 - 86 directories: **80 active skills** and **6 retired compatibility aliases**.
 - Active skills are model-invocable. Retired aliases keep `disable-model-invocation: true` and remain available as explicit slash commands.
-- Licenses: `{{DSH_HOME}}/memory/licenses/`. Attribution is also in the source repository's `THIRD_PARTY.md`.
+- Licenses: `{{CORE_HOME}}/memory/licenses/`. Attribution is also in the source repository's `THIRD_PARTY.md`.
 
 ## Bundled libraries
 
@@ -48,6 +48,6 @@ No `deprecated`, `in-progress`, or `misc` skill directories from Matt's reposito
 2. Update only the skills that belong in this distribution.
 3. Preserve local compatibility aliases and the model-invocation policy.
 4. Update this file's version/commit table and the license files.
-5. Update `{{DSH_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md` if a language profile changes.
+5. Update `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md` if a language profile changes.
 
 Do not add retired skill directories. Do not duplicate a skill that already has a canonical entry.

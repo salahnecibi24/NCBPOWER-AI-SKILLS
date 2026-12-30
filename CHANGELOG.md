@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.0.0 — 2026-12-30
+
+Multi-agent compatibility.
+
+### Added
+
+- Host-neutral `core/` payload. The installed DSH layout remains `~/.dsh`.
+- Installer profiles: `dsh` (default), `claude-code`, `codex`, and `generic`; `--agent`, `--home`, `--core-home`, `--instructions-file`, and `--skills-dir`.
+- Managed instruction block for agents whose native global file differs from the core `AGENTS.md`. The installer preserves existing content, appends the block when absent, refreshes it only with `--force`, and backs up the instruction file first.
+- Shared `~/.ncbpower` core for Claude Code and Codex by default, with per-profile skills directories.
+- Portable project-instruction rule: the Global Agent Constitution tells every agent to read `AGENTS.md` and `CLAUDE.md` at the start of work, even when the host normally loads a different project filename.
+- Agent Skills CLI installation route for the skill catalog.
+- [COMPATIBILITY.md](COMPATIBILITY.md) with the adapter model, generic route, and verification limits.
+- Tests for the Claude Code, Codex, and generic profiles and for instruction-block append, skip, refresh, and backup behavior.
+
+### Changed
+
+- Renamed the payload directory from `dsh/` to `core/` and the path token from `{{DSH_HOME}}` to `{{CORE_HOME}}`. Contributors and custom template users should update references.
+- Replaced the "Global DSH Constitution" with the host-neutral "Global Agent Constitution"; the DSH profile remains the default and keeps `--dsh-home` and `DSH_HOME` support.
+- Bootstrap variables and generated project text are host-neutral. The generated project file is still `AGENTS.md`.
+- The Impeccable skill's script references use `<skill-base-dir>/scripts` instead of hardcoded `.dsh/skills/impeccable/scripts`.
+- Documentation now covers DSH, Claude Code, Codex, generic agents, the Agent Skills CLI, and the limits of instruction-level compatibility.
+
+### Migration
+
+- DSH users keep the existing `~/.dsh` layout. Run the normal installer on a v1 installation; use `--force` after reviewing it to refresh the core and skills.
+- Non-DSH users: run the profile for the agent. A DSH core switch via `--core-home` uses a managed block in `~/.dsh/AGENTS.md`; remove an older full NCBPOWER `AGENTS.md` first if you want only the block there.
+
 ## 1.0.0 — 2026-12-30
 
 Initial public release.

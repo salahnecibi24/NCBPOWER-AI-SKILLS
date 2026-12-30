@@ -2,7 +2,7 @@
 
 > Version 1.0 — 2026-12-30.
 > Read this when starting work on a project that already has files, instructions, or history.
-> It governs how we learn what is required first and how we choose skills. The design and programming rules themselves are in `{{DSH_HOME}}/memory/CODING_CONSTITUTION.md`.
+> It governs how we learn what is required first and how we choose skills. The design and programming rules themselves are in `{{CORE_HOME}}/memory/CODING_CONSTITUTION.md`.
 
 ## Principle
 

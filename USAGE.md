@@ -1,15 +1,17 @@
 # Usage
 
-NCBPOWER AI SKILLS is designed to be used from ordinary DSH conversation. You do not call an API or start a service. The value comes from the instructions the agent loads, the project files it creates, and the skill approval gate.
+NCBPOWER AI SKILLS is used from an ordinary agent conversation. You do not call an API or start a service. The value comes from the instructions the agent loads, the project files it creates, and the skill approval gate. The same behavior is available in DSH, Claude Code, Codex, and any host that can load the installed core and read `SKILL.md` files.
 
 ## The operating contract
 
-The installed global constitution tells the agent, in order:
+The installed Global Agent Constitution tells the agent, in order:
 
 1. Follow the user's direct request.
 2. Follow the project's instructions, without weakening the Global Design and Coding Constitution.
-3. Follow the global DSH constitution.
+3. Follow the Global Agent Constitution.
 4. Follow the selected skill.
+
+The project instructions item includes an explicit portability rule: at the start of work, the agent reads `AGENTS.md` and `CLAUDE.md` when they exist, even if its host normally loads a different project instruction filename.
 
 A project can make the design and coding rules stricter. It cannot weaken the floor without your direct request. System and developer instructions always sit above the user-level files.
 
@@ -17,10 +19,12 @@ A project can make the design and coding rules stricter. It cannot weaken the fl
 
 When you start real work in a project that has no `AGENTS.md` and no `CLAUDE.md`:
 
-1. The agent runs `~/.dsh/scripts/bootstrap-project.mjs` automatically.
+1. The agent runs the installed bootstrap automatically. The path is in the global instruction block: `<core>/scripts/bootstrap-project.mjs`.
 2. The script creates `AGENTS.md` and `docs/agents/` with issue-tracker, triage, domain, design, programming, and skill instructions.
 3. The agent reads the generated files and reports what it created.
 4. The agent proceeds with the task, proposing any skill it needs.
+
+For a default DSH install, `<core>` is `~/.dsh`. For Claude Code, Codex, and generic installs, the default is `~/.ncbpower`. The installer writes the exact path into the native instruction file.
 
 The bootstrap is structural setup. It is explicitly allowed to run without the skill approval gate. It never changes application code.
 
@@ -59,7 +63,7 @@ Example:
 
 The work type is already clear (bug fix), so the agent does not ask the work-type question. It may still propose `diagnosing-bugs` and wait for approval before loading it.
 
-The full intake rules and skill map are in `dsh/memory/EXISTING_PROJECT_CONSTITUTION.md`.
+The full intake rules and skill map are in [core/memory/EXISTING_PROJECT_CONSTITUTION.md](core/memory/EXISTING_PROJECT_CONSTITUTION.md).
 
 ## The skill approval gate
 
@@ -75,6 +79,8 @@ Before loading a skill, the agent shows:
 Then it waits. This is deliberate. Skills are powerful because they change the agent's process; the gate keeps that change visible.
 
 No approval gate is needed when you type `/skill-name` directly, explicitly request the skill, explicitly say "automatic" or "no questions" for a task, or when a sub-skill belongs to a primary skill you already approved. The bootstrap script is also exempt because it is project setup, not a work skill.
+
+A skill is a folder with a `SKILL.md` file. If your host has no native skill command or tool, the agent can read the chosen `SKILL.md` and its references after you approve it. The global instruction block names the installed skill directory.
 
 Examples of direct requests:
 
@@ -127,8 +133,8 @@ For security: `security-audit` with a limited scope by default. A full six-phase
 
 Before design or coding work, the agent reads:
 
-- `~/.dsh/memory/CODING_CONSTITUTION.md`
-- `~/.dsh/memory/CODING_CONSTITUTION-LANGUAGES.md`, only the section for the project's language.
+- `<core>/memory/CODING_CONSTITUTION.md`
+- `<core>/memory/CODING_CONSTITUTION-LANGUAGES.md`, only the section for the project's language.
 
 The core rules are:
 
@@ -150,13 +156,13 @@ The installed memory files are plain Markdown:
 - `PROJECTS.md`: automatic bootstrap history.
 - `CODING_CONSTITUTION.md`, `CODING_CONSTITUTION-LANGUAGES.md`, and `EXISTING_PROJECT_CONSTITUTION.md`: the governing rules.
 
-The agent maintains administrative memory and the project log. An inferred preference is shown before it is added. An explicit preference is recorded.
+They live under `<core>/memory/`. The agent maintains administrative memory and the project log. An inferred preference is shown before it is added. An explicit preference is recorded.
 
-To customize the system, edit `~/.dsh/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project.
+To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. A forced update can replace these files, so back up local edits before updating.
 
 ## Language
 
-The repository is English. The installed instructions tell the assistant to reply in the user's language. To change the default, edit the communication line in `~/.dsh/AGENTS.md` and `~/.dsh/memory/PREFERENCES.md`.
+The repository is English. The installed instructions tell the assistant to reply in the user's language. To change the default, edit the communication line in `<core>/AGENTS.md` and `<core>/memory/PREFERENCES.md`.
 
 Interface direction follows the project's locale. RTL is a supported design requirement, not an Arabic-only one.
 
@@ -170,11 +176,21 @@ Interface direction follows the project's locale. RTL is a supported design requ
    ---
    ```
 2. Add real instructions, scripts, and references inside the skill directory.
-3. Record its source and license in `THIRD_PARTY.md` and, if installed as part of this package, in `dsh/memory/SKILL_LIBRARIES.md`.
+3. Record its source and license in [THIRD_PARTY.md](THIRD_PARTY.md) and, if installed as part of this package, in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md).
 4. Add it to the routing references if it has a distinct role.
 5. Run `npm test` and verify the skill count in the test if it is part of the bundled set.
 
-For a private skill, keep it in `~/.dsh/skills` and document that it is local rather than adding it to this public repository.
+For a private skill, keep it in the host's skill directory (for example `~/.dsh/skills` or `~/.claude/skills`) and document that it is local rather than adding it to this public repository. The Agent Skills CLI uses the same `skills/<name>/SKILL.md` convention.
+
+## Skills-only installation
+
+If you only need the skills and your host does not need this governance core, install them with the Agent Skills CLI:
+
+```powershell
+npx skills add salahnecibi24/NCBPOWER-AI-SKILLS -g -a '*' --copy
+```
+
+This route does not install the approval-gate constitution, the bootstrap, or the memory files. The full installer is required for the behavior described in this document.
 
 ## What "automatic" does not mean
 
@@ -193,5 +209,6 @@ For a private skill, keep it in `~/.dsh/skills` and document that it is local ra
 | Review a change | "Review this branch." |
 | Audit security | "Audit this repository for security issues." |
 | Ask for a skill directly | "/tdd" or "Use the security-audit skill." |
-| Preview installation | `node scripts/install.mjs --dry-run` |
+| Preview DSH installation | `node scripts/install.mjs --dry-run` |
+| Preview a Claude Code install | `node scripts/install.mjs --agent claude-code --dry-run` |
 | Update with backup | `node scripts/install.mjs --force` |

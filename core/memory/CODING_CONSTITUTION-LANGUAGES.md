@@ -1,7 +1,7 @@
 # Language Rules — Appendix to the Global Design and Coding Constitution
 
 > Version 1.0 — 2026-12-30.
-> The general rules in `{{DSH_HOME}}/memory/CODING_CONSTITUTION.md` apply first.
+> The general rules in `{{CORE_HOME}}/memory/CODING_CONSTITUTION.md` apply first.
 > Read only the section for the project's language. If your language is missing, follow its official guide and propose adding a section to this file.
 > Framework rules follow their language rules; add framework-specific rules when you first use them.
 

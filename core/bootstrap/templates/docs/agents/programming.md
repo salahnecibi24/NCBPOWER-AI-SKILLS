@@ -1,6 +1,6 @@
 # Programming Instructions for This Project
 
-> Apply the Global Design and Coding Constitution: `{{DSH_HOME}}/memory/CODING_CONSTITUTION.md`, and the project's language rules in `{{DSH_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md`. The general rules live there; this file adds project-specific instructions.
+> Apply the Global Design and Coding Constitution: `{{CORE_HOME}}/memory/CODING_CONSTITUTION.md`, and the project's language rules in `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md`. The general rules live there; this file adds project-specific instructions.
 
 ## Engineering workflow
 

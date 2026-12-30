@@ -1,8 +1,8 @@
 {
   "name": "ncbpower-ai-skills",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A governed, reusable AI skill system for DeepSeek Harness.",
+  "description": "A host-neutral, approval-first skill and governance system for coding agents.",
   "license": "MIT",
   "homepage": "https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS#readme",
   "repository": {
@@ -18,6 +18,8 @@
   },
   "scripts": {
     "test": "node --test tests/install.test.mjs",
-    "install:dsh": "node scripts/install.mjs"
+    "install:dsh": "node scripts/install.mjs",
+    "install:claude-code": "node scripts/install.mjs --agent claude-code",
+    "install:codex": "node scripts/install.mjs --agent codex"
   }
 }
