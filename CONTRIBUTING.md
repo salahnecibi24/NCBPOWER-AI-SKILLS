@@ -1,0 +1,72 @@
+# Contributing
+
+Thanks for improving NCBPOWER AI SKILLS.
+
+## Repository rules
+
+- Documentation, custom instructions, and new comments are written in English. Keep new prose and templates English. Upstream Unicode test fixtures may contain non-English sample data by design.
+- Do not add personal paths, names, credentials, session data, customer data, or production project files.
+- Custom content is MIT licensed. By contributing, you agree that your custom contribution can be released under the same license.
+- Third-party skills keep their own licenses. Do not relicense or remove their attribution.
+- Keep changes focused. A new skill, an installer fix, and a documentation rewrite belong in separate changes when possible.
+
+## Adding or updating a skill
+
+1. Put the skill under `skills/<name>/` with `SKILL.md` and its resources.
+2. Use clear frontmatter:
+   ```yaml
+   ---
+   name: my-skill
+   description: When and why to use this skill.
+   ---
+   ```
+3. Keep the instructions deterministic: state what the skill does, its scope, its completion criteria, and its limits.
+4. Confirm the license. Add the license text to `licenses/` if it is new, and record the source in [THIRD_PARTY.md](THIRD_PARTY.md).
+5. Update [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md) and [SKILLS.md](SKILLS.md).
+6. If the skill has a routing role, add it to the relevant global or project instructions.
+7. Run:
+   ```powershell
+   npm test
+   ```
+8. If the skill is part of the bundled set, update the expected counts in the tests and docs.
+
+Do not add a retired name as a new skill. Use the active skill and keep compatibility aliases in the alias table.
+
+## Modifying the installer or bootstrap
+
+- Use only Node.js built-in modules. Do not add runtime dependencies for the core scripts.
+- Keep `scripts/install.mjs` safe by default: skip existing files unless `--force`; back up before overwriting; refuse home, filesystem root, and the source repository.
+- Keep `dsh/scripts/bootstrap-project.mjs` deterministic and non-destructive. It must never overwrite an existing `AGENTS.md` or `CLAUDE.md`.
+- Keep path handling cross-platform. Do not hardcode `C:\Users\...` in the public source.
+- Run:
+  ```powershell
+  npm test
+  ```
+  The test command must not recurse into third-party skill tests. The third-party tests under `skills/security-audit` are upstream material and are not part of the repository's default test command.
+
+## Documentation
+
+- Keep the [README](README.md) accurate on counts, installation, and scope.
+- Update [INSTALL.md](INSTALL.md) if the installer options or target layout change.
+- Update [USAGE.md](USAGE.md) if the approval gate, bootstrap, or intake behavior changes.
+- Update [ARCHITECTURE.md](ARCHITECTURE.md) for structural changes.
+- Update [SKILLS.md](SKILLS.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md) when content changes.
+
+## What not to do
+
+- Do not add a new hosted service, telemetry, or outbound network call to the installer or bootstrap.
+- Do not copy personal global instructions into the repository.
+- Do not claim that the approval gate is a hard security boundary; it is a policy.
+- Do not modify upstream skill semantics without documenting the change and keeping the license.
+
+## Pull requests
+
+Include:
+
+- the change and why it is needed;
+- the affected files;
+- how it was tested (`npm test` and any manual check);
+- any license or attribution change;
+- any count or catalog update.
+
+For security issues, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.

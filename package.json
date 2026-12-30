@@ -1,0 +1,23 @@
+{
+  "name": "ncbpower-ai-skills",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A governed, reusable AI skill system for DeepSeek Harness.",
+  "license": "MIT",
+  "homepage": "https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/install.test.mjs",
+    "install:dsh": "node scripts/install.mjs"
+  }
+}

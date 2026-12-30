@@ -1,0 +1,80 @@
+# Skills
+
+This package contains **86 skill directories**: **80 active skills** and **6 retired compatibility aliases**.
+
+Each active skill follows the Agent Skills convention: a directory under `skills/` with a `SKILL.md` file. Active skills are model-invocable, but the global approval gate still requires the agent to propose and explain a skill before loading it.
+
+## Bundled libraries
+
+| Library | Skills | Upstream | License |
+|---|---:|---|---|
+| Matt Pocock Skills | 27 | https://github.com/mattpocock/skills | MIT |
+| Emil Kowalski Skills | 16 | https://github.com/emilkowalski/skills | MIT |
+| Taste Skill | 2 | https://github.com/Leonxlnx/taste-skill | MIT |
+| Impeccable | 1 | https://github.com/pbakaus/impeccable | Apache-2.0 |
+| Cloudflare Security Audit | 1 | https://github.com/cloudflare/security-audit-skill | MIT |
+| Rust Skills / OpenSpec | 33 | https://github.com/full-stack-skills/rust-skills | Apache-2.0 |
+| NCBPOWER compatibility aliases | 6 | This repository | MIT |
+
+Source versions and commits are in [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md). License texts and attribution are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/).
+
+## Matt Pocock skills (27)
+
+`ask-matt`, `codebase-design`, `code-review`, `diagnosing-bugs`, `domain-modeling`, `grill-me`, `grill-with-docs`, `grilling`, `handoff`, `implement`, `implement-spec`, `improve-codebase-architecture`, `pr`, `prototype`, `research`, `retro`, `setup-matt-pocock-skills`, `tdd`, `teach`, `to-questionnaire`, `to-spec`, `to-tickets`, `triage`, `wait-what`, `wayfinder`, `wizard`, `writing-for-agents`.
+
+## Emil Kowalski skills (16)
+
+`animate-expo`, `animation-vocabulary`, `apple-design`, `ask-emil`, `ask-sonner`, `break-ui`, `choreograph`, `emil-design-eng`, `fix-layout-shift`, `gestures`, `improve-animations`, `learn-taste`, `mobile-native`, `pick-ui-library`, `ui-research`, `write-swift`.
+
+Emil's `prototype` is not installed because Matt's `prototype` is the canonical version in this package.
+
+## Taste Skill (2)
+
+`design-taste-frontend`, `taste-copywriting`.
+
+## Impeccable (1)
+
+`impeccable`.
+
+## Cloudflare Security Audit (1)
+
+`security-audit`. This is guidance by default; a full audit runs only when explicitly requested.
+
+## Rust Skills (29)
+
+`rust-api-design`, `rust-by-example`, `rust-cargo-build`, `rust-cli`, `rust-code-review`, `rust-concurrency`, `rust-crate-discovery`, `rust-database`, `rust-dependencies`, `rust-documentation`, `rust-embedded`, `rust-http-client`, `rust-java-migration`, `rust-java-migration-testing`, `rust-lombok-macros`, `rust-macros`, `rust-module-layout`, `rust-observability`, `rust-performance`, `rust-semver`, `rust-stable`, `rust-stdlib`, `rust-style-clippy`, `rust-testing`, `rust-uniffi-building`, `rust-unsafe-ffi`, `rust-web`, `rust-web-security`, `rust-workspace`.
+
+## OpenSpec (4)
+
+`openspec-apply-change`, `openspec-archive-change`, `openspec-explore`, `openspec-propose`.
+
+## Retired compatibility aliases (6)
+
+These are hidden from the model and remain available as user invocation shims.
+
+| Old name | Replacement |
+|---|---|
+| `animate` | `emil-design-eng` |
+| `animation-performance` | `improve-animations performance` |
+| `find-animation-opportunities` | `improve-animations find` |
+| `remove-animations` | `improve-animations remove` |
+| `review-animations` | `improve-animations review` |
+| `interrupt-ui` | `improve-animations interrupt` |
+
+## Approvals and primary skills
+
+- All active skills are visible to the model; retired aliases are not.
+- The agent must explain a skill and wait for approval before loading it, except for a direct `/name` request, explicit request, "automatic" mode, or a sub-skill of an approved skill.
+- One primary skill per stage. For design, never use `design-taste-frontend` and `impeccable` as primaries in the same pass.
+- `prototype` is Matt's version. `security-audit` is guidance by default; a full audit is explicit.
+- For skill routing, see [dsh/AGENTS.md](dsh/AGENTS.md) and `docs/agents/skills.md` in each bootstrapped project.
+
+## Scope
+
+This distribution does not include the duplicate legacy skill copies, the HyperFrames video bundle, GitNexus, or the Vercel `find-skills` utility. Those may be installed separately by a project that needs them.
+
+## Inspect or extend
+
+- Read `skills/<name>/SKILL.md` for a specific skill.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before adding or updating one.
+- Keep source records current in [dsh/memory/SKILL_LIBRARIES.md](dsh/memory/SKILL_LIBRARIES.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [licenses/](licenses/).
