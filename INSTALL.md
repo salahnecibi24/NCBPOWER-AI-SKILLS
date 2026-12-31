@@ -100,6 +100,9 @@ The core contains:
 - `scripts/ncbpower.mjs` — local governance, registry, and routing CLI.
 - `lib/governance/` — policy, risk, approval, audit, and engine modules.
 - `lib/registry/` — registry validation, deterministic router, and host adapter formatters.
+- `lib/context/` — progressive context loader, budgets, and duplicate-instruction detection.
+- `lib/memory/` — memory layers, manifests, retrieval, conflicts, secret scanning, and migration.
+- `lib/text.mjs` — shared tokenization and stemming.
 - `skills-registry.json` — generated machine-readable skill registry with provenance, risk, context cost, and integrity hashes.
 - `config/governance.policy.json` — default governance policy.
 - `integrations/dsh-governance/` — optional DSH Host plugin; copied but not enabled.
@@ -337,6 +340,9 @@ For other profiles, the instruction block and shared-core paths are easier to ge
 - **The DSH governance plugin does nothing.** Confirm the `ncbpower-governance` row is enabled, that `<core-home>/lib/governance` exists beside the integration, and that a new session was started. The plugin is copied but not enabled by the installer.
 - **The DSH skill routing plugin does nothing.** Confirm `tool-skill-route`, `preset-skill-scout`, and `tool-skill-scout` are enabled, that `<core-home>/skills-registry.json` and `<core-home>/lib/registry` exist, and that a new session was started. The bundle is copied with the skill but is not enabled by the installer.
 - **`skill_route` reports a missing registry.** Run `node "<core-home>/scripts/ncbpower.mjs" registry validate`; point the plugin's `coreHome` config or `NCBPOWER_CORE_HOME` at the installed core.
+- **A skill body does not fit the context budget.** Raise `--budget` explicitly. The loader does not silently truncate a body; it reports the required and remaining tokens.
+- **Memory migration is blocked.** Run `memory scan` and resolve the reported credential-shaped content first. `--allow-secrets` is an explicit override, not a fix.
+- **Memory manifest verification fails after editing memory.** That is expected drift; review the changed files and regenerate the manifest with `memory manifest --out "<core-home>/memory/manifest.json"`.
 - **A generic install says a path is required.** `--agent generic` requires both `--instructions-file` and `--skills-dir`.
 - **An agent has no global instruction file.** Use a local reference file with the generic profile to install the core and skills, then paste the generated block into the host's custom-instructions field. See [COMPATIBILITY.md](COMPATIBILITY.md).
 - **A path contains spaces.** Quote it in PowerShell and in the installer options.

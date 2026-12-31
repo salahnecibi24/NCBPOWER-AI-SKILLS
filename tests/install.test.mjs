@@ -31,6 +31,11 @@ function listFiles(root) {
   return files;
 }
 
+// The memory migration module intentionally contains the legacy token literals.
+function isLegacyTokenDefinition(file) {
+  return file.replace(/\\/g, "/").endsWith("lib/memory/migrate.mjs");
+}
+
 function tryLink(linkPath, targetPath, type) {
   try {
     fs.symlinkSync(targetPath, linkPath, type);
@@ -92,6 +97,13 @@ test("default install writes the governed payload and skills", () => {
       "lib/registry/registry.mjs",
       "lib/registry/router.mjs",
       "lib/registry/adapters.mjs",
+      "lib/text.mjs",
+      "lib/context/loader.mjs",
+      "lib/context/dedupe.mjs",
+      "lib/memory/layers.mjs",
+      "lib/memory/manifest.mjs",
+      "lib/memory/migrate.mjs",
+      "lib/memory/scan.mjs",
       "config/governance.policy.json",
       "integrations/dsh-governance/package.json",
       "integrations/dsh-governance/index.js",
@@ -130,6 +142,7 @@ test("default install writes the governed payload and skills", () => {
 
     const unresolved = listFiles(target)
       .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
+      .filter((file) => !isLegacyTokenDefinition(file))
       .filter((file) => /{{(?:CORE|DSH)_HOME}}/.test(fs.readFileSync(file, "utf8")));
     assert.deepEqual(unresolved, []);
 
@@ -399,6 +412,7 @@ test("claude-code uses the shared core and a managed instruction block", () => {
 
     const unresolved = listFiles(home)
       .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
+      .filter((file) => !isLegacyTokenDefinition(file))
       .filter((file) => /{{(?:CORE|DSH)_HOME}}/.test(fs.readFileSync(file, "utf8")));
     assert.deepEqual(unresolved, []);
   } finally {

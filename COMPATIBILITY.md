@@ -92,6 +92,9 @@ The repository tests verify, in temporary homes:
 - safe merge, force backups, and per-profile skill directory paths;
 - the bootstrap and generated project files;
 - governance policy modes, approvals, audit integrity, and the DSH governance plugin through a simulated host contract;
-- the generated skill registry, deterministic routing, host adapter labels, and the optional Skill Scout router tool and guard handlers through simulated contracts.
+- the generated skill registry, deterministic routing, host adapter labels, and the optional Skill Scout router tool and guard handlers through simulated contracts;
+- progressive context levels 0–3, budgets, reference selection, duplicate evidence, memory layers, manifests, lexical retrieval, conflicts, secret scanning, and migration.
+
+The context loader and Memory 2.0 tools are host-neutral CLI/library features. They add no host-specific hook and are not called by the DSH routing child; a host needs Node.js to run them. See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md).
 
 The tests do not launch DSH, Claude Code, Codex, or another agent host. They verify the files, integration points, and simulated contracts. Actual behavior in a live host depends on the host loading its instruction file, and for tool enforcement, on the host plugin being installed and enabled. Instruction-level behavior still depends on the agent following the written policy.

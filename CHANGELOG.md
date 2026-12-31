@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — Phase 4 context and memory
+
+### Added
+
+- Progressive context loader at `core/lib/context/` with levels 0–3, an explicit token budget, integrity checks, deterministic reference ranking, stable prefix hashes, and duplicate-block evidence.
+- Shared tokenizer at `core/lib/text.mjs`.
+- Memory 2.0 at `core/lib/memory/`: separated global/project layers, schema-versioned hash manifests, BM25-style lexical retrieval, polarity conflicts, redacted secret scanning, combined scan, and dry-run/backup migration.
+- `ncbpower context load`, `context duplicates`, and `memory layers|manifest|verify|search|scan|migrate` commands.
+- [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md).
+- Context and memory suites; `npm test` now runs 63 tests.
+
+### Changed
+
+- Core instructions, preferences, and the project skills template describe progressive context loading and Memory 2.0.
+- The installer test's unresolved-placeholder scan explicitly exempts the migration module that defines legacy token literals.
+- README, ARCHITECTURE, INSTALL, USAGE, SECURITY, REGISTRY, AUDIT, and CHANGELOG describe the new behavior.
+
+### Limits
+
+- Token counts are byte-derived estimates.
+- Context and memory tools are local CLI/library features; they are not wired into the DSH tool pipeline and do not grant approval.
+- Memory conflict detection is a lexical polarity heuristic; retrieval is lexical.
+- Manifests and integrity hashes are local evidence, not signatures.
+- Package and core version bump remains deferred to the release phase.
+
 ## Unreleased — Phase 3 registry and routing
 
 ### Added

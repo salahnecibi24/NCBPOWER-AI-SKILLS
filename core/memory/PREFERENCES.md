@@ -23,9 +23,17 @@
 - Exceptions: a direct `/name` request, an explicit request, "automatic" or "no questions" for a specific task, or a sub-skill of an approved primary skill.
 - When the host exposes `skill_route`, run the deterministic metadata router before task work. Use the optional `skill_scout` child for complex or ambiguous cases, and reuse the same scout per project. Keep its catalog prefix cached and do not load skill bodies before approval.
 - In the source repository, keep the registry current when adding or updating bundled skills: update the source/taxonomy records and regenerate `skills-registry.json` with `scripts/build-registry.mjs`. Local-only skills stay outside the bundled registry.
+- After approval, load skill context progressively: the body first, then only the references the task needs. Do not dump every reference by default. `ncbpower context load` reports level, budget, integrity, and omissions.
 - Keep installed skills available for model selection, and use one primary skill per stage without overlap.
 - When updating a library or adding a skill: review its license and update `{{CORE_HOME}}/memory/SKILL_LIBRARIES.md`.
 - The old motion-skill names are retired; use their current replacements.
+
+## Memory
+
+- Keep global memory and project memory in their own layers; do not copy project memory into global memory.
+- Use `ncbpower memory search` for lexical retrieval, `memory scan` for duplicate/conflict/secret evidence, and `memory manifest`/`memory verify` for versioned hashes.
+- Report instruction conflicts instead of silently resolving them. Never store credentials or private data in memory.
+- `memory migrate` is dry-run by default; apply it only after reviewing the report, and keep its backups.
 
 ## Existing-project intake
 

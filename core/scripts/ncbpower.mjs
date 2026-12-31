@@ -7,6 +7,13 @@ import { readAuditRecords } from "../lib/governance/audit.mjs";
 import { createGovernance } from "../lib/governance/engine.mjs";
 import { loadPolicy } from "../lib/governance/policy.mjs";
 import { expandHome } from "../lib/governance/util.mjs";
+import { findDuplicateBlocks } from "../lib/context/dedupe.mjs";
+import { formatContextSummary, loadSkillContext } from "../lib/context/loader.mjs";
+import { readMemorySources } from "../lib/memory/layers.mjs";
+import { buildMemoryManifest, memoryManifestPath, verifyMemoryManifest } from "../lib/memory/manifest.mjs";
+import { migrateMemory } from "../lib/memory/migrate.mjs";
+import { searchMemory } from "../lib/memory/retrieval.mjs";
+import { scanMemory } from "../lib/memory/scan.mjs";
 import { formatRouteText, getHostAdapter } from "../lib/registry/adapters.mjs";
 import { loadRegistry, registrySummary } from "../lib/registry/registry.mjs";
 import { createRouter } from "../lib/registry/router.mjs";
@@ -27,6 +34,14 @@ Usage:
   ncbpower registry validate [--core-home <dir>] [--registry <file>]
   ncbpower registry info [--core-home <dir>] [--registry <file>] [--json]
   ncbpower route --task <text> [--task-file <file>] [--task-type <type,...>] [--stack <stack,...>] [--complexity <level>] [--host <dsh|claude-code|codex|generic>] [--core-home <dir>] [--registry <file>] [--json]
+  ncbpower context load --skill <id> [--level <0|1|2|3>] [--task <text>] [--task-file <file>] [--budget <tokens>] [--max-refs <n>] [--skills-dir <dir>] [--core-home <dir>] [--registry <file>] [--json]
+  ncbpower context duplicates --files <path,...> [--block-lines <n>] [--min-chars <n>] [--json]
+  ncbpower memory layers [--project <dir>] [--core-home <dir>] [--json]
+  ncbpower memory manifest [--project <dir>] [--out <file>] [--core-home <dir>]
+  ncbpower memory verify [--manifest <file>] [--project <dir>] [--core-home <dir>] [--json]
+  ncbpower memory search --query <text> [--limit <n>] [--layer <id>] [--project <dir>] [--core-home <dir>] [--json]
+  ncbpower memory scan [--project <dir>] [--core-home <dir>] [--json]
+  ncbpower memory migrate [--apply] [--allow-secrets] [--backup-dir <dir>] [--core-home <dir>] [--json]
 
 The CLI is local and synchronous. The DSH plugin uses the same engine directly.`);
 }
@@ -56,7 +71,7 @@ function parseArgs(argv) {
     }
     const equals = argument.indexOf("=");
     const name = equals === -1 ? argument.slice(2) : argument.slice(2, equals);
-    if (["json", "all", "help"].includes(name)) {
+    if (["json", "all", "help", "apply", "allow-secrets"].includes(name)) {
       options[name] = true;
       continue;
     }
@@ -83,7 +98,35 @@ function commandPath(options) {
     stateDir: options["state-dir"] ? path.resolve(expandHome(options["state-dir"])) : undefined,
     policyPath: options.policy ? path.resolve(expandHome(options.policy)) : undefined,
     registryPath: options.registry ? path.resolve(expandHome(options.registry)) : undefined,
+    skillsDir: options["skills-dir"] ? path.resolve(expandHome(options["skills-dir"])) : undefined,
   };
+}
+
+function projectRootFor(options) {
+  return options.project ? path.resolve(expandHome(options.project)) : null;
+}
+
+function printDuplicateReport(result) {
+  console.log(`Duplicate instruction blocks: ${result.summary.groups} (${result.summary.duplicateOccurrences} duplicate occurrences)`);
+  for (const group of result.groups.slice(0, 5)) {
+    console.log(`- ${group.occurrenceCount}x, ${group.chars} chars: ${group.preview}`);
+    for (const occurrence of group.occurrences.slice(0, 4)) {
+      console.log(`  ${occurrence.source}:${occurrence.startLine}-${occurrence.endLine}`);
+    }
+  }
+}
+
+function printMemoryScan(result) {
+  console.log(`Secrets: ${result.secrets.summary.findings}; conflicts: ${result.conflicts.summary.conflicts}; duplicate blocks: ${result.duplicates.summary.groups}`);
+  for (const finding of result.secrets.findings.slice(0, 5)) {
+    console.log(`- secret ${finding.kind} at ${finding.path}:${finding.line}: ${finding.preview}`);
+  }
+  for (const conflict of result.conflicts.conflicts.slice(0, 5)) {
+    console.log(`- conflict at ${conflict.left.path}:${conflict.left.line} and ${conflict.right.path}:${conflict.right.line} (similarity ${conflict.similarity})`);
+  }
+  if (result.manifest) {
+    console.log(`- manifest: ${result.manifest.ok ? "current" : "changed/missing files"}`);
+  }
 }
 
 function printDecision(result) {
@@ -293,6 +336,170 @@ function main() {
     });
     if (options.json) console.log(JSON.stringify(result, null, 2));
     else console.log(formatRouteText(result, host));
+    return;
+  }
+
+  if (command === "context" && subcommand === "load") {
+    if (!options.skill) throw new Error("context load requires --skill <id>");
+    const level = options.level === undefined ? 0 : Number(options.level);
+    if (!Number.isInteger(level)) throw new Error("--level must be an integer from 0 to 3");
+    const budgetTokens = options.budget === undefined ? undefined : Number(options.budget);
+    if (budgetTokens !== undefined && (!Number.isFinite(budgetTokens) || budgetTokens <= 0)) {
+      throw new Error("--budget must be a positive number");
+    }
+    const maxReferences = options["max-refs"] === undefined ? undefined : Number(options["max-refs"]);
+    if (maxReferences !== undefined && (!Number.isInteger(maxReferences) || maxReferences < 0)) {
+      throw new Error("--max-refs must be a non-negative integer");
+    }
+    const result = loadSkillContext({
+      coreHome: targets.coreHome,
+      registryPath: targets.registryPath,
+      skillsDir: targets.skillsDir,
+      skillId: options.skill,
+      level,
+      task: readTaskInput(options) ?? "",
+      budgetTokens,
+      maxReferences,
+    });
+    if (options.json) console.log(JSON.stringify(result, null, 2));
+    else console.log(formatContextSummary(result));
+    return;
+  }
+
+  if (command === "context" && subcommand === "duplicates") {
+    const files = splitList(options.files);
+    if (files.length === 0) throw new Error("context duplicates requires --files <path,...>");
+    const sources = files.map((file) => {
+      const absolute = path.resolve(expandHome(file));
+      return { path: file, text: fs.readFileSync(absolute, "utf8") };
+    });
+    const result = findDuplicateBlocks(sources, {
+      blockLines: options["block-lines"] ? Number(options["block-lines"]) : undefined,
+      minChars: options["min-chars"] ? Number(options["min-chars"]) : undefined,
+    });
+    if (options.json) console.log(JSON.stringify(result, null, 2));
+    else printDuplicateReport(result);
+    return;
+  }
+
+  if (command === "memory" && subcommand === "layers") {
+    const read = readMemorySources({ coreHome: targets.coreHome, projectRoot: projectRootFor(options) });
+    if (options.json) {
+      console.log(JSON.stringify({
+        coreHome: read.coreHome,
+        projectRoot: read.projectRoot,
+        layers: read.layers,
+        warnings: read.warnings,
+      }, null, 2));
+    } else {
+      for (const layer of read.layers) {
+        console.log(`${layer.scope}/${layer.id}: ${layer.files.length} file(s)`);
+        for (const file of layer.files) console.log(`  - ${file}`);
+      }
+      if (read.warnings.length > 0) {
+        console.log(`Warnings: ${read.warnings.length}`);
+        for (const warning of read.warnings) console.log(`  - ${warning.path}: ${warning.reason}`);
+      }
+    }
+    return;
+  }
+
+  if (command === "memory" && subcommand === "manifest") {
+    const manifest = buildMemoryManifest({
+      coreHome: targets.coreHome,
+      projectRoot: projectRootFor(options),
+    });
+    if (options.out) {
+      const target = path.resolve(expandHome(options.out));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+      console.log(`Wrote memory manifest: ${target} (${manifest.files.length} files)`);
+    } else {
+      console.log(JSON.stringify(manifest, null, 2));
+    }
+    return;
+  }
+
+  if (command === "memory" && subcommand === "verify") {
+    const manifestFile = options.manifest
+      ? path.resolve(expandHome(options.manifest))
+      : memoryManifestPath(targets.coreHome);
+    if (!fs.existsSync(manifestFile)) throw new Error(`Memory manifest not found at ${manifestFile}`);
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8").replace(/^\uFEFF/, ""));
+    const result = verifyMemoryManifest(manifest, {
+      coreHome: targets.coreHome,
+      projectRoot: projectRootFor(options),
+    });
+    if (options.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(`Memory manifest: ${result.ok ? "current" : "changed"} (${result.counts.current} current / ${result.counts.expected} expected)`);
+      if (result.errors?.length) console.log(`Errors: ${result.errors.join("; ")}`);
+      if (result.missing.length) console.log(`Missing: ${result.missing.map((item) => `${item.scope}:${item.path}`).join(", ")}`);
+      if (result.changed.length) console.log(`Changed: ${result.changed.map((item) => `${item.scope}:${item.path}`).join(", ")}`);
+      if (result.extra.length) console.log(`Extra: ${result.extra.map((item) => `${item.scope}:${item.path}`).join(", ")}`);
+    }
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
+
+  if (command === "memory" && subcommand === "search") {
+    if (!options.query) throw new Error("memory search requires --query <text>");
+    const read = readMemorySources({ coreHome: targets.coreHome, projectRoot: projectRootFor(options) });
+    const result = searchMemory({
+      sources: read.sources,
+      query: options.query,
+      limit: options.limit ? Number(options.limit) : 5,
+      layer: options.layer,
+    });
+    if (options.json) {
+      console.log(JSON.stringify({
+        ...result,
+        coreHome: read.coreHome,
+        projectRoot: read.projectRoot,
+        warnings: read.warnings,
+      }, null, 2));
+    } else {
+      console.log(`Memory search: ${result.results.length} of ${result.totalChunks} chunks for "${result.query}"`);
+      for (const item of result.results) {
+        console.log(`- ${item.score} ${item.layer}/${item.path}:${item.startLine}-${item.endLine}${item.heading ? ` (${item.heading})` : ""}`);
+        console.log(`  ${item.text.replace(/\s+/g, " ").slice(0, 180)}`);
+      }
+    }
+    return;
+  }
+
+  if (command === "memory" && subcommand === "scan") {
+    const result = scanMemory({
+      coreHome: targets.coreHome,
+      projectRoot: projectRootFor(options),
+      blockLines: options["block-lines"] ? Number(options["block-lines"]) : undefined,
+      minChars: options["min-chars"] ? Number(options["min-chars"]) : undefined,
+    });
+    if (options.json) console.log(JSON.stringify(result, null, 2));
+    else printMemoryScan(result);
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
+
+  if (command === "memory" && subcommand === "migrate") {
+    const result = migrateMemory({
+      coreHome: targets.coreHome,
+      apply: options.apply === true,
+      allowSecrets: options["allow-secrets"] === true,
+      backupRoot: options["backup-dir"] ? path.resolve(expandHome(options["backup-dir"])) : undefined,
+    });
+    if (options.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      const state = result.blocked ? `blocked (${result.blocked})` : result.applied ? "applied" : result.dryRun ? "dry-run" : result.reason;
+      console.log(`Memory migration: ${state}`);
+      console.log(`Changes: ${result.changes.length}; secrets found: ${result.secrets.summary.findings}; backups: ${result.backups.length}`);
+      for (const change of result.changes) console.log(`- ${change.scope}/${change.path}: ${change.replacements} replacement(s)`);
+      if (result.manifest?.path) console.log(`Manifest: ${result.manifest.path}${result.manifest.written ? " (written)" : ""}`);
+      if (result.reason) console.log(`Reason: ${result.reason}`);
+    }
+    if (result.blocked) process.exitCode = 1;
     return;
   }
 

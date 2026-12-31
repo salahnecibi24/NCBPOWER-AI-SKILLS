@@ -70,7 +70,7 @@ The two active entries excluded from automatic routing are `ask-matt` and `ask-e
 
 The tree hash covers every file in the skill folder, including `SKILL.md`, references, assets, and scripts. It is computed from the sorted relative paths and each file's SHA-256. It is a local integrity check, not a signature or a statement that upstream code is safe.
 
-The context-cost estimate is `ceil(SKILL.md UTF-8 bytes / 4)`. The registry lists reference files so a later progressive-disclosure layer can load them deliberately rather than loading the whole skill folder.
+The context-cost estimate is `ceil(SKILL.md UTF-8 bytes / 4)`. The registry lists reference files so the progressive context loader can select task-relevant references deliberately rather than loading the whole skill folder; see [CONTEXT.md](CONTEXT.md).
 
 ## Risk classification
 

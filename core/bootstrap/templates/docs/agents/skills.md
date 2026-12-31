@@ -12,6 +12,16 @@ node "{{CORE_HOME}}/scripts/ncbpower.mjs" route --task "<brief>" --json
 
 The router returns metadata only and never loads a skill body. Present its primary and supporting skills, then wait for approval.
 
+## Progressive loading
+
+After approval, load only what the task needs:
+
+```powershell
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" context load --skill <id> --level 1 --task "<brief>" --json
+```
+
+Level 0 is registry metadata; level 1 is the skill body; level 2 adds task-relevant references; level 3 adds all references that fit the budget (12,000 estimated tokens by default). The loader verifies the body hash, reports used and remaining tokens, and never grants approval.
+
 ## Use protocol
 
 Before loading or applying any skill:

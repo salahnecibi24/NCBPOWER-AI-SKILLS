@@ -57,6 +57,7 @@ Do not add a retired name as a new skill. Use the active skill and keep compatib
 - Update [ARCHITECTURE.md](ARCHITECTURE.md) for structural changes.
 - Update [SKILLS.md](SKILLS.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) when content changes.
 - Update [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md) when registry fields, risk rules, scoring, confidence, or adapters change.
+- Update [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) when context levels, budgets, reference ranking, memory layers, manifests, retrieval, conflict rules, secret patterns, or migration behavior change.
 - Update [COMPATIBILITY.md](COMPATIBILITY.md) when a profile, native path, or install route changes.
 
 ## What not to do

@@ -44,6 +44,15 @@ The governance engine redacts common secrets and truncates long strings before w
 - The routing plugin and guard are tested with simulated Host contracts. They were not live-enabled in a DSH profile by this repository's tests.
 - The Cloudflare Security Audit source snapshot remains unpinned; the registry records that limitation rather than inventing a commit.
 
+## Context and memory
+
+- Level 0 context loading reads no skill body. Level 1 verifies the `SKILL.md` hash when registry integrity data is available. The loader never executes skill scripts.
+- Token budgets are byte-derived estimates. A body that does not fit fails closed; optional references are omitted with a reason rather than silently included.
+- Memory manifests are local SHA-256 evidence, not signatures. Secret findings and migration reports show redacted previews and do not print the matched value.
+- `memory migrate` is dry-run by default and backs up changed files before applying. It refuses to apply when credential-shaped content is present unless the user explicitly overrides.
+- Conflict and duplicate detection are heuristics. They report evidence and never auto-edit memory.
+- The context and memory tools are local CLI/library features. They do not add authentication, access control, or process isolation to a host.
+
 ## Third-party skills
 
 Bundled skills are third-party content. Some include scripts, test fixtures, prompts, or network-facing workflows. Review a skill's source and license before using it on sensitive code or data. The repository's default tests do not run the third-party tests; those tests are retained inside the relevant skill directories.

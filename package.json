@@ -17,11 +17,13 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs tests/registry.test.mjs tests/router.test.mjs tests/skill-scout-plugin.test.mjs",
+    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs tests/registry.test.mjs tests/router.test.mjs tests/skill-scout-plugin.test.mjs tests/context.test.mjs tests/memory.test.mjs",
     "test:install": "node --test tests/install.test.mjs",
     "test:governance": "node --test tests/governance.test.mjs tests/dsh-governance.test.mjs",
     "test:registry": "node --test tests/registry.test.mjs tests/router.test.mjs",
     "test:plugin": "node --test tests/skill-scout-plugin.test.mjs",
+    "test:context": "node --test tests/context.test.mjs",
+    "test:memory": "node --test tests/memory.test.mjs",
     "build:registry": "node scripts/build-registry.mjs",
     "check:registry": "node scripts/build-registry.mjs --check",
     "validate:policy": "node core/scripts/ncbpower.mjs policy validate",

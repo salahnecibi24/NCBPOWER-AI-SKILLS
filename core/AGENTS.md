@@ -78,9 +78,25 @@ If the user rejects a skill, do not use it for that task and do not propose it a
 - Do not run two overlapping primary skills in the same pass, for example `design-taste-frontend` and `impeccable`.
 - After approval, load the skill once and follow its steps, with project instructions taking precedence.
 - Each skill is a folder with `SKILL.md`. If your host has no native skill tool, read the chosen `SKILL.md` and the references it needs after approval.
+- Load references progressively. Start with the skill body; add only the reference files the task needs. Do not dump every reference by default, and do not load a skill body at routing time (level 0).
 - Explain any deviation from the skill and why.
 - At the end of a task, list the skills actually used; do not mention skills that were not used.
 - In new projects, do not start the first engineering skill before a project instruction file exists (created automatically as in section 4).
+
+### Progressive skill context
+
+The local context loader provides deterministic levels and a reported budget:
+
+- level 0: registry metadata only; no skill body or reference is read;
+- level 1: the skill body;
+- level 2: the body plus task-relevant references;
+- level 3: the body plus all references that fit the budget.
+
+```powershell
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" context load --skill <id> --level 1 --task "<brief>" --json
+```
+
+The loader verifies the body hash when registry integrity is available, and reports used/remaining tokens, omitted references, and a stable metadata/body prefix hash. It never grants approval. If a body does not fit, raise the budget explicitly; do not silently truncate it. Duplicate instruction blocks should be reported with file paths and line ranges, not removed automatically.
 
 ## 4. Automation: new project bootstrap
 
@@ -166,6 +182,24 @@ Rules:
 - Update administrative records automatically (project addition, library installation, version date). Do not delete an old record without a backup.
 - Never store secrets, customer data, or temporary or duplicate content.
 - When memory conflicts with the current files, the files are the truth and memory needs correction.
+
+Memory 2.0 adds local evidence tools over the same plain files:
+
+```powershell
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" memory layers
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" memory search --query "skill approval"
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" memory scan
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" memory manifest
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" memory verify
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" memory migrate
+```
+
+- Global and project layers stay separate; project memory is never copied into global memory.
+- `memory search` is lexical retrieval over Markdown chunks; it returns file paths and line ranges.
+- `memory scan` reports duplicate blocks, opposite-polarity instruction conflicts, and credential-shaped content with redacted evidence. It does not auto-edit.
+- `memory manifest` and `memory verify` use a schema-versioned manifest of file hashes.
+- `memory migrate` is dry-run by default. `--apply` backs up files, replaces legacy core-home and DSH-home placeholder tokens, writes the manifest, and refuses to run when secrets are found unless explicitly allowed.
+- Report conflicts instead of silently resolving them. Direct user instruction and project files override memory; the coding constitution remains a floor.
 
 ## 7. Safety and verification
 

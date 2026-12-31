@@ -65,6 +65,12 @@ The runtime registry is `core/skills-registry.json`, generated from `registry/so
 
 The optional DSH bundle adds `skill_route`, an optional catalog-only `skill_scout` child, and a scoped guard. The guard allows only `skill_route` in the child's scope, denies all other tool calls, and removes `/name` skill-body injections from the child's pre-step messages. The ordinary skill tool remains registered so the catalog still publishes. The guard is a scoped Host guard, not an OS sandbox. Claude Code, Codex, and generic hosts use the instruction+CLI adapter and have no installed hook. [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md) are the contract references.
 
+## Context and memory
+
+The context loader at `core/lib/context/` implements levels 0–3: metadata only, skill body, task-relevant references, and all references within a budget. It verifies the body hash, reports estimated tokens and omissions, and emits a stable metadata/body prefix hash. Duplicate instruction blocks are reported with file paths and line ranges. The loader is a local CLI/library, not an automatic host hook, and it never grants approval.
+
+Memory 2.0 at `core/lib/memory/` keeps global and project layers separate and adds a schema-versioned hash manifest, lexical BM25-style retrieval, polarity-based conflict evidence, block deduplication, credential-pattern scanning with redacted previews, and a dry-run migration that backs up files, replaces legacy placeholders, and writes a manifest. It stays plain Markdown with no database or embeddings. [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) are the references.
+
 ## Installable payload
 
 The `core/` directory is host-neutral content. The `skills/` directory follows the Agent Skills convention. The installer copies them to the adapter's paths.
@@ -77,8 +83,11 @@ The `core/` directory is host-neutral content. The `skills/` directory follows t
 | `core/scripts/bootstrap-project.mjs` | Project bootstrap |
 | `core/lib/governance/` | Policy evaluation, risk, approvals, audit, and the engine |
 | `core/lib/registry/` | Registry validation, deterministic router, and host adapter formatters |
+| `core/lib/context/` | Progressive context loader, budgets, and duplicate-instruction detection |
+| `core/lib/memory/` | Memory layers, manifests, retrieval, conflicts, secrets, scanning, and migration |
+| `core/lib/text.mjs` | Shared tokenization and stemming |
 | `core/skills-registry.json` | Generated machine-readable skill registry |
-| `core/scripts/ncbpower.mjs` | Local governance and registry/routing CLI |
+| `core/scripts/ncbpower.mjs` | Local governance, registry/routing, context, and memory CLI |
 | `core/config/governance.policy.json` | Default governance policy (protected user configuration) |
 | `core/integrations/dsh-governance/` | Optional DSH Host plugin; copied but not enabled |
 | `core/integrations/skill-routing/` | Host adapter guidance; no non-DSH hooks |
@@ -121,7 +130,7 @@ The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- 
 3. At the start of project work, the agent reads `AGENTS.md` and `CLAUDE.md` when present. A new project without either file triggers the bootstrap.
 4. In an existing project, the agent performs a read-only exploration and, if the requested work type is unclear, asks one multi-select intake question.
 5. The root agent runs a host-provided `skill_route` (deterministic, metadata-only), then optionally `skill_scout`, or proposes the primary and supporting skill directly, and waits for approval.
-6. On approval, it loads the skill and works under the project instructions and the design/coding constitution.
+6. On approval, it loads the skill body and then only the references the task needs, within a reported budget, and works under the project instructions and the design/coding constitution.
 7. At the end, it records work and updates project docs or memory when required.
 
 ## Skill catalog
@@ -180,6 +189,8 @@ Memory is split by scope:
 - **Project:** `AGENTS.md`, `docs/agents/`, ADRs, glossary, product/design docs, and the project's own files.
 
 Project memory is not copied into global memory. Administrative records are updated automatically; explicit user preferences are recorded immediately, while inferred preferences are shown first.
+
+Memory 2.0 keeps the same Markdown files but adds explicit global/project layers, a versioned hash manifest, lexical retrieval, duplicate/conflict/secret evidence, and a safe dry-run migration. The manifest and scan tools are local evidence; they do not auto-resolve conflicts or rewrite memory. See [MEMORY.md](MEMORY.md).
 
 ## Installer
 
@@ -244,6 +255,19 @@ The registry, router, and routing-plugin suites cover:
 - the CLI's registry validation and JSON route path;
 - the optional DSH router tool handler, guarded scope, and `/name` injection filter.
 
+The context and memory suites cover:
+
+- level 0 proving no file read, and levels 1–3 adding progressively more material;
+- budget refusal for an oversized body and omission reporting for references;
+- stable metadata/body prefix hashes across different reference selections;
+- duplicate block evidence with source paths and line ranges;
+- separated global and project memory layers;
+- manifest hashes with changed, missing, and extra file detection;
+- opposite-polarity conflict evidence and same-polarity non-conflicts;
+- redacted secret findings without the raw value;
+- lexical retrieval with line evidence;
+- dry-run migration, backups, token replacement, manifest creation, and secret refusal.
+
 The command is:
 
 ```powershell
@@ -260,6 +284,8 @@ The third-party test files inside `skills/security-audit` are upstream tests and
 - **English repository, user-language runtime.** Documentation and custom instructions are English; upstream test fixtures may include non-English Unicode sample data. The installed agent responds in the user's language.
 - **One primary skill per stage.** This prevents conflicting design and engineering processes from being stacked.
 - **No mandatory network.** The installer and bootstrap do not require network access. Some individual skills may fetch data when used; review them before use.
+- **Progressive context with visible budgets.** Routing uses metadata; after approval the loader adds the body and references in a stable order, reports estimated tokens and omissions, and fails closed when the body does not fit.
+- **Evidence-first memory.** Memory stays Markdown with explicit layers, versioned hashes, lexical retrieval, and redacted duplicate/conflict/secret reports rather than hidden writes.
 - **Enforcement only where the host allows it.** The policy engine and CLI are host-neutral. The only host hooks provided in this release are the optional DSH governance plugin and the scoped routing-child guard inside the optional Skill Scout bundle; other hosts remain advisory unless they supply an adapter.
 - **Metadata before bodies.** Routing uses a generated registry and deterministic scoring rather than loading full skill instructions. The registry is data, not a security boundary; its hashes detect drift, while approvals and host hooks govern execution.
 - **No duplicate production data.** Project data and personal paths are excluded from this repository.

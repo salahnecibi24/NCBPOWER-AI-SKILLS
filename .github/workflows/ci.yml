@@ -29,3 +29,7 @@ jobs:
         run: node core/scripts/ncbpower.mjs registry validate
       - name: Smoke-test deterministic routing
         run: node core/scripts/ncbpower.mjs route --task "Review this Rust code for unsafe" --json
+      - name: Smoke-test progressive context
+        run: node core/scripts/ncbpower.mjs context load --skill tdd --level 1 --skills-dir skills --json
+      - name: Check memory hygiene
+        run: node core/scripts/ncbpower.mjs memory scan

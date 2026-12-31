@@ -112,6 +112,30 @@ The optional DSH plugin in `skills/skill-scout/dsh-plugin/` adds a `skill_route`
 
 The router selects from registry metadata only. It cannot verify the local project's actual stack or files, so the root should still apply its own project reading before the final proposal.
 
+## Progressive skill context
+
+After approval, do not load every reference file. Start with the skill body, then add only task-relevant references:
+
+```powershell
+node "<core>/scripts/ncbpower.mjs" context load --skill tdd --level 1 --task "write tests first" --json
+node "<core>/scripts/ncbpower.mjs" context load --skill improve-animations --level 2 --task "animation stutters"
+```
+
+| Level | Meaning |
+|---|---|
+| 0 | Registry metadata only; no file is read from the skill folder |
+| 1 | The `SKILL.md` body |
+| 2 | The body plus task-relevant references |
+| 3 | The body plus all references that fit the budget |
+
+The default budget is 12,000 estimated tokens. The result reports used and remaining tokens, omitted references with reasons, body integrity, and a stable metadata/body prefix hash. A body that does not fit fails; raise the budget explicitly instead of truncating it. The loader is local and does not grant approval.
+
+Duplicate instructions can be checked with:
+
+```powershell
+node "<core>/scripts/ncbpower.mjs" context duplicates --files "AGENTS.md,docs/agents/skills.md"
+```
+
 ## Design work
 
 - New public site, page, or visual identity: `design-taste-frontend` is the primary proposal.
@@ -169,6 +193,19 @@ The installed memory files are plain Markdown:
 - `CODING_CONSTITUTION.md`, `CODING_CONSTITUTION-LANGUAGES.md`, and `EXISTING_PROJECT_CONSTITUTION.md`: the governing rules.
 
 They live under `<core>/memory/`. The agent maintains administrative memory and the project log. An inferred preference is shown before it is added. An explicit preference is recorded.
+
+Memory 2.0 keeps global and project layers separate and adds local tools:
+
+```powershell
+node "<core>/scripts/ncbpower.mjs" memory layers --project <project>
+node "<core>/scripts/ncbpower.mjs" memory search --query "skill approval"
+node "<core>/scripts/ncbpower.mjs" memory scan
+node "<core>/scripts/ncbpower.mjs" memory manifest --out "<core>/memory/manifest.json"
+node "<core>/scripts/ncbpower.mjs" memory verify
+node "<core>/scripts/ncbpower.mjs" memory migrate
+```
+
+`memory scan` reports duplicate blocks, opposite-polarity conflicts, and credential-shaped content with redacted previews. `memory manifest`/`verify` track file hashes. `memory migrate` is a dry run unless `--apply` is given; apply backs up files and refuses when secrets are found. See [MEMORY.md](MEMORY.md).
 
 To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. `PREFERENCES.md` and `PROJECTS.md` are protected from forced updates; other core files can be replaced by `--force`, so back up local edits to those files before updating.
 
@@ -241,5 +278,8 @@ This route does not install the approval-gate constitution, the bootstrap, or th
 | Validate governance policy | `node core/scripts/ncbpower.mjs policy validate` |
 | Validate the skill registry | `node core/scripts/ncbpower.mjs registry validate` |
 | Route a task deterministically | `node core/scripts/ncbpower.mjs route --task "<brief>" --json` |
+| Load skill context progressively | `node core/scripts/ncbpower.mjs context load --skill tdd --level 1 --task "<brief>" --json` |
+| Search memory lexically | `node core/scripts/ncbpower.mjs memory search --query "<text>"` |
+| Scan memory for conflicts/secrets | `node core/scripts/ncbpower.mjs memory scan` |
 | Check governance audit | `node core/scripts/ncbpower.mjs audit verify` |
 | Grant a scoped approval | `node core/scripts/ncbpower.mjs approve --scope session --value <id> --target operation --target-value file.write` |
