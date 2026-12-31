@@ -43,7 +43,7 @@ The `core/` directory is host-neutral content. The `skills/` directory follows t
 | `core/memory/` | Preferences, skill metadata, project log, constitutions |
 | `core/bootstrap/` | Project instruction templates |
 | `core/scripts/bootstrap-project.mjs` | Project bootstrap |
-| `skills/` | 80 active skills + 6 retired aliases |
+| `skills/` | 81 active skills + 6 retired aliases |
 | `licenses/` | Third-party license texts |
 | `LICENSE` | Custom MIT license |
 
@@ -81,13 +81,13 @@ The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- 
 2. The agent reads the Global Agent Constitution. For DSH that is the native file itself; for other profiles the native file contains the managed block that points to it.
 3. At the start of project work, the agent reads `AGENTS.md` and `CLAUDE.md` when present. A new project without either file triggers the bootstrap.
 4. In an existing project, the agent performs a read-only exploration and, if the requested work type is unclear, asks one multi-select intake question.
-5. The agent proposes the primary and supporting skill and waits for approval.
+5. The root agent runs a host-provided `skill_scout` when available, or proposes the primary and supporting skill directly, and waits for approval.
 6. On approval, it loads the skill and works under the project instructions and the design/coding constitution.
 7. At the end, it records work and updates project docs or memory when required.
 
 ## Skill catalog
 
-The `skills/` directory contains 86 skill directories. Each uses the Agent Skills convention of a `SKILL.md` file with frontmatter.
+The `skills/` directory contains 87 skill directories. Each uses the Agent Skills convention of a `SKILL.md` file with frontmatter. The custom `skill-scout` skill includes an optional DSH plugin under `skill-scout/dsh-plugin/`.
 
 Active skills are model-invocable. There are no `disable-model-invocation` flags on active skills, so the agent may propose any of them, but the approval gate still applies.
 

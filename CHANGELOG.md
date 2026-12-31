@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 — 2026-12-31
+
+Skill Scout and custom skill packaging.
+
+### Added
+
+- First NCBPOWER-authored active skill: `skill-scout`, with a host-neutral workflow for a dedicated pre-task routing agent.
+- Optional DSH plugin at `skills/skill-scout/dsh-plugin/` supplying the `skill_scout` tool and the internal `skill-scout` agent preset.
+- Conditional pre-task skill scout section in the Global Agent Constitution when the host exposes `skill_scout`, plus reuse and caching guidance in the default preferences.
+- Presence checks for the new skill and its plugin in the installer tests.
+
+### Changed
+
+- Core constitution version 2.1; package version 2.1.0.
+- README, skill catalog, counts, and installation, architecture, and usage docs include the new custom skill.
+
 ## 2.0.0 — 2026-12-30
 
 Multi-agent compatibility.

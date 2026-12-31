@@ -82,7 +82,9 @@ test("default install writes the governed payload and skills", () => {
 
     const skillDirs = fs.readdirSync(path.join(target, "skills"), { withFileTypes: true })
       .filter((entry) => entry.isDirectory());
-    assert.equal(skillDirs.length, 86);
+    assert.equal(skillDirs.length, 87);
+    assert.equal(fs.existsSync(path.join(target, "skills", "skill-scout", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(target, "skills", "skill-scout", "dsh-plugin", "package.json")), true);
 
     const unresolved = listFiles(target)
       .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
@@ -92,6 +94,7 @@ test("default install writes the governed payload and skills", () => {
     const coreAgents = fs.readFileSync(path.join(target, "AGENTS.md"), "utf8");
     assert.equal(coreAgents.includes(target), true);
     assert.equal(coreAgents.includes("Global Agent Constitution"), true);
+    assert.equal(coreAgents.includes("skill_scout"), true);
     assert.equal(coreAgents.includes("DeepSeek Harness"), false);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
@@ -217,7 +220,7 @@ test("claude-code uses the shared core and a managed instruction block", () => {
     assert.equal(
       fs.readdirSync(path.join(claudeHome, "skills"), { withFileTypes: true })
         .filter((entry) => entry.isDirectory()).length,
-      86,
+      87,
     );
 
     const content = fs.readFileSync(instructionFile, "utf8");
@@ -290,7 +293,7 @@ test("codex uses its native instruction file and shared skill directory", () => 
     assert.equal(
       fs.readdirSync(skillsDir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory()).length,
-      86,
+      87,
     );
     const content = fs.readFileSync(instructionFile, "utf8");
     assert.equal(content.includes(path.join(home, ".ncbpower")), true);
@@ -321,7 +324,7 @@ test("dsh can use a shared core with a managed instruction stub", () => {
     assert.equal(
       fs.readdirSync(path.join(dshHome, "skills"), { withFileTypes: true })
         .filter((entry) => entry.isDirectory()).length,
-      86,
+      87,
     );
     const content = fs.readFileSync(path.join(dshHome, "AGENTS.md"), "utf8");
     assert.match(content, /<!-- NCBPOWER-AI-SKILLS:START -->/);
@@ -352,7 +355,7 @@ test("generic accepts explicit instruction and skill paths", () => {
     assert.equal(
       fs.readdirSync(skillsDir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory()).length,
-      86,
+      87,
     );
     const content = fs.readFileSync(instructionFile, "utf8");
     assert.match(content, /KEEP-GENERIC/);

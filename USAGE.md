@@ -49,7 +49,7 @@ When you work on a project that already has files or instructions, the agent fir
 - Research / inspection only
 - Unsure / other
 
-After your answer, the agent proposes a primary skill and any supporting skills, explains them, and waits for approval.
+After your answer, the root agent runs the host's `skill_scout` tool when available, then explains the resulting shortlist and waits for approval.
 
 Example:
 
@@ -99,6 +99,12 @@ Audit the project for security issues.
 ```
 
 The agent will first propose `impeccable`, `code-review`, or `security-audit` respectively, rather than silently loading one.
+
+## Dedicated skill scout (when available)
+
+If the host exposes a `skill_scout` tool, the root agent uses it before task work. The scout reads only the skill catalog, returns a shortlist, and never loads skill bodies. The root agent presents the shortlist for approval, then loads only the approved skills. Reuse the same scout for the project; do not reload the catalog into repeated prompts. Working subagents do not repeat the scout step.
+
+The optional DSH plugin is bundled in `skills/skill-scout/dsh-plugin/`; enable it from DSH **Plugins** if you want this path. The step is instruction-level, the user can explicitly skip it, and hosts without the tool use the normal proposal gate.
 
 ## Design work
 

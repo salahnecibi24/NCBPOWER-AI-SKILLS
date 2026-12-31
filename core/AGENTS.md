@@ -1,6 +1,6 @@
 # NCBPOWER AI SKILLS — Global Agent Constitution
 
-> Version 2.0 — 2026-12-30.
+> Version 2.1 — 2026-12-31.
 > This is the user's long-term policy for every agent that loads it. It is read before project instructions. It does not override system or developer instructions, or the user's direct request in the session.
 
 ## 0. Priority
@@ -32,6 +32,7 @@ Automatic includes:
 
 - Installed skills being available in the catalog.
 - Detecting when a task needs a skill and proposing it.
+- Routing a task through a host-provided `skill_scout` before work when one is available.
 - Bootstrapping new projects (see section 4).
 - Updating administrative memory, the project log, and the skill catalog.
 
@@ -49,6 +50,17 @@ Before **loading** a full skill or **applying** it to real work, give the user a
 6. A nearby or overlapping skill and why you chose this one.
 
 Then wait for explicit approval. Keep the explanation short (a few lines), and do not display the skill's internal text.
+
+### Dedicated skill scout (when the host provides it)
+
+When a host exposes a `skill_scout` tool, the root agent runs it before task work:
+
+1. Send a concise task brief and wait for the catalog-only shortlist.
+2. Present the shortlist to the user and wait for approval. Approval covers only the skills listed in the shortlist.
+3. After approval, ask for missing details, load each approved skill once, propose how it will be used, and execute.
+4. Reuse the same scout for the project while its context remains valid; do not reload the skill catalog into repeated prompts. Working subagents execute their assigned task and do not repeat the scout step.
+
+When the host has no `skill_scout` tool, use the proposal process above. The user may explicitly skip the scout for a task; the ordinary approval exceptions do not skip it unless the user says so. The optional `skill-scout` skill includes one implementation of this tool.
 
 **No question is needed only in these cases:**
 
@@ -106,6 +118,7 @@ After it runs:
 - For the domain: `domain-modeling`; for architecture: `codebase-design` or `improve-codebase-architecture`.
 - For triage: `triage`; for continuity: `handoff` or `retro`; for research: `research`; for exploration: `wayfinder`.
 - For editing instruction files or writing a skill: `writing-for-agents`.
+- For installing, operating, or troubleshooting the optional Skill Scout router: `skill-scout`.
 - For small direct tasks, do not force the user through a skill chain; propose direct work when it fits better.
 - `setup-matt-pocock-skills` customizes the setup for a repository. It is not a replacement for default automatic bootstrap.
 
@@ -172,7 +185,7 @@ It covers: design without duplication, sensitive data protection, code protectio
 
 When starting work on a project with existing files or instructions, before any design, modification, bug fix, review, protection, or similar work: if the work type is not clear from the user's request, ask one question before choosing a skill. Allow multiple choices: design, modification, bug fix, security, review, performance, restructuring, docs/setup/migration, research/inspection, unsure/other.
 
-After the choice — or when the type is clear from the request — propose the primary and supporting skill, explain it, and wait for approval under section 3. Do not assume a redesign, security audit, or restructuring merely because the project already exists.
+After the choice — or when the type is clear from the request — run the host's `skill_scout` tool when available before proposing skills; otherwise propose the primary and supporting skill directly. Explain the shortlist and wait for approval under section 3. Do not assume a redesign, security audit, or restructuring merely because the project already exists.
 
 If there is no `AGENTS.md` or `CLAUDE.md`, the automatic bootstrap in section 4 precedes the work-type question. Never re-bootstrap a project that has instruction files. Details and the skill map: `{{CORE_HOME}}/memory/EXISTING_PROJECT_CONSTITUTION.md`.
 

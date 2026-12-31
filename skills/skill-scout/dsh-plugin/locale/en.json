@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Skill Scout",
+    "description": "Routes each task to relevant installed skills for approval before any skill is loaded. Adds the skill_scout tool and internal skill-scout agent preset, reused per project; the scout reads only catalog summaries. Enforcement is instruction-based."
+  }
+}

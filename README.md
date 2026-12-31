@@ -4,7 +4,7 @@
 
 NCBPOWER AI SKILLS is not a hosted service or a framework. It is a host-neutral set of local instructions, a deterministic project bootstrap, a safe installer, and a curated Agent Skills catalog. The same library works in DeepSeek Harness (DSH), Claude Code, Codex, and any other agent that loads a Markdown instruction file and can discover or read `SKILL.md` files. Node.js is required for the installer and bootstrap.
 
-The repository contains **80 active skills**, **6 retired compatibility aliases**, a host-neutral Global Agent Constitution, a Design and Coding Constitution, a workflow for existing projects, memory templates, and install adapters for DSH, Claude Code, Codex, and arbitrary agents. All NCBPOWER-authored documentation and instructions are in English; a small number of upstream reference and test files include non-English Unicode examples to exercise internationalization. The installed assistant still replies in the user's language.
+The repository contains **81 active skills**, **6 retired compatibility aliases**, a host-neutral Global Agent Constitution, a Design and Coding Constitution, a workflow for existing projects, memory templates, and install adapters for DSH, Claude Code, Codex, and arbitrary agents. All NCBPOWER-authored documentation and instructions are in English; a small number of upstream reference and test files include non-English Unicode examples to exercise internationalization. The installed assistant still replies in the user's language.
 
 ## Contents
 
@@ -43,7 +43,8 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Existing-project constitution | Asks what kind of work is needed, then maps the answer to a skill |
 | Bootstrap script | Creates `AGENTS.md` and `docs/agents/` in a new project |
 | Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, and backups |
-| Skill catalog | Matt Pocock, Emil Kowalski, Taste, Impeccable, Cloudflare Security Audit, Rust/OpenSpec |
+| Skill catalog | Matt Pocock, Emil Kowalski, Taste, Impeccable, Cloudflare Security Audit, Rust/OpenSpec, and NCBPOWER custom |
+| Skill Scout (optional) | Catalog-only routing child and DSH plugin for pre-task skill approval; instruction-enforced |
 | Agent Skills CLI support | Skill-only installation into the agents supported by `npx skills` |
 | Tests | Exercises the installer, safe merge, force backup, instruction blocks, profiles, bootstrap, and generated files |
 
@@ -118,7 +119,7 @@ This route does not install the NCBPOWER core, project bootstrap, memory templat
 | `codex` | `~/.ncbpower/` | Managed block in `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | `generic` | `--core-home` or `~/.ncbpower/` | Managed block in the file named by `--instructions-file` | The directory named by `--skills-dir` |
 
-The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, and the license texts. The skill directory contains 86 skill folders: 80 active skills and 6 retired aliases.
+The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases.
 
 The managed block is delimited by:
 
@@ -143,10 +144,10 @@ DSH keeps the v1 layout by default: its core is `~/.dsh`. Claude Code, Codex, an
 2. The agent reads the Global Agent Constitution and, at the start of work, reads the project's `AGENTS.md` and `CLAUDE.md` when present. A project without either file triggers the automatic bootstrap.
 3. In a new project, the agent runs the bootstrap and creates the project instructions.
 4. In an existing project, the agent reads the project first. If the request does not state what kind of work is needed, it asks one multi-select question: design, modification, bug fix, security, review, performance, restructuring, documentation/setup, research, or unsure.
-5. After the work type is known, the agent proposes the primary and supporting skill, explains them, and waits for approval.
+5. After the work type is known, the root agent runs the host's `skill_scout` tool when available, or proposes the primary and supporting skill directly otherwise; it explains the shortlist and waits for approval.
 6. Work follows the Global Design and Coding Constitution, the project instructions, and the relevant language profile.
 
-The skill approval gate applies unless the user typed a skill name directly, explicitly requested the skill or automatic mode, or a sub-skill belongs to an approved primary skill. The agent must explain any deviation. If a host has no native skill tool, the agent can read the chosen `SKILL.md` and its references after approval.
+The skill approval gate applies unless the user typed a skill name directly, explicitly requested the skill or automatic mode, or a sub-skill belongs to an approved primary skill. The agent must explain any deviation. If a host has no native skill tool, the agent can read the chosen `SKILL.md` and its references after approval. The optional `skill_scout` step can be skipped only when the user explicitly asks.
 
 ## Included skills
 
@@ -160,9 +161,10 @@ The package contains:
 | Impeccable 4.13.22 | 1 | Apache-2.0 |
 | Cloudflare Security Audit | 1 | MIT |
 | Rust Skills / OpenSpec | 33 | Apache-2.0 |
+| NCBPOWER custom (including the `skill-scout` DSH plugin) | 1 | MIT |
 | NCBPOWER compatibility aliases | 6 | MIT |
 
-The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md) and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). Third-party attribution and license texts are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). The Impeccable skill's script references are agent-relative (`<skill-base-dir>/scripts`), and its optional DeepSeek Harness hook bundle remains in the skill folder.
+The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md) and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). Third-party attribution and license texts are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). The Impeccable skill's script references are agent-relative (`<skill-base-dir>/scripts`), and its optional DeepSeek Harness hook bundle remains in the skill folder. The NCBPOWER-authored `skill-scout` skill packages an optional DSH plugin at `skills/skill-scout/dsh-plugin/` for a catalog-only pre-task routing child.
 
 ## Documentation
 
@@ -195,6 +197,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 - The built-in profiles cover DSH, Claude Code, and Codex. Other hosts use the generic profile with a valid instruction file and skill directory, or the skills-only CLI. An agent whose global rules live only in a settings UI needs that block pasted into the UI.
 - The automatic project bootstrap requires an agent that can run the installed Node.js script. An agent with no shell can still read the constitution and follow its rules, but it cannot create the project bootstrap files itself.
 - The approval gate is a written policy, not an operating-system sandbox or a hard technical lock. It reduces variance; it is not a security boundary.
+- The optional `skill-scout` DSH plugin adds a dedicated routing tool, but the pre-task scout step is still instruction-level. Hosts that do not install the plugin keep the standard proposal gate.
 - Automatic project bootstrap is triggered by agent instructions, not by a background filesystem watcher.
 - Upstream Impeccable/Taste hooks and provider plugins are not activated by the installer. Their skill files are included, and some skill folders may contain upstream plugin files; the Impeccable skill includes an optional DSH hook bundle. Follow each upstream README for optional integration.
 - The skills-only CLI installs skill folders only. It does not install the core, the project bootstrap, the memory templates, or the license texts stored at the repository root. Use the full installer when those matter.
@@ -226,7 +229,7 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 │  ├─ memory/
 │  ├─ bootstrap/templates/
 │  └─ scripts/bootstrap-project.mjs
-├─ skills/       # 80 active skills + 6 retired aliases
+├─ skills/       # 81 active skills + 6 retired aliases
 ├─ licenses/     # third-party license texts
 ├─ scripts/install.mjs
 ├─ tests/install.test.mjs

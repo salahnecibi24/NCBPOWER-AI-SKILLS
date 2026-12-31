@@ -98,7 +98,7 @@ The core contains:
 - `bootstrap/templates/` — English project instruction templates.
 - `scripts/bootstrap-project.mjs` — deterministic project bootstrap.
 
-The skill directory contains **86 skill directories**: **80 active skills** and **6 retired compatibility aliases**.
+The skill directory contains **87 skill directories**: **81 active skills** and **6 retired compatibility aliases**. The optional DSH plugin inside `skills/skill-scout/dsh-plugin/` is copied with its skill but is not enabled by this installer; enable it separately from DSH **Plugins**.
 
 All `{{CORE_HOME}}` placeholders in the installed core are replaced with the chosen core path. Project placeholders such as `{{PROJECT_NAME}}` remain until the bootstrap creates a project.
 
@@ -208,7 +208,7 @@ For Codex:
 Get-ChildItem "$HOME\.ncbpower\AGENTS.md", "$HOME\.codex\AGENTS.md", "$HOME\.agents\skills"
 ```
 
-2. Confirm the skill count. The package installs 86 directories under the selected skill directory (80 active and 6 aliases), unless some were skipped.
+2. Confirm the skill count. The package installs 87 directories under the selected skill directory (81 active and 6 aliases), unless some were skipped.
 3. Check the instruction file:
    - DSH: open `~/.dsh/AGENTS.md` and check that the paths point to the actual core.
    - Other profiles: open the native file and check the managed block between the `NCBPOWER-AI-SKILLS` markers. It should list the core and the skill directory.
