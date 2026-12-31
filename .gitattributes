@@ -1,0 +1,26 @@
+# Keep text files byte-identical across checkouts so registry hashes are stable.
+* text=auto eol=lf
+
+# Windows command scripts are the deliberate CRLF exception.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets are never line-ending normalized.
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
