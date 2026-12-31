@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "mode": "strict",
+  "project": {
+    "readRoots": [],
+    "writeRoots": []
+  },
+  "permissions": {
+    "tools": {
+      "default": "ask",
+      "allow": [
+        "read",
+        "glob",
+        "grep",
+        "write",
+        "edit",
+        "pwsh",
+        "skill",
+        "web_search",
+        "web_fetch",
+        "subagent",
+        "subagent_fork",
+        "workflow",
+        "skill_scout",
+        "list_agents",
+        "send_message",
+        "wait_agent",
+        "job_list",
+        "job_output",
+        "job_kill",
+        "present",
+        "load_workspace_dependencies",
+        "working_directory",
+        "todo_write",
+        "get_goal",
+        "update_goal",
+        "create_goal",
+        "ask_user_question",
+        "schedule_list",
+        "schedule_view",
+        "list_subagent_models",
+        "exit_plan_mode",
+        "team_task_create",
+        "team_task_list",
+        "team_task_get",
+        "team_task_update"
+      ],
+      "ask": [
+        "plugin_manager",
+        "schedule_create",
+        "schedule_edit"
+      ],
+      "deny": []
+    },
+    "skills": {
+      "default": "ask",
+      "allow": [],
+      "ask": [],
+      "deny": []
+    },
+    "network": {
+      "allowHosts": []
+    },
+    "shell": {
+      "allow": []
+    }
+  },
+  "approval": {
+    "defaultTtlSeconds": 3600
+  },
+  "audit": {
+    "enabled": true,
+    "maxStringLength": 2000
+  },
+  "custom": {
+    "default": "ask",
+    "rules": []
+  }
+}

@@ -19,5 +19,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-      - name: Run install tests
-        run: node --test tests/install.test.mjs
+      - name: Run tests
+        run: npm test
+      - name: Validate default governance policy
+        run: node core/scripts/ncbpower.mjs policy validate

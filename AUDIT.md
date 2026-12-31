@@ -1,6 +1,7 @@
 # Repository and Architecture Audit — Phase 1
 
 > Audited: 2026-12-31.
+> Phase 2 update: the governance engine, CLI, and optional DSH Host plugin are now implemented; see [GOVERNANCE.md](GOVERNANCE.md) and the updated status below.
 > Scope: the repository structure, instructions, Agent Skills metadata, installer, bootstrap, memory files, tests, CI, documentation, and host integration claims.
 > Method: source inspection, deterministic metadata scan of all 87 skill directories, a read-only inspection of the installed DeepSeek Harness (DSH) Service and Event catalogs, and the existing test suite. No third-party skill was executed during this audit.
 
@@ -101,7 +102,7 @@ Severity reflects impact on the repository's stated goals. "Resolved" means the 
 | F1 | High | `--force` overwrote `memory/PREFERENCES.md` and `memory/PROJECTS.md`, destroying user preferences and project history. Reproduced with sentinel text. | Resolved in Phase 1. |
 | F2 | High | A linked `memory` directory (Windows junction or symlink) was followed and wrote outside the selected installation root. Reproduced with a sentinel outside the root. | Resolved in Phase 1: preflight and per-write checks reject links. |
 | F3 | Medium | The managed instruction file was written with a truncate-then-write operation; an interruption could lose the host's instruction file. | Resolved in Phase 1: atomic temp-file plus rename, with backup. |
-| F4 | High | Enforcement is instruction-level only. There is no skill authorization engine, tool permission check, project-scope check, destructive-operation guard, structured approval record, or audit trail. | Open — Phase 2. |
+| F4 | High | Enforcement is instruction-level only. There is no skill authorization engine, tool permission check, project-scope check, destructive-operation guard, structured approval record, or audit trail. | Resolved in Phase 2 for the DSH tool pipeline when the optional Host plugin is enabled. Other hosts remain advisory. |
 | F5 | Medium | Skill Scout's routing child has the `skill` loading capability available even though its persona forbids use. The capability is required to publish the DSH catalog, so it needs a scoped guard rather than removal. | Open — Phase 2/3. |
 | F6 | Medium | No machine-readable skill registry, pinned integrity checks, risk classification, dependency/tool data, or license/compatibility validation. Eight skills carry scripts. | Open — Phase 3. |
 | F7 | Medium | Routing has no deterministic fallback, no confidence or uncertainty output, no overlap/conflict detection, no cache-validity model, and no trivial-task bypass. `ask-emil` and `ask-matt` have identical descriptions. | Open — Phase 3. |
@@ -109,7 +110,7 @@ Severity reflects impact on the repository's stated goals. "Resolved" means the 
 | F9 | Medium | Memory has no versioning, conflict detection, deduplication, relevance retrieval, migration, or secret detection. `--force` could also replace other user-customized core files; only the two highest-risk files are protected now. | Open — Phase 4 (partially mitigated). |
 | F10 | Medium | The installer has no transaction, uninstall, rollback command, selective installation, independent core/skill updates, upgrade migrations, integrity verification, or installation manifest. An interruption can leave a partial install. | Open — Phase 5. |
 | F11 | Medium | No benchmark or evaluation harness. There are no reproducible metrics for routing accuracy, context cost, approval interruptions, correctness, or security regressions. | Open — Phase 6. |
-| F12 | Medium | Test coverage is limited to installation and bootstrap. There are no governance, registry, routing, memory, security, or adapter tests, and CI does not run any of the planned layers. | Open — Phase 2–6. |
+| F12 | Medium | Test coverage is limited to installation and bootstrap. There are no governance, registry, routing, memory, security, or adapter tests, and CI does not run any of the planned layers. | Partially addressed in Phase 2: governance, approvals, audit, and simulated DSH tests were added. Registry, routing, memory, security-scan, and adapter suites remain. |
 | F13 | Low | `THIRD_PARTY.md` reported the custom content as version 2.0.0 while the package is 2.1.0. | Fixed in Phase 1. |
 | F14 | Low | The documented Node floor is 18, but CI covers only 20, 22, and 24. Cross-platform CI lacks macOS. | Open — Phase 6. |
 | F15 | Low | Optional host-specific frontmatter fields (`argument-hint`, `version`, `user-invocable`) are outside the Agent Skills field table. | Documented; no behavior change planned. |

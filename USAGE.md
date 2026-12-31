@@ -166,6 +166,19 @@ They live under `<core>/memory/`. The agent maintains administrative memory and 
 
 To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. `PREFERENCES.md` and `PROJECTS.md` are protected from forced updates; other core files can be replaced by `--force`, so back up local edits to those files before updating.
 
+## Governance and approvals
+
+The optional `ncbpower` engine evaluates tool calls and skill loads against a local policy. It is advisory unless a host hook calls it. DSH has an optional Host plugin that does this for its tool pipeline; the installer copies the plugin but does not enable it.
+
+```powershell
+node core/scripts/ncbpower.mjs policy validate
+node core/scripts/ncbpower.mjs evaluate --operation operation.json --project .
+node core/scripts/ncbpower.mjs approve --scope session --value <id> --target operation --target-value file.write
+node core/scripts/ncbpower.mjs audit verify
+```
+
+The default mode is `strict`. `balanced`, `autonomous`, and `custom` modes are configured in `<core-home>/config/governance.policy.json`. High-risk and destructive operations always require approval; tool and skill deny lists cannot be overridden by an approval. The audit log is redacted and hash-chained, but it is not a sandbox or a tamper-proof remote ledger. See [GOVERNANCE.md](GOVERNANCE.md).
+
 ## Language
 
 The repository is English. The installed instructions tell the assistant to reply in the user's language. To change the default, edit the communication line in `<core>/AGENTS.md` and `<core>/memory/PREFERENCES.md`.
@@ -201,7 +214,7 @@ This route does not install the approval-gate constitution, the bootstrap, or th
 ## What "automatic" does not mean
 
 - It does not mean a skill runs without approval. The gate still applies, except for explicit user invocations.
-- It does not mean the model is locked to the policy. It is a written contract, not a sandbox.
+- It does not mean the model is locked to the policy. The constitution is a written contract, not a sandbox. The optional DSH governance plugin adds a tool-path check when installed, but it is still not a sandbox.
 - It does not mean new project bootstrap is a background watcher. The agent runs it when it first enters the project.
 - It does not mean the agent makes design, security, or restructuring decisions for you. Existing projects start with a work-type question.
 
@@ -218,3 +231,6 @@ This route does not install the approval-gate constitution, the bootstrap, or th
 | Preview DSH installation | `node scripts/install.mjs --dry-run` |
 | Preview a Claude Code install | `node scripts/install.mjs --agent claude-code --dry-run` |
 | Update with backup | `node scripts/install.mjs --force` |
+| Validate governance policy | `node core/scripts/ncbpower.mjs policy validate` |
+| Check governance audit | `node core/scripts/ncbpower.mjs audit verify` |
+| Grant a scoped approval | `node core/scripts/ncbpower.mjs approve --scope session --value <id> --target operation --target-value file.write` |

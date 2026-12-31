@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "NCBPOWER governance",
+    "description": "Evaluates DSH tool calls against the local NCBPOWER policy, asks for approval when required, and writes a redacted audit trail.",
+    "detail": "README.md"
+  }
+}

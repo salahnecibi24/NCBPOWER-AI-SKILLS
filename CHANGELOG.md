@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Phase 2 governance
+
+### Added
+
+- Local governance engine at `core/lib/governance/`: policy, risk, approvals, redaction, audit, and engine modules.
+- `ncbpower` CLI at `core/scripts/ncbpower.mjs` for policy validation, evaluation, approvals, revocation, and audit checks.
+- Default policy at `core/config/governance.policy.json` with `strict`, `balanced`, `autonomous`, and `custom` modes.
+- Scoped approval records and a redacted, hash-chained audit log.
+- Optional DSH Host plugin at `core/integrations/dsh-governance/` using `tools/pre-execute`, `tools.guard`, `tools/result`, and `approval/request`.
+- Governance documentation at [GOVERNANCE.md](GOVERNANCE.md).
+- Governance and DSH integration tests, including a simulated Host call path.
+
+### Changed
+
+- The installer copies the governance engine, default policy, CLI, and optional DSH integration.
+- `config/governance.policy.json` is protected user configuration and is not replaced by `--force`.
+- CI now runs the full test command and validates the default policy.
+
 ## Unreleased — Phase 1 audit fixes
 
 ### Added

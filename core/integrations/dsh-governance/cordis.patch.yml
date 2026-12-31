@@ -1,0 +1,5 @@
+# NCBPOWER governance bundle: one Host plugin that evaluates tool calls.
+- insert:
+    - id: ncbpower-governance
+      name: '@local/ncbpower-dsh-governance'
+      config: {}

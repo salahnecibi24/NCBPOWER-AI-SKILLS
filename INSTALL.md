@@ -97,6 +97,10 @@ The core contains:
 - `memory/licenses/` — third-party license texts and the custom MIT license.
 - `bootstrap/templates/` — English project instruction templates.
 - `scripts/bootstrap-project.mjs` — deterministic project bootstrap.
+- `scripts/ncbpower.mjs` — local governance CLI.
+- `lib/governance/` — policy, risk, approval, audit, and engine modules.
+- `config/governance.policy.json` — default governance policy.
+- `integrations/dsh-governance/` — optional DSH Host plugin; copied but not enabled.
 
 The skill directory contains **87 skill directories**: **81 active skills** and **6 retired compatibility aliases**. The optional DSH plugin inside `skills/skill-scout/dsh-plugin/` is copied with its skill but is not enabled by this installer; enable it separately from DSH **Plugins**.
 
@@ -126,7 +130,7 @@ DSH's default install does not use a managed block; its core `AGENTS.md` is the 
 - Payload and skill backups: `<core-home>/.ncbpower-backups/<timestamp>/`.
 - Instruction-file backups: `<instruction-file>.ncbpower-backup-<timestamp>`.
 
-The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` is used; existing instruction content outside the managed block is never removed. `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data: they are never replaced, including under `--force`, and are therefore not part of the forced backup set.
+The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` is used; existing instruction content outside the managed block is never removed. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected user data or configuration: they are never replaced, including under `--force`, and are therefore not part of the forced backup set.
 
 ## Modes
 
@@ -134,7 +138,7 @@ The installer applies the same safe-merge rules to existing payload files and sk
 
 - Missing payload files and skills are installed.
 - Existing payload files and skill directories are **skipped**.
-- Existing `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data and are never replaced.
+- Existing `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected and are never replaced.
 - An existing native instruction file is preserved. The installer appends the managed block when it is absent and skips it when it is present.
 - Any existing instruction file that is changed is backed up first.
 - The output lists every action and prints a summary.
@@ -156,7 +160,7 @@ Shows the planned actions and summary without writing anything. Use it before a 
 node scripts/install.mjs --agent claude-code --force
 ```
 
-Replaces existing payload targets and skill directories, except `memory/PREFERENCES.md` and `memory/PROJECTS.md`, which are always preserved. Before replacing, each existing file or skill directory is copied to:
+Replaces existing payload targets and skill directories, except `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json`, which are always preserved. Before replacing, each existing file or skill directory is copied to:
 
 ```text
 <core-home>/.ncbpower-backups/<timestamp>/
@@ -221,6 +225,23 @@ npm test
 
 5. Start a new agent session. The host must reload its instruction file.
 
+## Optional DSH governance plugin
+
+The installer copies the governance engine and the optional DSH Host plugin, but it does not enable the plugin. To use host-level tool enforcement:
+
+1. Confirm that `<core-home>/lib/governance/` and `<core-home>/config/governance.policy.json` exist.
+2. Validate the policy:
+
+```powershell
+node "$HOME\.dsh\scripts\ncbpower.mjs" policy validate
+```
+
+3. In DSH, open **Plugins**, choose **Add plugin**, and select `<core-home>/integrations/dsh-governance`.
+4. Confirm the `ncbpower-governance` row is enabled.
+5. Start a new session and review `<core-home>/state/audit.jsonl` after a few tool calls.
+
+The plugin imports the shared engine from `<core-home>/lib/governance`, so install it in place rather than copying only the plugin directory. The approval gate in the constitution remains advisory; the plugin adds a tool-path check for DSH. See [GOVERNANCE.md](GOVERNANCE.md) for modes, risk levels, approvals, audit verification, and limits.
+
 ## Manual bootstrap use
 
 The agent normally runs the bootstrap automatically. The bootstrap path is in the managed instruction block. You can also run it yourself.
@@ -254,7 +275,7 @@ node scripts/install.mjs --agent claude-code --dry-run
 node scripts/install.mjs --agent claude-code --force
 ```
 
-Review the diff and the dry-run output first. Forced updates back up existing payload files, skill directories, and the instruction block. User preferences and project history (`memory/PREFERENCES.md`, `memory/PROJECTS.md`) are never replaced. Preserve any other local customization in your own skill files before overwriting.
+Review the diff and the dry-run output first. Forced updates back up existing payload files, skill directories, and the instruction block. User preferences, project history, and the governance policy (`memory/PREFERENCES.md`, `memory/PROJECTS.md`, `config/governance.policy.json`) are never replaced. Preserve any other local customization in your own skill files before overwriting.
 
 Including `--force` on a non-DSH profile refreshes both the payload and the instruction block. Without it, existing payload files and skill directories are skipped and an existing managed block is left unchanged.
 
@@ -291,8 +312,9 @@ For other profiles, the instruction block and shared-core paths are easier to ge
 - **The installer reports an incomplete NCBPOWER block.** The instruction file has a start marker without an end marker, or more than one block. Repair the markers after backing up the file, then rerun.
 - **The global DSH `AGENTS.md` was skipped.** The file already existed. Review it, then use a controlled merge or `--force` after checking the backup.
 - **A skill was skipped.** The skill directory already exists. Use `--force` only after reviewing it.
-- **A protected memory file was not updated.** `memory/PREFERENCES.md` and `memory/PROJECTS.md` are never replaced. Edit them manually if the new defaults are wanted.
+- **A protected memory file or the governance policy was not updated.** `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are never replaced. Edit them manually if the new defaults are wanted.
 - **The installer refuses a symbolic link.** Replace the linked target with a real directory or file, or run the installer against a different path.
+- **The DSH governance plugin does nothing.** Confirm the `ncbpower-governance` row is enabled, that `<core-home>/lib/governance` exists beside the integration, and that a new session was started. The plugin is copied but not enabled by the installer.
 - **A generic install says a path is required.** `--agent generic` requires both `--instructions-file` and `--skills-dir`.
 - **An agent has no global instruction file.** Use a local reference file with the generic profile to install the core and skills, then paste the generated block into the host's custom-instructions field. See [COMPATIBILITY.md](COMPATIBILITY.md).
 - **A path contains spaces.** Quote it in PowerShell and in the installer options.

@@ -33,6 +33,32 @@ DSH uses the core `AGENTS.md` directly as its native global instruction file. Cl
 
 Project instructions are portable across hosts. The core tells every agent to read `AGENTS.md` and `CLAUDE.md` at the start of work, even when the host normally loads a different project filename. The bootstrap therefore only needs to write one canonical project file, `AGENTS.md`.
 
+## Governance runtime
+
+The optional governance runtime adds policy evaluation to the instruction-first model. It is host-neutral code under `core/lib/governance/`, with a CLI at `core/scripts/ncbpower.mjs` and an optional DSH Host integration under `core/integrations/dsh-governance/`.
+
+```text
+tool call or CLI operation
+        |
+        v
+risk and scope classification
+        |
+        v
+tool and skill permissions + existing approvals
+        |
+        v
+mode decision (strict / balanced / autonomous / custom)
+        |
+        +--> allow / ask / deny
+        |
+        v
+redacted, hash-chained audit record
+```
+
+The engine loads `<core-home>/config/governance.policy.json` (merged over the built-in defaults). It stores scoped approvals in `<core-home>/state/approvals.jsonl` and audit records in `<core-home>/state/audit.jsonl`. The DSH plugin maps tool calls to policy operations and uses `tools/pre-execute` for `ask`/`deny`/`allow` decisions, `tools.guard` for hard denials, and `approval/request` plus `tools/result` for audit records.
+
+The engine and the DSH plugin are optional enforcement layers. The installer copies them but does not enable the plugin. The repository does not test a live DSH profile; it tests the policy engine and a simulated Host contract. [GOVERNANCE.md](GOVERNANCE.md) is the policy and capability reference.
+
 ## Installable payload
 
 The `core/` directory is host-neutral content. The `skills/` directory follows the Agent Skills convention. The installer copies them to the adapter's paths.
@@ -43,6 +69,10 @@ The `core/` directory is host-neutral content. The `skills/` directory follows t
 | `core/memory/` | Preferences, skill metadata, project log, constitutions |
 | `core/bootstrap/` | Project instruction templates |
 | `core/scripts/bootstrap-project.mjs` | Project bootstrap |
+| `core/lib/governance/` | Policy evaluation, risk, approvals, audit, and the engine |
+| `core/scripts/ncbpower.mjs` | Local governance CLI |
+| `core/config/governance.policy.json` | Default governance policy (protected user configuration) |
+| `core/integrations/dsh-governance/` | Optional DSH Host plugin; copied but not enabled |
 | `skills/` | 81 active skills + 6 retired aliases |
 | `licenses/` | Third-party license texts |
 | `LICENSE` | Custom MIT license |
@@ -149,7 +179,7 @@ Project memory is not copied into global memory. Administrative records are upda
 - Profiles: `dsh`, `claude-code`, `codex`, and `generic`.
 - Default DSH target: `DSH_HOME` or `~/.dsh`.
 - Default other core: `~/.ncbpower`.
-- Default behavior: safe merge. Existing payload files, skill directories, and managed instruction blocks are skipped. `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data and are never replaced.
+- Default behavior: safe merge. Existing payload files, skill directories, and managed instruction blocks are skipped. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected user data and are never replaced.
 - `--force`: backs up payload targets under `<core-home>/.ncbpower-backups/<timestamp>/`, backs up the native instruction file next to itself, and replaces or refreshes the existing targets except the protected memory files.
 - Core payload files and instruction files are written atomically; target paths below the core, skill, and instruction roots are checked for symbolic links before any write starts. Whole skill-directory replacement is still a remove-and-copy operation and will be addressed with transactions in Phase 5.
 - `--dry-run`: prints what would happen without writing.
@@ -170,18 +200,29 @@ That route bypasses the installer, the core, the project bootstrap, the memory f
 
 ## Tests
 
-`tests/install.test.mjs` uses Node's built-in test runner and only Node APIs. It covers:
+The test command runs Node's built-in test runner and only Node APIs. The installer suite covers:
 
 - help and dry-run;
 - default DSH installation and file/token checks;
 - safe merge and skip behavior;
 - force-mode backups and replacement;
-- protected user memory under force;
+- protected user memory and policy under force;
 - refusal of linked core and instruction-file targets;
 - the installed bootstrap and its generated project files;
 - the Claude Code profile and its managed instruction block, including append, skip, and force-refresh;
 - the Codex profile paths;
 - the generic profile and its required options.
+
+The governance and DSH integration suites cover:
+
+- policy validation and default synchronization;
+- strict, balanced, autonomous, and custom decisions;
+- tool and skill permissions;
+- task, session, project, skill, and operation approvals;
+- expiry and revocation;
+- redaction, hash-chain verification, and tamper detection;
+- sensitive-path, destructive-command, and high-risk checks;
+- the DSH mapping and a simulated DSH Host call path.
 
 The command is:
 
@@ -195,10 +236,11 @@ The third-party test files inside `skills/security-audit` are upstream tests and
 
 - **Host-neutral core, thin adapters.** The content is shared and the host differences stay in installer path resolution and the native instruction integration. Adding a host should not require rewriting the constitution.
 - **Portable project instructions.** `AGENTS.md` is canonical and the core tells every agent to read it, so a project does not need one instruction file per host.
-- **Instructions over a plugin.** The system uses Markdown and a small Node.js bootstrap, so it can be audited and changed without a plugin build. The trade-off is that the approval gate is a policy, not a technical lock.
+- **Instructions first, enforcement when the host allows it.** The core stays readable Markdown and a small Node.js bootstrap. The optional DSH Host plugin adds a technical check for the DSH tool pipeline; other hosts remain advisory. Neither layer is an operating-system sandbox.
 - **English repository, user-language runtime.** Documentation and custom instructions are English; upstream test fixtures may include non-English Unicode sample data. The installed agent responds in the user's language.
 - **One primary skill per stage.** This prevents conflicting design and engineering processes from being stacked.
 - **No mandatory network.** The installer and bootstrap do not require network access. Some individual skills may fetch data when used; review them before use.
+- **Enforcement only where the host allows it.** The policy engine and CLI are host-neutral. The only host hook provided in this release is the optional DSH Host plugin; other hosts remain advisory unless they supply an adapter.
 - **No duplicate production data.** Project data and personal paths are excluded from this repository.
 - **Third-party content stays attributed.** Active third-party skills are bundled as-is except for the model-invocation flag change, the English translation of Chinese reference documentation in three Rust skills, and the host-neutral script path in the Impeccable skill (`<skill-base-dir>/scripts`); licenses remain in `licenses/`.
 
@@ -206,6 +248,6 @@ The third-party test files inside `skills/security-audit` are upstream tests and
 
 This repository bundles the curated core and the Rust/OpenSpec bundle. It does not include the old duplicate copies, the HyperFrames video bundle, GitNexus, or the Vercel `find-skills` utility. Those were outside the approved package scope. Projects can install them separately.
 
-The installer does not include an uninstall command. Rollback uses the backup directories and manual restore.
+The installer does not include an uninstall command. Rollback uses the backup directories and manual restore. Host-level governance is provided only for DSH in this release, through the optional `core/integrations/dsh-governance` plugin.
 
 Upstream hooks and provider plugins are not activated by the installer. Their skill files are present, and the Impeccable skill includes an optional DeepSeek Harness hook bundle; optional integrations must be configured from their upstream documentation.

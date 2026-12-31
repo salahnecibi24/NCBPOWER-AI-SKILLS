@@ -84,6 +84,14 @@ test("default install writes the governed payload and skills", () => {
       "memory/SKILL_LIBRARIES.md",
       "memory/licenses/NCBPOWER-AI-SKILLS-MIT.txt",
       "scripts/bootstrap-project.mjs",
+      "scripts/ncbpower.mjs",
+      "lib/governance/engine.mjs",
+      "lib/governance/risk.mjs",
+      "lib/governance/policy.mjs",
+      "config/governance.policy.json",
+      "integrations/dsh-governance/package.json",
+      "integrations/dsh-governance/index.js",
+      "integrations/dsh-governance/locale/en.json",
       "bootstrap/templates/AGENTS.md",
       "bootstrap/templates/docs/agents/programming.md",
     ]) {
@@ -174,17 +182,21 @@ test("force mode preserves protected user preferences and project history", () =
     const preferences = path.join(target, "memory", "PREFERENCES.md");
     const projects = path.join(target, "memory", "PROJECTS.md");
     const agents = path.join(target, "AGENTS.md");
+    const policy = path.join(target, "config", "governance.policy.json");
     fs.appendFileSync(preferences, "\nSENTINEL-PREFERENCE\n");
     fs.appendFileSync(projects, "\nSENTINEL-PROJECT\n");
     fs.appendFileSync(agents, "\nSENTINEL-AGENTS\n");
+    fs.appendFileSync(policy, "\nSENTINEL-POLICY\n");
 
     const forced = run([installer, "--dsh-home", target, "--force"]);
     assert.equal(forced.status, 0, forced.stderr);
     assert.match(forced.stdout, /PROTECT .*PREFERENCES\.md/);
     assert.match(forced.stdout, /PROTECT .*PROJECTS\.md/);
-    assert.match(forced.stdout, /protected=2/);
+    assert.match(forced.stdout, /PROTECT .*governance\.policy\.json/);
+    assert.match(forced.stdout, /protected=3/);
     assert.match(fs.readFileSync(preferences, "utf8"), /SENTINEL-PREFERENCE/);
     assert.match(fs.readFileSync(projects, "utf8"), /SENTINEL-PROJECT/);
+    assert.match(fs.readFileSync(policy, "utf8"), /SENTINEL-POLICY/);
     assert.doesNotMatch(fs.readFileSync(agents, "utf8"), /SENTINEL-AGENTS/);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });

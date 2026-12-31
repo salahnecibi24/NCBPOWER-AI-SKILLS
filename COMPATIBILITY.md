@@ -19,7 +19,7 @@ For the full governed experience, the agent host needs:
 
 The core tells an agent without a native skill tool to read the selected `SKILL.md` after the user approves it. An agent with no shell can still follow the written constitution, but it cannot create the project instructions automatically.
 
-The approval gate is a written policy. It is not an operating-system sandbox, and it does not force a host to obey the file.
+The approval gate is a written policy. It is not an operating-system sandbox, and it does not force a host to obey the file. The optional DSH governance plugin adds a tool-path check for DSH when it is installed and enabled. Other hosts can use the `ncbpower` CLI, but have no host hook in this release.
 
 ## Built-in profiles
 
@@ -32,6 +32,17 @@ The approval gate is a written policy. It is not an operating-system sandbox, an
 `--dsh-home` still selects a custom DSH home. `--core-home` overrides the core location for any profile. `--skills-dir` and `--instructions-file` override the adapter paths. `--home` overrides the user home used for default paths, which is useful for tests or a portable workspace.
 
 DSH keeps the v1 layout (`~/.dsh`) so an existing installation keeps working. Claude Code and Codex share `~/.ncbpower` by default, so their memory and project log have one source. If you use DSH and another profile on the same machine, the default behavior is two cores. Set `--core-home` consistently if you want one shared core; for DSH this writes a managed block into `~/.dsh/AGENTS.md` instead of replacing it with the core. If that file already contains an older full NCBPOWER constitution, back it up and remove the old full copy before switching layout.
+
+## Governance capability
+
+| Host | Instruction gate | Host-level tool check | Scoped approvals | Audit |
+|---|---|---|---|---|
+| DSH | yes | optional `ncbpower-governance` Host plugin | CLI + host approval outcomes | CLI + optional plugin |
+| Claude Code | yes | not implemented | CLI | CLI |
+| Codex | yes | not implemented | CLI | CLI |
+| Generic | yes | host-specific | CLI | CLI |
+
+The installer copies the DSH plugin to `<core-home>/integrations/dsh-governance` but does not enable it. See [GOVERNANCE.md](GOVERNANCE.md) for the policy and limits.
 
 ## Any other agent
 
@@ -68,6 +79,7 @@ The repository tests verify, in temporary homes:
 - the installed core and skill layout for DSH, Claude Code, Codex, and generic profiles;
 - the managed instruction block and its preservation of existing content;
 - safe merge, force backups, and per-profile skill directory paths;
-- the bootstrap and generated project files.
+- the bootstrap and generated project files;
+- governance policy modes, approvals, audit integrity, and the DSH plugin through a simulated host contract.
 
-The tests do not launch DSH, Claude Code, Codex, or another agent host. They verify the files and integration points. Actual behavior still depends on the host reading its instruction file and the agent following the written policy.
+The tests do not launch DSH, Claude Code, Codex, or another agent host. They verify the files, integration points, and simulated contracts. Actual behavior in a live host depends on the host loading its instruction file, and for tool enforcement, on the host plugin being installed and enabled. Instruction-level behavior still depends on the agent following the written policy.

@@ -17,7 +17,10 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test tests/install.test.mjs",
+    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs",
+    "test:install": "node --test tests/install.test.mjs",
+    "test:governance": "node --test tests/governance.test.mjs tests/dsh-governance.test.mjs",
+    "validate:policy": "node core/scripts/ncbpower.mjs policy validate",
     "install:dsh": "node scripts/install.mjs",
     "install:claude-code": "node scripts/install.mjs --agent claude-code",
     "install:codex": "node scripts/install.mjs --agent codex"

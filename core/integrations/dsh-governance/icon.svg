@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NCBPOWER governance">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#eef6fb"/>
+  <path d="M32 10 51 17v13c0 11.5-7.4 20.2-19 24-11.6-3.8-19-12.5-19-24V17z" fill="#0f6f9e"/>
+  <path d="M32 15.5 45.8 20.7v9.2c0 8.4-5.2 14.9-13.8 18.1-8.6-3.2-13.8-9.7-13.8-18.1v-9.2z" fill="#f8fcff"/>
+  <path d="m24.7 32.4 5 5 9.7-10.2" fill="none" stroke="#0f6f9e" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

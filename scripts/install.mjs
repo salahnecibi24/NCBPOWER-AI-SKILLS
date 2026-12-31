@@ -15,6 +15,7 @@ const END_MARKER = "<!-- NCBPOWER-AI-SKILLS:END -->";
 const PROTECTED_PAYLOAD_PATHS = new Set([
   path.join("memory", "PREFERENCES.md"),
   path.join("memory", "PROJECTS.md"),
+  path.join("config", "governance.policy.json"),
 ]);
 
 function printHelp() {
@@ -58,8 +59,9 @@ Backups:
   Instruction-file backups: <instruction-file>.ncbpower-backup-<timestamp>
 
 Protected user data:
-  memory/PREFERENCES.md and memory/PROJECTS.md are never replaced, even with
-  --force. Existing content is left in place and reported as PROTECT.
+  memory/PREFERENCES.md, memory/PROJECTS.md, and config/governance.policy.json
+  are never replaced, even with --force. Existing content is left in place and
+  reported as PROTECT.
 
 Symbolic links:
   The installer refuses to write through symbolic links below the core, skill,
@@ -455,6 +457,9 @@ function main() {
       path.join(payloadRoot, "memory"),
       path.join(payloadRoot, "bootstrap"),
       path.join(payloadRoot, "scripts"),
+      path.join(payloadRoot, "lib"),
+      path.join(payloadRoot, "config"),
+      path.join(payloadRoot, "integrations"),
       licensesRoot,
     ]) {
       assertNoSymlinksInSource(sourceTree);
@@ -467,6 +472,9 @@ function main() {
       [path.join(payloadRoot, "memory"), path.join(coreHome, "memory"), "core payload"],
       [path.join(payloadRoot, "bootstrap"), path.join(coreHome, "bootstrap"), "core payload"],
       [path.join(payloadRoot, "scripts"), path.join(coreHome, "scripts"), "core payload"],
+      [path.join(payloadRoot, "lib"), path.join(coreHome, "lib"), "core payload"],
+      [path.join(payloadRoot, "config"), path.join(coreHome, "config"), "core payload"],
+      [path.join(payloadRoot, "integrations"), path.join(coreHome, "integrations"), "core payload"],
       [licensesRoot, path.join(coreHome, "memory", "licenses"), "licenses"],
     ]) {
       preflightSourceTree(sourceDir, targetDir, label, coreHome);
@@ -688,6 +696,9 @@ function main() {
   installTree(path.join(payloadRoot, "scripts"), path.join(coreHome, "scripts"), {
     renderTokens: true,
   });
+  installTree(path.join(payloadRoot, "lib"), path.join(coreHome, "lib"));
+  installTree(path.join(payloadRoot, "config"), path.join(coreHome, "config"));
+  installTree(path.join(payloadRoot, "integrations"), path.join(coreHome, "integrations"));
   installTree(licensesRoot, path.join(coreHome, "memory", "licenses"));
   installFile(customLicense, path.join(coreHome, "memory", "licenses", "NCBPOWER-AI-SKILLS-MIT.txt"));
   installSkills();
@@ -743,7 +754,7 @@ function main() {
     }
   }
   if (stats.protected > 0) {
-    console.log("Protected user data was left in place (memory/PREFERENCES.md, memory/PROJECTS.md).");
+    console.log("Protected user data was left in place (memory/PREFERENCES.md, memory/PROJECTS.md, config/governance.policy.json).");
   }
   if (stats.overwritten > 0 || stats.skipped > 0) {
     console.log(useDirectCore
