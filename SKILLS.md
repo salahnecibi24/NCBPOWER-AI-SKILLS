@@ -25,7 +25,7 @@ That route installs the skill folders only. The full installer also installs the
 | NCBPOWER custom skills | 1 | This repository | MIT |
 | NCBPOWER compatibility aliases | 6 | This repository | MIT |
 
-Source versions and commits are in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). License texts and attribution are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/).
+Source versions and commits are in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) and the generated [core/skills-registry.json](core/skills-registry.json). License texts and attribution are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). Registry schema, risk, integrity, and context cost are documented in [REGISTRY.md](REGISTRY.md); routing signals and confidence are in [ROUTING.md](ROUTING.md).
 
 ## Matt Pocock skills (27)
 
@@ -59,7 +59,7 @@ Emil's `prototype` is not installed because Matt's `prototype` is the canonical 
 
 ## NCBPOWER custom skills (1)
 
-`skill-scout`. A DSH integration and host-neutral workflow for a dedicated catalog-only routing child. It plans a shortlist for approval before any skill is loaded; the optional DSH plugin in `skills/skill-scout/dsh-plugin/` adds the `skill_scout` tool and the internal `skill-scout` agent preset. See `skills/skill-scout/SKILL.md`.
+`skill-scout`. A host-neutral workflow plus optional DSH integration for pre-task routing. The optional DSH plugin in `skills/skill-scout/dsh-plugin/` adds the deterministic `skill_route` tool, the optional catalog-only `skill_scout` child, and a scoped guard that blocks skill-body loading and general tool use. See `skills/skill-scout/SKILL.md`.
 
 ## Retired compatibility aliases (6)
 
@@ -78,7 +78,7 @@ These are hidden from the model and remain available as user invocation shims.
 
 - All active skills are visible to the model; retired aliases are not.
 - The agent must explain a skill and wait for approval before loading it, except for a direct `/name` request, explicit request, "automatic" mode, or a sub-skill of an approved skill.
-- When the host exposes `skill_scout`, the root agent runs it before task work; the shortlist still needs approval, and only listed skills may be loaded. The user can explicitly skip the scout step. The optional DSH plugin is in `skills/skill-scout/dsh-plugin/`.
+- When the host exposes `skill_route` or `skill_scout`, the root agent runs it before task work; the shortlist still needs approval, and only listed skills may be loaded. `skill_route` is deterministic and metadata-only; `skill_scout` is optional. The user can explicitly skip the routing step. The optional DSH plugin is in `skills/skill-scout/dsh-plugin/`.
 - One primary skill per stage. For design, never use `design-taste-frontend` and `impeccable` as primaries in the same pass.
 - `prototype` is Matt's version. `security-audit` is guidance by default; a full audit is explicit.
 - For skill routing, see [core/AGENTS.md](core/AGENTS.md) and `docs/agents/skills.md` in each bootstrapped project.

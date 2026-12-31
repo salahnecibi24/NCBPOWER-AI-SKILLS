@@ -32,7 +32,7 @@ Automatic includes:
 
 - Installed skills being available in the catalog.
 - Detecting when a task needs a skill and proposing it.
-- Routing a task through a host-provided `skill_scout` before work when one is available.
+- Routing a task through a host-provided `skill_route` or `skill_scout` before work when one is available.
 - Bootstrapping new projects (see section 4).
 - Updating administrative memory, the project log, and the skill catalog.
 
@@ -53,14 +53,14 @@ Then wait for explicit approval. Keep the explanation short (a few lines), and d
 
 ### Dedicated skill scout (when the host provides it)
 
-When a host exposes a `skill_scout` tool, the root agent runs it before task work:
+When a host exposes a `skill_route` or `skill_scout` tool, the root agent routes before task work:
 
-1. Send a concise task brief and wait for the catalog-only shortlist.
+1. If `skill_route` is available, call it with a concise task brief. It is deterministic and metadata-only; use its primary and supporting skills. If it is unavailable or its result is low-confidence/complex, the root agent may call `skill_scout` and wait for the catalog-only shortlist.
 2. Present the shortlist to the user and wait for approval. Approval covers only the skills listed in the shortlist.
 3. After approval, ask for missing details, load each approved skill once, propose how it will be used, and execute.
-4. Reuse the same scout for the project while its context remains valid; do not reload the skill catalog into repeated prompts. Working subagents execute their assigned task and do not repeat the scout step.
+4. Reuse the same routing child for the project while its context remains valid; do not reload the skill catalog into repeated prompts. Working subagents execute their assigned task and do not repeat the scout step.
 
-When the host has no `skill_scout` tool, use the proposal process above. The user may explicitly skip the scout for a task; the ordinary approval exceptions do not skip it unless the user says so. The optional `skill-scout` skill includes one implementation of this tool.
+The router never loads a skill body; approval still covers only the named skills. When the host has neither routing tool, use the proposal process above. If the host can run Node.js, the installed CLI at `{{CORE_HOME}}/scripts/ncbpower.mjs route --task "<brief>" --json` provides the same deterministic metadata shortlist. The user may explicitly skip routing for a task; the ordinary approval exceptions do not skip it unless the user says so. The optional `skill-scout` skill includes one implementation of the routing tool and the guarded child.
 
 **No question is needed only in these cases:**
 
@@ -185,7 +185,7 @@ It covers: design without duplication, sensitive data protection, code protectio
 
 When starting work on a project with existing files or instructions, before any design, modification, bug fix, review, protection, or similar work: if the work type is not clear from the user's request, ask one question before choosing a skill. Allow multiple choices: design, modification, bug fix, security, review, performance, restructuring, docs/setup/migration, research/inspection, unsure/other.
 
-After the choice — or when the type is clear from the request — run the host's `skill_scout` tool when available before proposing skills; otherwise propose the primary and supporting skill directly. Explain the shortlist and wait for approval under section 3. Do not assume a redesign, security audit, or restructuring merely because the project already exists.
+After the choice — or when the type is clear from the request — run the host's routing tool when available (`skill_route` first, then the optional `skill_scout`) before proposing skills; otherwise propose the primary and supporting skill directly. Explain the shortlist and wait for approval under section 3. Do not assume a redesign, security audit, or restructuring merely because the project already exists.
 
 If there is no `AGENTS.md` or `CLAUDE.md`, the automatic bootstrap in section 4 precedes the work-type question. Never re-bootstrap a project that has instruction files. Details and the skill map: `{{CORE_HOME}}/memory/EXISTING_PROJECT_CONSTITUTION.md`.
 

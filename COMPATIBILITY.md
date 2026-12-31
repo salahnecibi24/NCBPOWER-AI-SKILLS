@@ -1,6 +1,6 @@
 # Agent Compatibility
 
-NCBPOWER AI SKILLS separates one host-neutral **core** from a small **adapter** for each agent. The core contains the Global Agent Constitution, the design and coding rules, memory, project templates, the bootstrap, and licenses. The skills directory follows the Agent Skills convention.
+NCBPOWER AI SKILLS separates one host-neutral **core** from a small **adapter** for each agent. The core contains the Global Agent Constitution, the design and coding rules, memory, project templates, the bootstrap, the skill registry and deterministic router, governance code, and licenses. The skills directory follows the Agent Skills convention.
 
 An adapter only answers three questions:
 
@@ -44,6 +44,17 @@ DSH keeps the v1 layout (`~/.dsh`) so an existing installation keeps working. Cl
 
 The installer copies the DSH plugin to `<core-home>/integrations/dsh-governance` but does not enable it. See [GOVERNANCE.md](GOVERNANCE.md) for the policy and limits.
 
+## Routing capability
+
+| Host | Deterministic router | Optional routing child | Guard | Adapter |
+|---|---|---|---|---|
+| DSH | optional `skill_route` tool | optional `skill_scout` | scoped guard inside the child | optional bundle at `skills/skill-scout/dsh-plugin/` |
+| Claude Code | CLI/JSON | not implemented | not implemented | instruction + CLI |
+| Codex | CLI/JSON | not implemented | not implemented | instruction + CLI |
+| Generic | CLI/JSON | not implemented | not implemented | CLI/JSON |
+
+The router and the guard handlers are tested through simulated DSH contracts. The DSH bundle is not enabled by the installer and was not live-enabled in a DSH profile by this repository's tests. Claude Code, Codex, and generic hosts have no routing hook; they use the local CLI. See [ROUTING.md](ROUTING.md) and [REGISTRY.md](REGISTRY.md).
+
 ## Any other agent
 
 Use the generic profile with the file your agent loads and the skill directory it discovers:
@@ -80,6 +91,7 @@ The repository tests verify, in temporary homes:
 - the managed instruction block and its preservation of existing content;
 - safe merge, force backups, and per-profile skill directory paths;
 - the bootstrap and generated project files;
-- governance policy modes, approvals, audit integrity, and the DSH plugin through a simulated host contract.
+- governance policy modes, approvals, audit integrity, and the DSH governance plugin through a simulated host contract;
+- the generated skill registry, deterministic routing, host adapter labels, and the optional Skill Scout router tool and guard handlers through simulated contracts.
 
 The tests do not launch DSH, Claude Code, Codex, or another agent host. They verify the files, integration points, and simulated contracts. Actual behavior in a live host depends on the host loading its instruction file, and for tool enforcement, on the host plugin being installed and enabled. Instruction-level behavior still depends on the agent following the written policy.

@@ -59,6 +59,12 @@ The engine loads `<core-home>/config/governance.policy.json` (merged over the bu
 
 The engine and the DSH plugin are optional enforcement layers. The installer copies them but does not enable the plugin. The repository does not test a live DSH profile; it tests the policy engine and a simulated Host contract. [GOVERNANCE.md](GOVERNANCE.md) is the policy and capability reference.
 
+## Skill registry and routing
+
+The runtime registry is `core/skills-registry.json`, generated from `registry/sources.json`, `registry/taxonomy.json`, and the skill folders. It records source/commit/license provenance, risk, requirements, context cost, integrity hashes, and the retired-alias map. `core/lib/registry/` validates it and provides the deterministic metadata router. The router never reads `SKILL.md` bodies; it returns a primary skill, at most two supporting skills, confidence, uncertainty, overlap/conflict data, cache metadata, and `skillBodiesLoaded: 0`.
+
+The optional DSH bundle adds `skill_route`, an optional catalog-only `skill_scout` child, and a scoped guard. The guard allows only `skill_route` in the child's scope, denies all other tool calls, and removes `/name` skill-body injections from the child's pre-step messages. The ordinary skill tool remains registered so the catalog still publishes. The guard is a scoped Host guard, not an OS sandbox. Claude Code, Codex, and generic hosts use the instruction+CLI adapter and have no installed hook. [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md) are the contract references.
+
 ## Installable payload
 
 The `core/` directory is host-neutral content. The `skills/` directory follows the Agent Skills convention. The installer copies them to the adapter's paths.
@@ -70,9 +76,12 @@ The `core/` directory is host-neutral content. The `skills/` directory follows t
 | `core/bootstrap/` | Project instruction templates |
 | `core/scripts/bootstrap-project.mjs` | Project bootstrap |
 | `core/lib/governance/` | Policy evaluation, risk, approvals, audit, and the engine |
-| `core/scripts/ncbpower.mjs` | Local governance CLI |
+| `core/lib/registry/` | Registry validation, deterministic router, and host adapter formatters |
+| `core/skills-registry.json` | Generated machine-readable skill registry |
+| `core/scripts/ncbpower.mjs` | Local governance and registry/routing CLI |
 | `core/config/governance.policy.json` | Default governance policy (protected user configuration) |
 | `core/integrations/dsh-governance/` | Optional DSH Host plugin; copied but not enabled |
+| `core/integrations/skill-routing/` | Host adapter guidance; no non-DSH hooks |
 | `skills/` | 81 active skills + 6 retired aliases |
 | `licenses/` | Third-party license texts |
 | `LICENSE` | Custom MIT license |
@@ -111,7 +120,7 @@ The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- 
 2. The agent reads the Global Agent Constitution. For DSH that is the native file itself; for other profiles the native file contains the managed block that points to it.
 3. At the start of project work, the agent reads `AGENTS.md` and `CLAUDE.md` when present. A new project without either file triggers the bootstrap.
 4. In an existing project, the agent performs a read-only exploration and, if the requested work type is unclear, asks one multi-select intake question.
-5. The root agent runs a host-provided `skill_scout` when available, or proposes the primary and supporting skill directly, and waits for approval.
+5. The root agent runs a host-provided `skill_route` (deterministic, metadata-only), then optionally `skill_scout`, or proposes the primary and supporting skill directly, and waits for approval.
 6. On approval, it loads the skill and works under the project instructions and the design/coding constitution.
 7. At the end, it records work and updates project docs or memory when required.
 
@@ -119,7 +128,7 @@ The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- 
 
 The `skills/` directory contains 87 skill directories. Each uses the Agent Skills convention of a `SKILL.md` file with frontmatter. The custom `skill-scout` skill includes an optional DSH plugin under `skill-scout/dsh-plugin/`.
 
-Active skills are model-invocable. There are no `disable-model-invocation` flags on active skills, so the agent may propose any of them, but the approval gate still applies.
+Active skills are model-invocable. There are no `disable-model-invocation` flags on active skills, so the agent may propose any of them, but the approval gate still applies. The generated registry records the same catalog with provenance, risk, requirements, context cost, and integrity data; see [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md).
 
 Six retired aliases keep `disable-model-invocation: true`. They are user-invocable compatibility shims for old animation skill names. They redirect to `emil-design-eng` or `improve-animations` modes.
 
@@ -224,6 +233,17 @@ The governance and DSH integration suites cover:
 - sensitive-path, destructive-command, and high-risk checks;
 - the DSH mapping and a simulated DSH Host call path.
 
+The registry, router, and routing-plugin suites cover:
+
+- registry counts, source/skill coverage, provenance, risk, and context cost;
+- skill integrity hashes, generated-file freshness, tamper rejection, and stale-hash rejection;
+- deterministic primary selection across 25 fixed task briefs;
+- supporting-skill precision, conflicts, overlap, aliases, and no-match behavior;
+- confidence, uncertainty, hints, delegation, and cache invalidation;
+- host adapter labels for implemented and unimplemented hooks;
+- the CLI's registry validation and JSON route path;
+- the optional DSH router tool handler, guarded scope, and `/name` injection filter.
+
 The command is:
 
 ```powershell
@@ -240,7 +260,8 @@ The third-party test files inside `skills/security-audit` are upstream tests and
 - **English repository, user-language runtime.** Documentation and custom instructions are English; upstream test fixtures may include non-English Unicode sample data. The installed agent responds in the user's language.
 - **One primary skill per stage.** This prevents conflicting design and engineering processes from being stacked.
 - **No mandatory network.** The installer and bootstrap do not require network access. Some individual skills may fetch data when used; review them before use.
-- **Enforcement only where the host allows it.** The policy engine and CLI are host-neutral. The only host hook provided in this release is the optional DSH Host plugin; other hosts remain advisory unless they supply an adapter.
+- **Enforcement only where the host allows it.** The policy engine and CLI are host-neutral. The only host hooks provided in this release are the optional DSH governance plugin and the scoped routing-child guard inside the optional Skill Scout bundle; other hosts remain advisory unless they supply an adapter.
+- **Metadata before bodies.** Routing uses a generated registry and deterministic scoring rather than loading full skill instructions. The registry is data, not a security boundary; its hashes detect drift, while approvals and host hooks govern execution.
 - **No duplicate production data.** Project data and personal paths are excluded from this repository.
 - **Third-party content stays attributed.** Active third-party skills are bundled as-is except for the model-invocation flag change, the English translation of Chinese reference documentation in three Rust skills, and the host-neutral script path in the Impeccable skill (`<skill-base-dir>/scripts`); licenses remain in `licenses/`.
 

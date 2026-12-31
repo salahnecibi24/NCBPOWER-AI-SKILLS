@@ -1,42 +1,43 @@
 # Skill Scout DSH plugin
 
-A configuration-only DeepSeek Harness bundle that adds a catalog-only routing agent. It ships inside the `skill-scout` skill.
+A configuration-only DeepSeek Harness bundle that adds a deterministic metadata router and an optional catalog-only routing agent. It ships inside the `skill-scout` skill.
 
-The bundle adds the `skill_scout` tool and the internal `skill-scout` agent preset. The tool starts a routing child through the in-process `spawn` provider and caps depth at 1, so the routing child cannot delegate further. The preset has no shell, file-editing, or general coding tools; it reads the session skill catalog and returns a compact shortlist. It is an agent preset, not a loadable skill: call `skill_scout`, not the skill loader.
+## Tools and preset
+
+- `skill_route`: a Host tool that reads `<core-home>/skills-registry.json` and returns one primary skill plus at most two supporting skills with confidence, uncertainty, and a subagent recommendation. It never reads a `SKILL.md` body. The tool reuses an in-memory route cache keyed by the registry hash and task signal; changing the registry invalidates the cache.
+- `skill_scout`: an in-process routing child. It has the session skill catalog, `skill_route`, and a scoped guard. The child is optional; the root can use `skill_route` directly for simple tasks.
+- `skill-scout` guard: mounted inside the routing child's scope. It allows only `skill_route`, denies every other tool call, and removes `/name` skill-body injections from the routing child's pre-step messages. The ordinary `skill` tool stays registered so the session catalog is still published, but the routing child cannot call it.
+
+The bundle has no npm dependencies or build step. It requires the NCBPOWER core at the installed core home, including `lib/registry/` and `skills-registry.json`. The bundle is not enabled by the installer. In the preset plugin list, keep `skill-scout-guard` before `tool-skill` so its pre-step listener wraps the skill-body injection path; the tool guard still blocks direct calls either way.
 
 ## Install
 
 1. Open **Plugins** in DSH.
 2. Choose **Add plugin** and select this `dsh-plugin` directory.
-3. Confirm that the `preset-skill-scout` and `tool-skill-scout` rows are enabled, and that `skill_scout` appears in the root agent's tool list.
-4. Ensure the installed global instruction file contains the Skill Scout section. The current NCBPOWER core `AGENTS.md` includes it conditionally when the host exposes `skill_scout`.
-5. Start a new session to reload the instructions and expose the tool.
+3. Confirm that the `tool-skill-route`, `preset-skill-scout`, and `tool-skill-scout` rows are enabled, and that `skill_route` and `skill_scout` appear in the root agent's tool list.
+4. Ensure the installed global instruction file describes both the deterministic router and the approval gate. The current NCBPOWER core `AGENTS.md` remains the authority.
+5. Start a new session to reload instructions and load the new bundle generation.
 
-The bundle has no npm dependencies or build step. DSH links the selected directory into the profile; moving or deleting it breaks the installed plugin until it is removed and reinstalled.
-
-## Components
-
-- `skill_scout` tool: starts the routing child through the in-process `spawn` provider. The tool has a depth cap of 1, so the routing child cannot delegate further.
-- `skill-scout` agent preset: an internal, catalog-only router. It mounts the persona, the same filesystem skill discovery as the standard preset, and the skill loader that publishes the catalog.
-- Workflow policy: the installed global `AGENTS.md` section for the dedicated skill scout. The optional plugin supplies the capability; the instructions supply the gate.
+The plugin resolves the core home from its config, `NCBPOWER_CORE_HOME`, `DSH_HOME`, or its installed location. If the registry cannot be found, `skill_route` activation fails with an actionable error instead of guessing.
 
 ## Flow
 
-1. The root agent calls `skill_scout` before task work and passes the task brief, work type, project directory, constraints, and relevant files or components.
-2. The root agent waits for the child's completion notice with `wait_agent`, then presents the shortlist for approval.
-3. The user approves the list and supplies missing details for each approved skill.
-4. The root agent loads only the approved skills, proposes how each fits the task, then executes.
-5. Later tasks in the same project reuse the same child through `send_message`; a new project or working directory opens a new scout.
+1. The root agent calls `skill_route` with the task brief and optional signal hints.
+2. If the deterministic result is clear, the root presents the shortlist and waits for approval. It does not need to start the routing child.
+3. If the task is complex or ambiguous, the root may call `skill_scout`. The child calls `skill_route` and returns a compact shortlist; it cannot load bodies, read files, run shell commands, or delegate.
+4. After approval, the root asks for missing details, loads each approved skill once, and executes.
+
+The `skill_scout` tool remains available for compatibility. Later tasks in the same project should reuse the same child through `send_message`; a new project or working directory opens a new scout.
 
 ## Cache behavior
 
-The scout has a stable persona and tool set, receives the session skill catalog once, and is reused across tasks. Its prompt prefix can therefore stay in the provider's request cache. The root agent avoids re-inserting the catalog, avoids loading full skill bodies before approval, and loads each approved skill once.
+The router cache is keyed by the verified registry hash and normalized task signals. It is in memory only. Because the result contains no raw task text (only a hash), the cache is safe to reuse across sessions while the registry generation is unchanged. The optional child still has a stable persona and tool set, so its prompt prefix stays cache-friendly.
 
-## Limits
+## Limits and verification
 
-The gate is enforced by profile instructions, not by a hard tool guard: an agent that ignores those instructions can still call other tools. The tool and preset make the routing step cheap and consistent, but they do not block execution on their own. The scout reads only catalog names and descriptions from the working directory where it was created; switch projects by creating a new scout. The tool and preset rows activate live, and the instruction loader can reload `AGENTS.md` in an existing session. Existing sessions keep their own preset; start a new session to select the new preset or to test from a clean context.
+The repository tests the router, adapter formatters, tool handlers, and guard handlers with simulated DSH Host contracts. It does not enable the bundle in a live DSH profile, so live route visibility, scoped guard behavior, and prompt-cache effects remain unverified. The original instruction-only gate still applies to hosts without a hook. The deterministic router returns metadata only; the model still needs the normal approval step before loading a selected skill.
 
-The DSH profile links to the directory you install. Moving or deleting it breaks the installed plugin until it is removed in **Plugins** and installed again from its new location.
+The bundle is DSH-specific. Moving or deleting its directory breaks the linked plugin until it is removed in **Plugins** and installed again.
 
 ## License
 

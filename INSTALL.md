@@ -97,10 +97,13 @@ The core contains:
 - `memory/licenses/` — third-party license texts and the custom MIT license.
 - `bootstrap/templates/` — English project instruction templates.
 - `scripts/bootstrap-project.mjs` — deterministic project bootstrap.
-- `scripts/ncbpower.mjs` — local governance CLI.
+- `scripts/ncbpower.mjs` — local governance, registry, and routing CLI.
 - `lib/governance/` — policy, risk, approval, audit, and engine modules.
+- `lib/registry/` — registry validation, deterministic router, and host adapter formatters.
+- `skills-registry.json` — generated machine-readable skill registry with provenance, risk, context cost, and integrity hashes.
 - `config/governance.policy.json` — default governance policy.
 - `integrations/dsh-governance/` — optional DSH Host plugin; copied but not enabled.
+- `integrations/skill-routing/` — routing adapter guidance for DSH, Claude Code, Codex, and generic hosts.
 
 The skill directory contains **87 skill directories**: **81 active skills** and **6 retired compatibility aliases**. The optional DSH plugin inside `skills/skill-scout/dsh-plugin/` is copied with its skill but is not enabled by this installer; enable it separately from DSH **Plugins**.
 
@@ -242,6 +245,23 @@ node "$HOME\.dsh\scripts\ncbpower.mjs" policy validate
 
 The plugin imports the shared engine from `<core-home>/lib/governance`, so install it in place rather than copying only the plugin directory. The approval gate in the constitution remains advisory; the plugin adds a tool-path check for DSH. See [GOVERNANCE.md](GOVERNANCE.md) for modes, risk levels, approvals, audit verification, and limits.
 
+## Optional DSH Skill Scout plugin
+
+The installer copies the `skill-scout` skill and registry/router, but it does not enable the routing plugin. To use the deterministic `skill_route` tool and the optional `skill_scout` child:
+
+1. Confirm that `<core-home>/skills-registry.json` and `<core-home>/lib/registry/` exist.
+2. Validate the registry:
+
+```powershell
+node "<core-home>\scripts\ncbpower.mjs" registry validate
+```
+
+3. In DSH, open **Plugins**, choose **Add plugin**, and select `<core-home>/skills/skill-scout/dsh-plugin`.
+4. Confirm that the `tool-skill-route`, `preset-skill-scout`, and `tool-skill-scout` rows are enabled and that `skill_route` and `skill_scout` are visible to the root agent.
+5. Start a new session. A simple task can use `skill_route` directly; the optional `skill_scout` child has a scoped guard and only `skill_route` may be called there.
+
+The bundle resolves the core from its config, `NCBPOWER_CORE_HOME`, `DSH_HOME`, or its installed location. It is not enabled by the installer and has not been live-enabled in a DSH profile by this repository's tests. Claude Code, Codex, and generic hosts use the instruction+CLI adapter in `<core-home>/integrations/skill-routing/`; no non-DSH hook is installed. See [ROUTING.md](ROUTING.md) and [REGISTRY.md](REGISTRY.md).
+
 ## Manual bootstrap use
 
 The agent normally runs the bootstrap automatically. The bootstrap path is in the managed instruction block. You can also run it yourself.
@@ -315,6 +335,8 @@ For other profiles, the instruction block and shared-core paths are easier to ge
 - **A protected memory file or the governance policy was not updated.** `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are never replaced. Edit them manually if the new defaults are wanted.
 - **The installer refuses a symbolic link.** Replace the linked target with a real directory or file, or run the installer against a different path.
 - **The DSH governance plugin does nothing.** Confirm the `ncbpower-governance` row is enabled, that `<core-home>/lib/governance` exists beside the integration, and that a new session was started. The plugin is copied but not enabled by the installer.
+- **The DSH skill routing plugin does nothing.** Confirm `tool-skill-route`, `preset-skill-scout`, and `tool-skill-scout` are enabled, that `<core-home>/skills-registry.json` and `<core-home>/lib/registry` exist, and that a new session was started. The bundle is copied with the skill but is not enabled by the installer.
+- **`skill_route` reports a missing registry.** Run `node "<core-home>/scripts/ncbpower.mjs" registry validate`; point the plugin's `coreHome` config or `NCBPOWER_CORE_HOME` at the installed core.
 - **A generic install says a path is required.** `--agent generic` requires both `--instructions-file` and `--skills-dir`.
 - **An agent has no global instruction file.** Use a local reference file with the generic profile to install the core and skills, then paste the generated block into the host's custom-instructions field. See [COMPATIBILITY.md](COMPATIBILITY.md).
 - **A path contains spaces.** Quote it in PowerShell and in the installer options.

@@ -468,6 +468,7 @@ function main() {
       if (entry.isDirectory()) assertNoSymlinksInSource(path.join(skillsRoot, entry.name));
     }
     preflightSourceFile(null, path.join(coreHome, "AGENTS.md"));
+    preflightSourceFile(null, path.join(coreHome, "skills-registry.json"));
     for (const [sourceDir, targetDir, label] of [
       [path.join(payloadRoot, "memory"), path.join(coreHome, "memory"), "core payload"],
       [path.join(payloadRoot, "bootstrap"), path.join(coreHome, "bootstrap"), "core payload"],
@@ -687,6 +688,7 @@ function main() {
   installFile(path.join(payloadRoot, "AGENTS.md"), path.join(coreHome, "AGENTS.md"), {
     renderTokens: true,
   });
+  installFile(path.join(payloadRoot, "skills-registry.json"), path.join(coreHome, "skills-registry.json"));
   installTree(path.join(payloadRoot, "memory"), path.join(coreHome, "memory"), {
     renderTokens: true,
   });

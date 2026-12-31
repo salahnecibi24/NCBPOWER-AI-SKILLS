@@ -88,10 +88,18 @@ test("default install writes the governed payload and skills", () => {
       "lib/governance/engine.mjs",
       "lib/governance/risk.mjs",
       "lib/governance/policy.mjs",
+      "skills-registry.json",
+      "lib/registry/registry.mjs",
+      "lib/registry/router.mjs",
+      "lib/registry/adapters.mjs",
       "config/governance.policy.json",
       "integrations/dsh-governance/package.json",
       "integrations/dsh-governance/index.js",
       "integrations/dsh-governance/locale/en.json",
+      "integrations/skill-routing/README.md",
+      "integrations/skill-routing/claude-code.md",
+      "integrations/skill-routing/codex.md",
+      "integrations/skill-routing/generic.md",
       "bootstrap/templates/AGENTS.md",
       "bootstrap/templates/docs/agents/programming.md",
     ]) {
@@ -103,6 +111,22 @@ test("default install writes the governed payload and skills", () => {
     assert.equal(skillDirs.length, 87);
     assert.equal(fs.existsSync(path.join(target, "skills", "skill-scout", "SKILL.md")), true);
     assert.equal(fs.existsSync(path.join(target, "skills", "skill-scout", "dsh-plugin", "package.json")), true);
+    assert.equal(fs.existsSync(path.join(target, "skills", "skill-scout", "dsh-plugin", "router.js")), true);
+    assert.equal(fs.existsSync(path.join(target, "skills", "skill-scout", "dsh-plugin", "guard.js")), true);
+
+    const registryCheck = spawnSync(process.execPath, [
+      path.join(target, "scripts", "ncbpower.mjs"),
+      "registry",
+      "validate",
+      "--core-home",
+      target,
+    ], { encoding: "utf8" });
+    assert.equal(registryCheck.status, 0, registryCheck.stderr);
+    assert.equal(JSON.parse(registryCheck.stdout).valid, true);
+    const installedRegistry = JSON.parse(fs.readFileSync(path.join(target, "skills-registry.json"), "utf8"));
+    for (const source of Object.values(installedRegistry.sources)) {
+      assert.equal(fs.existsSync(path.join(target, source.installedLicenseFile)), true, source.installedLicenseFile);
+    }
 
     const unresolved = listFiles(target)
       .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
@@ -113,6 +137,7 @@ test("default install writes the governed payload and skills", () => {
     assert.equal(coreAgents.includes(target), true);
     assert.equal(coreAgents.includes("Global Agent Constitution"), true);
     assert.equal(coreAgents.includes("skill_scout"), true);
+    assert.equal(coreAgents.includes("skill_route"), true);
     assert.equal(coreAgents.includes("DeepSeek Harness"), false);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });

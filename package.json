@@ -17,10 +17,15 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs",
+    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs tests/registry.test.mjs tests/router.test.mjs tests/skill-scout-plugin.test.mjs",
     "test:install": "node --test tests/install.test.mjs",
     "test:governance": "node --test tests/governance.test.mjs tests/dsh-governance.test.mjs",
+    "test:registry": "node --test tests/registry.test.mjs tests/router.test.mjs",
+    "test:plugin": "node --test tests/skill-scout-plugin.test.mjs",
+    "build:registry": "node scripts/build-registry.mjs",
+    "check:registry": "node scripts/build-registry.mjs --check",
     "validate:policy": "node core/scripts/ncbpower.mjs policy validate",
+    "validate:registry": "node core/scripts/ncbpower.mjs registry validate",
     "install:dsh": "node scripts/install.mjs",
     "install:claude-code": "node scripts/install.mjs --agent claude-code",
     "install:codex": "node scripts/install.mjs --agent codex"

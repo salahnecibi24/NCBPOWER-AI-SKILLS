@@ -6,7 +6,7 @@ This plugin is installed with the NCBPOWER core but is **not enabled automatical
 
 ## What it does
 
-- Maps DSH tool calls to operations such as `file.write`, `shell.exec`, `network.fetch`, and `skill.load`.
+- Maps DSH tool calls to operations such as `file.write`, `shell.exec`, `network.fetch`, `skill.load`, and the read-only `skill.route` operations used by `skill_scout` and `skill_route`.
 - Applies the four modes in `config/governance.policy.json`: `strict`, `balanced`, `autonomous`, and `custom`.
 - Evaluates project scope, tool permissions, sensitive paths, and known destructive commands.
 - Uses a scoped approval store for explicit grants.

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — Phase 3 registry and routing
+
+### Added
+
+- Generated skill registry at `core/skills-registry.json`, built from `registry/sources.json`, `registry/taxonomy.json`, and the skill folders.
+- Source/commit/license provenance, risk classification, requirements, context cost, integrity hashes, and retired aliases in the registry.
+- Deterministic metadata router at `core/lib/registry/router.mjs` with task-type/stack detection, primary/supporting selection, confidence, uncertainty, conflicts/overlap, delegation guidance, and a registry-hash-keyed cache.
+- `registry validate`, `registry info`, and `route` commands in `core/scripts/ncbpower.mjs`.
+- Host adapter formatters and guidance for DSH, Claude Code, Codex, and generic hosts.
+- Optional DSH `skill_route` tool, guarded routing child, and `/name` skill-body injection filter.
+- Registry, router, adapter, CLI, and plugin-handler tests; `npm test` now runs 48 tests.
+- [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md).
+
+### Changed
+
+- The core skill gate and existing-project flow mention deterministic routing before the optional routing child.
+- The installer payload now includes the registry, registry/router modules, and routing adapter guidance.
+- The default governance tool allow list includes `skill_route`; the DSH mapping treats it as a read-only skill-route operation.
+- The Skill Scout skill body, DSH persona, locale, and plugin README describe routing 2.0 and its scoped guard.
+
+### Limits
+
+- The optional DSH plugin and guard are tested with simulated Host contracts, not a live DSH profile.
+- Routing accuracy uses a small fixed fixture, not a broad benchmark.
+- Claude Code and Codex have no implemented hook; they use the instruction+CLI adapter.
+- Package and core version bump remains deferred to the release phase.
+
 ## Unreleased — Phase 2 governance
 
 ### Added

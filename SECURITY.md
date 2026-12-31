@@ -11,6 +11,7 @@ This repository contains:
 - Markdown instructions for AI agents;
 - a Node.js installer;
 - a Node.js project bootstrap script;
+- local governance, registry, and routing code, plus optional DSH plugins;
 - third-party skill files, including upstream scripts and tests.
 
 It is not a security sandbox. The global approval gate is a written policy, not an enforced permission boundary. A model, a prompt injection, or a modified local file can ignore it. The optional DSH Host plugin adds a local check in the DSH tool pipeline, but it is not an operating-system sandbox either and it does not control code that runs outside that pipeline. Use normal operating-system, code-review, and deployment controls for sensitive work.
@@ -34,6 +35,14 @@ It is not a security sandbox. The global approval gate is a written policy, not 
 - Audit: `<core-home>/state/audit.jsonl` and `audit.head.json`.
 
 The governance engine redacts common secrets and truncates long strings before writing. Redaction is best-effort: treat the arguments you pass to tools and the reasons you write as potentially visible in the audit. The audit hash chain and head file make edits and tail truncation detectable, but they are local files; a user with file access can remove them. The engine does not provide OS isolation, network blocking, or filesystem access control. Its shell-command checks are heuristic. Tool and skill deny lists and custom deny rules are hard policy denials; mode changes and approvals do not bypass them.
+
+## Registry and routing integrity
+
+- `<core-home>/skills-registry.json` is generated and validated; its `registryHash` and per-skill integrity hashes detect stale or edited data. These are local hashes, not signed attestations. Do not treat them as proof that upstream code is safe.
+- The deterministic router reads only registry metadata and never loads a `SKILL.md` body. Its confidence score is a heuristic, not a security verdict.
+- The optional DSH routing guard allows only `skill_route` in the routing child's scope and removes `/name` skill-body injections from its pre-step messages. It is scoped to that child; it does not harden an unguarded lead agent or act as an OS sandbox.
+- The routing plugin and guard are tested with simulated Host contracts. They were not live-enabled in a DSH profile by this repository's tests.
+- The Cloudflare Security Audit source snapshot remains unpinned; the registry records that limitation rather than inventing a commit.
 
 ## Third-party skills
 

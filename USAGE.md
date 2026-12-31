@@ -49,7 +49,7 @@ When you work on a project that already has files or instructions, the agent fir
 - Research / inspection only
 - Unsure / other
 
-After your answer, the root agent runs the host's `skill_scout` tool when available, then explains the resulting shortlist and waits for approval.
+After your answer, the root agent runs the host's deterministic `skill_route` tool when available, then optionally `skill_scout`, or uses the CLI on hosts without a hook. It explains the resulting shortlist and waits for approval.
 
 Example:
 
@@ -100,11 +100,17 @@ Audit the project for security issues.
 
 The agent will first propose `impeccable`, `code-review`, or `security-audit` respectively, rather than silently loading one.
 
-## Dedicated skill scout (when available)
+## Deterministic routing and the dedicated skill scout
 
-If the host exposes a `skill_scout` tool, the root agent uses it before task work. The scout reads only the skill catalog, returns a shortlist, and never loads skill bodies. The root agent presents the shortlist for approval, then loads only the approved skills. Reuse the same scout for the project; do not reload the catalog into repeated prompts. Working subagents do not repeat the scout step.
+The core includes a deterministic metadata router. It reads `<core>/skills-registry.json`, returns one primary skill plus at most two supporting skills, and reports confidence, uncertainty, overlap/conflict data, cache status, and `skillBodiesLoaded: 0`. It never reads a `SKILL.md` body. The approval gate still follows it.
 
-The optional DSH plugin is bundled in `skills/skill-scout/dsh-plugin/`; enable it from DSH **Plugins** if you want this path. The step is instruction-level, the user can explicitly skip it, and hosts without the tool use the normal proposal gate.
+```powershell
+node "<core>/scripts/ncbpower.mjs" route --task "Review this Rust code for unsafe" --json
+```
+
+The optional DSH plugin in `skills/skill-scout/dsh-plugin/` adds a `skill_route` tool for the root, an optional `skill_scout` routing child, and a scoped guard. The child has the catalog and router but cannot call other tools; skill-body `/name` injections are removed from its pre-step messages. Enable it from DSH **Plugins** if you want this path. The user can explicitly skip routing, and hosts without the plugin use the CLI or the normal proposal gate.
+
+The router selects from registry metadata only. It cannot verify the local project's actual stack or files, so the root should still apply its own project reading before the final proposal.
 
 ## Design work
 
@@ -196,8 +202,9 @@ Interface direction follows the project's locale. RTL is a supported design requ
    ```
 2. Add real instructions, scripts, and references inside the skill directory.
 3. Record its source and license in [THIRD_PARTY.md](THIRD_PARTY.md) and, if installed as part of this package, in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md).
-4. Add it to the routing references if it has a distinct role.
-5. Run `npm test` and verify the skill count in the test if it is part of the bundled set.
+4. Add it to [registry/sources.json](registry/sources.json) and [registry/taxonomy.json](registry/taxonomy.json), then run `node scripts/build-registry.mjs`.
+5. Add it to the routing references if it has a distinct role.
+6. Run `node scripts/build-registry.mjs --check`, `node core/scripts/ncbpower.mjs registry validate`, and `npm test`; update the catalog counts if it is part of the bundled set.
 
 For a private skill, keep it in the host's skill directory (for example `~/.dsh/skills` or `~/.claude/skills`) and document that it is local rather than adding it to this public repository. The Agent Skills CLI uses the same `skills/<name>/SKILL.md` convention.
 
@@ -232,5 +239,7 @@ This route does not install the approval-gate constitution, the bootstrap, or th
 | Preview a Claude Code install | `node scripts/install.mjs --agent claude-code --dry-run` |
 | Update with backup | `node scripts/install.mjs --force` |
 | Validate governance policy | `node core/scripts/ncbpower.mjs policy validate` |
+| Validate the skill registry | `node core/scripts/ncbpower.mjs registry validate` |
+| Route a task deterministically | `node core/scripts/ncbpower.mjs route --task "<brief>" --json` |
 | Check governance audit | `node core/scripts/ncbpower.mjs audit verify` |
 | Grant a scoped approval | `node core/scripts/ncbpower.mjs approve --scope session --value <id> --target operation --target-value file.write` |

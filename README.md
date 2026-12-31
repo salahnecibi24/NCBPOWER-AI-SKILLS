@@ -15,6 +15,7 @@ The repository contains **81 active skills**, **6 retired compatibility aliases*
 - [What gets installed](#what-gets-installed)
 - [How a session runs](#how-a-session-runs)
 - [Included skills](#included-skills)
+- [Registry and skill routing](#registry-and-skill-routing)
 - [Documentation](#documentation)
 - [Design choices](#design-choices)
 - [Limitations](#limitations)
@@ -46,9 +47,11 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Governance engine | Local policy evaluation with four modes, tool and skill permissions, project scope, sensitive and destructive operation checks, scoped approvals, redaction, and a hash-chained audit log |
 | DSH governance plugin (optional) | A Host plugin at `core/integrations/dsh-governance` that evaluates DSH tool calls through `tools/pre-execute` and uses `tools.guard` for hard denials. The installer copies it but does not enable it. |
 | Skill catalog | Matt Pocock, Emil Kowalski, Taste, Impeccable, Cloudflare Security Audit, Rust/OpenSpec, and NCBPOWER custom |
-| Skill Scout (optional) | Catalog-only routing child and DSH plugin for pre-task skill approval; instruction-enforced |
+| Skill registry | Generated `core/skills-registry.json` with source/commit/license provenance, risk, requirements, context cost, integrity hashes, and retired aliases |
+| Deterministic skill router | Local metadata-only router with confidence, uncertainty, conflict/overlap, cache, and no skill-body loading; CLI and optional DSH tool |
+| Skill Scout (optional) | Deterministic `skill_route` tool, optional catalog-only routing child, and a scoped guard; DSH plugin remains opt-in |
 | Agent Skills CLI support | Skill-only installation into the agents supported by `npx skills` |
-| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap, generated files, policy decisions, approvals, audit integrity, and a simulated DSH Host call path |
+| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap, policy decisions, approvals, audit integrity, registry integrity, deterministic routing, a simulated DSH Host call path, and the optional routing plugin handlers |
 
 ## Agent compatibility
 
@@ -63,7 +66,7 @@ The core and skills are host-neutral. The installer only adapts the core path, t
 
 Project instructions are portable too. The bootstrap always creates `AGENTS.md`, and the Global Agent Constitution tells every agent to read both `AGENTS.md` and `CLAUDE.md` when they exist, even if the host normally loads a different filename. See [COMPATIBILITY.md](COMPATIBILITY.md) for the full model and the skills-only route.
 
-The approval gate is advisory unless a host hook is installed. DSH has an optional governance plugin that evaluates tool calls and skill loads against `<core-home>/config/governance.policy.json`. Claude Code, Codex, and generic hosts remain advisory in this release. See [GOVERNANCE.md](GOVERNANCE.md) for the policy, modes, approvals, audit format, and limitations.
+The approval gate is advisory unless a host hook is installed. DSH has an optional governance plugin that evaluates tool calls and skill loads against `<core-home>/config/governance.policy.json`, and an optional Skill Scout routing plugin with a scoped guard. Claude Code, Codex, and generic hosts remain advisory in this release; they can use the local router CLI. See [GOVERNANCE.md](GOVERNANCE.md) and [ROUTING.md](ROUTING.md) for the policy, modes, approvals, audit format, routing contract, and limitations.
 
 ## Quick start
 
@@ -118,12 +121,12 @@ This route does not install the NCBPOWER core, project bootstrap, memory templat
 
 | Profile | Core | Native instruction integration | Skill directory |
 |---|---|---|---|
-| `dsh` | `~/.dsh/AGENTS.md`, `memory/`, `bootstrap/`, `scripts/` | The core `AGENTS.md` is the global instruction file | `~/.dsh/skills/` |
+| `dsh` | `~/.dsh/AGENTS.md`, `memory/`, `bootstrap/`, `scripts/`, `lib/`, `config/`, `integrations/`, `skills-registry.json` | The core `AGENTS.md` is the global instruction file | `~/.dsh/skills/` |
 | `claude-code` | `~/.ncbpower/` | Managed block in `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
 | `codex` | `~/.ncbpower/` | Managed block in `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | `generic` | `--core-home` or `~/.ncbpower/` | Managed block in the file named by `--instructions-file` | The directory named by `--skills-dir` |
 
-The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, the governance engine, the default policy, the optional DSH governance integration, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases.
+The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, the governance engine, the default policy, the skill registry and router, the optional DSH governance integration, the routing adapter guidance, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases.
 
 The managed block is delimited by:
 
@@ -148,10 +151,10 @@ DSH keeps the v1 layout by default: its core is `~/.dsh`. Claude Code, Codex, an
 2. The agent reads the Global Agent Constitution and, at the start of work, reads the project's `AGENTS.md` and `CLAUDE.md` when present. A project without either file triggers the automatic bootstrap.
 3. In a new project, the agent runs the bootstrap and creates the project instructions.
 4. In an existing project, the agent reads the project first. If the request does not state what kind of work is needed, it asks one multi-select question: design, modification, bug fix, security, review, performance, restructuring, documentation/setup, research, or unsure.
-5. After the work type is known, the root agent runs the host's `skill_scout` tool when available, or proposes the primary and supporting skill directly otherwise; it explains the shortlist and waits for approval.
+5. After the work type is known, the root agent runs the deterministic `skill_route` tool when available, or the host's `skill_scout` tool, or proposes the primary and supporting skill directly otherwise; it explains the shortlist and waits for approval.
 6. Work follows the Global Design and Coding Constitution, the project instructions, and the relevant language profile.
 
-The skill approval gate applies unless the user typed a skill name directly, explicitly requested the skill or automatic mode, or a sub-skill belongs to an approved primary skill. The agent must explain any deviation. If a host has no native skill tool, the agent can read the chosen `SKILL.md` and its references after approval. The optional `skill_scout` step can be skipped only when the user explicitly asks.
+The skill approval gate applies unless the user typed a skill name directly, explicitly requested the skill or automatic mode, or a sub-skill belongs to an approved primary skill. The agent must explain any deviation. If a host has no native skill tool, the agent can read the chosen `SKILL.md` and its references after approval. The optional routing step can be skipped only when the user explicitly asks. The router never loads a skill body; approval still covers only the named skills.
 
 ## Included skills
 
@@ -168,13 +171,30 @@ The package contains:
 | NCBPOWER custom (including the `skill-scout` DSH plugin) | 1 | MIT |
 | NCBPOWER compatibility aliases | 6 | MIT |
 
-The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md) and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). Third-party attribution and license texts are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). The Impeccable skill's script references are agent-relative (`<skill-base-dir>/scripts`), and its optional DeepSeek Harness hook bundle remains in the skill folder. The NCBPOWER-authored `skill-scout` skill packages an optional DSH plugin at `skills/skill-scout/dsh-plugin/` for a catalog-only pre-task routing child.
+The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md), [core/skills-registry.json](core/skills-registry.json), and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). Third-party attribution and license texts are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). The Impeccable skill's script references are agent-relative (`<skill-base-dir>/scripts`), and its optional DeepSeek Harness hook bundle remains in the skill folder. The NCBPOWER-authored `skill-scout` skill packages an optional DSH plugin at `skills/skill-scout/dsh-plugin/` with a deterministic `skill_route` tool, an optional catalog-only routing child, and a scoped guard.
+
+## Registry and skill routing
+
+The registry is generated from `registry/sources.json`, `registry/taxonomy.json`, and the skill folders. It records provenance, licenses, risk, requirements, context cost, integrity hashes, and the retired-alias map. See [REGISTRY.md](REGISTRY.md).
+
+The deterministic router reads only registry metadata. It returns one primary skill plus at most two supporting skills, with confidence, uncertainty, overlap/conflict information, cache metadata, and a `skillBodiesLoaded: 0` guarantee. See [ROUTING.md](ROUTING.md).
+
+```powershell
+node "<core-home>/scripts/ncbpower.mjs" registry validate
+node "<core-home>/scripts/ncbpower.mjs" route --task "Review this Rust code for unsafe" --json
+```
+
+In this repository checkout, `<core-home>` is `core`.
+
+The optional DSH plugin adds `skill_route`, the `skill_scout` routing child, and a scoped guard. Claude Code, Codex, and generic hosts use the instruction+CLI adapter; no non-DSH hook is implemented. The approval gate remains authoritative in every host.
 
 ## Documentation
 
-- [AUDIT.md](AUDIT.md) — the Phase 1 repository and architecture audit.
+- [AUDIT.md](AUDIT.md) — the Phase 1 repository and architecture audit, with later phase status.
 - [COMPATIBILITY.md](COMPATIBILITY.md) — supported agents, the core-plus-adapter model, the generic route, and the skills CLI.
 - [GOVERNANCE.md](GOVERNANCE.md) — policy modes, tool and skill permissions, approvals, audit, the optional DSH plugin, and limitations.
+- [REGISTRY.md](REGISTRY.md) — registry schema, provenance, risk, integrity, context cost, and update workflow.
+- [ROUTING.md](ROUTING.md) — deterministic routing signals, scoring, confidence, cache, host adapters, and limits.
 - [INSTALL.md](INSTALL.md) — profiles, managed instruction blocks, safe merge, force and backups, custom paths, verification, rollback.
 - [USAGE.md](USAGE.md) — how the approval gate, bootstrap, existing-project intake, and skill routing work in practice.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — layers, execution flow, adapters, design decisions, and limitations.
@@ -194,6 +214,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 - **One primary skill per stage.** Overlapping design or engineering skills are not stacked.
 - **A written floor.** Project files may make the design/coding rules stricter, not weaker.
 - **Human-readable source.** Constitutions, memory, and templates are Markdown; the scripts are plain Node.js.
+- **Measured metadata, not vibes.** The registry carries provenance, risk, context cost, and integrity hashes; routing reports scores, confidence, uncertainty, and cache state without reading skill bodies.
 - **English repository, user's language at runtime.** Documentation and custom instructions are English; the installed agent follows the user's language.
 - **Two install routes.** The full installer governs a session; the Agent Skills CLI can install only the skill catalog where that is enough.
 
@@ -203,14 +224,16 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 - The built-in profiles cover DSH, Claude Code, and Codex. Other hosts use the generic profile with a valid instruction file and skill directory, or the skills-only CLI. An agent whose global rules live only in a settings UI needs that block pasted into the UI.
 - The automatic project bootstrap requires an agent that can run the installed Node.js script. An agent with no shell can still read the constitution and follow its rules, but it cannot create the project bootstrap files itself.
 - The approval gate is a written policy, not an operating-system sandbox or a hard technical lock. It reduces variance; it is not a security boundary. The optional DSH governance plugin adds a local tool-path check when it is installed and enabled, but it is not a sandbox either.
-- The optional `skill-scout` DSH plugin adds a dedicated routing tool, but the pre-task scout step is still instruction-level. Hosts that do not install the plugin keep the standard proposal gate.
+- The optional `skill-scout` DSH plugin adds a deterministic `skill_route` tool, an optional routing child, and a scoped guard. The guard is tested with simulated Host handlers but was not live-enabled in a DSH profile. Hosts that do not install the plugin use the CLI or keep the standard proposal gate.
+- The router is deterministic but heuristic. Its confidence is not a probability, and its fixed fixture is small. It cannot validate the local project's actual stack, files, or permissions beyond the brief and optional hints.
+- The registry's risk labels and integrity hashes are local author-assigned evidence, not a signature, a vulnerability scan, or a runtime sandbox. The Cloudflare Security Audit snapshot remains unpinned.
 - Host-level governance is implemented only for DSH in this release, and only when the optional `ncbpower-governance` plugin is installed and enabled. Claude Code, Codex, and generic hosts can use the `ncbpower` CLI and the instruction gate, but have no tool-hook integration here.
 - Automatic project bootstrap is triggered by agent instructions, not by a background filesystem watcher.
 - Installation targets that contain symbolic links below the core, skill, or instruction roots are refused. Replace the linked target with a real directory or file before installing.
 - Upstream Impeccable/Taste hooks and provider plugins are not activated by the installer. Their skill files are included, and some skill folders may contain upstream plugin files; the Impeccable skill includes an optional DSH hook bundle. Follow each upstream README for optional integration.
 - The skills-only CLI installs skill folders only. It does not install the core, the project bootstrap, the memory templates, or the license texts stored at the repository root. Use the full installer when those matter.
 - Third-party skills keep their own scripts, dependencies, and behaviors. Review a skill before using it on sensitive work.
-- The bundled upstream tests under `skills/security-audit` are not part of this repository's test command; `npm test` runs the installer and bootstrap tests only. Some upstream test fixtures and reference examples intentionally include non-English Unicode data for internationalization checks.
+- The bundled upstream tests under `skills/security-audit` are not part of this repository's test command. `npm test` runs this repository's installer, governance, registry, router, and plugin suites. Some upstream test fixtures and reference examples intentionally include non-English Unicode data for internationalization checks.
 
 ## Testing
 
@@ -218,7 +241,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 npm test
 ```
 
-The test command runs the installer, governance, and DSH integration suites. They check help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, and a simulated DSH Host call path. The tests do not need network access and do not launch a real agent host.
+The test command runs the installer, governance, DSH integration, registry, router, and Skill Scout plugin suites. They check help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry integrity and freshness, deterministic routing fixtures, confidence and uncertainty, aliases, cache invalidation, host adapters, and the routing tool and guard handlers. The tests do not need network access and do not launch a real agent host.
 
 ## License
 
@@ -228,21 +251,24 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 
 ```text
 .
-├─ README.md, AUDIT.md, GOVERNANCE.md
+├─ README.md, AUDIT.md, GOVERNANCE.md, REGISTRY.md, ROUTING.md
 ├─ COMPATIBILITY.md, INSTALL.md, USAGE.md, ARCHITECTURE.md, SKILLS.md
 ├─ CONTRIBUTING.md, SECURITY.md, THIRD_PARTY.md, CHANGELOG.md
 ├─ LICENSE, package.json, .gitignore
 ├─ core/
 │  ├─ AGENTS.md
+│  ├─ skills-registry.json
 │  ├─ memory/
 │  ├─ bootstrap/templates/
 │  ├─ scripts/          # bootstrap-project.mjs, ncbpower.mjs
 │  ├─ lib/governance/   # policy, risk, approvals, audit, engine
+│  ├─ lib/registry/     # registry validation, router, adapters
 │  ├─ config/governance.policy.json
-│  └─ integrations/dsh-governance/
+│  └─ integrations/     # optional DSH governance and routing adapter guidance
+├─ registry/     # sources.json, taxonomy.json
+├─ scripts/      # install.mjs, build-registry.mjs
 ├─ skills/       # 81 active skills + 6 retired aliases
 ├─ licenses/     # third-party license texts
-├─ scripts/install.mjs
-├─ tests/install.test.mjs, governance.test.mjs, dsh-governance.test.mjs
+├─ tests/        # installer, governance, DSH, registry, router, plugin
 └─ .github/workflows/ci.yml
 ```

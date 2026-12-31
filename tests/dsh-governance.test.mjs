@@ -122,6 +122,7 @@ test("DSH tool mapping maps supported tool names to policy operations", () => {
   assert.equal(skill.skillRisk, "low");
   assert.equal(toolToOperation("plugin_manager", { action: "list_plugins" }).kind, "plugin.manage");
   assert.equal(toolToOperation("skill_scout", {}).kind, "skill.route");
+  assert.equal(toolToOperation("skill_route", {}).kind, "skill.route");
   assert.equal(toolToOperation("unknown-tool", {}).kind, "tool.call");
   assert.equal(toolToOperation("unknown-tool", {}).readOnly, false);
   assert.deepEqual(hardDenyOperation("skill", { name: "tdd" }), { kind: "skill.load", tool: "skill", subject: "tdd" });
@@ -204,6 +205,34 @@ test("the DSH governance plugin applies the policy in a simulated host contract"
     const finalRecords = readAuditRecords({ coreHome: workspace.coreHome });
     assert.equal(finalRecords.some((record) => record.event === "governance.error"), true);
     assert.equal(verifyAudit({ coreHome: workspace.coreHome }).ok, true);
+  } finally {
+    workspace.cleanup();
+  }
+});
+
+test("the DSH governance plugin reads skill risk from the installed registry", async () => {
+  const workspace = makeWorkspace((policy) => {
+    policy.mode = "balanced";
+    policy.permissions.skills.allow = ["tdd", "not-in-registry"];
+  });
+  try {
+    const registry = JSON.parse(fs.readFileSync(path.join(repoRoot, "core", "skills-registry.json"), "utf8"));
+    fs.writeFileSync(path.join(workspace.coreHome, "skills-registry.json"), JSON.stringify(registry));
+    const fake = fakeDsh(workspace);
+    const next = async () => ({ kind: "allow" });
+
+    const known = await fake.handlers["tools/pre-execute"](
+      toolExecution(workspace, "skill", { name: "tdd" }),
+      next,
+    );
+    assert.equal(known.kind, "allow");
+
+    const unknown = await fake.handlers["tools/pre-execute"](
+      toolExecution(workspace, "skill", { name: "not-in-registry" }),
+      next,
+    );
+    assert.equal(unknown.kind, "ask");
+    assert.ok(unknown.reason.includes("risk is unknown"));
   } finally {
     workspace.cleanup();
   }

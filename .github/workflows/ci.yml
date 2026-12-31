@@ -23,3 +23,9 @@ jobs:
         run: npm test
       - name: Validate default governance policy
         run: node core/scripts/ncbpower.mjs policy validate
+      - name: Check generated skill registry
+        run: node scripts/build-registry.mjs --check
+      - name: Validate skill registry
+        run: node core/scripts/ncbpower.mjs registry validate
+      - name: Smoke-test deterministic routing
+        run: node core/scripts/ncbpower.mjs route --task "Review this Rust code for unsafe" --json

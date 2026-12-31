@@ -19,7 +19,7 @@ export const DEFAULT_POLICY = {
       allow: [
         "read", "glob", "grep", "write", "edit", "pwsh", "skill",
         "web_search", "web_fetch", "subagent", "subagent_fork", "workflow",
-        "skill_scout", "list_agents", "send_message", "wait_agent",
+        "skill_scout", "skill_route", "list_agents", "send_message", "wait_agent",
         "job_list", "job_output", "job_kill", "present",
         "load_workspace_dependencies", "working_directory", "todo_write",
         "get_goal", "update_goal", "create_goal", "ask_user_question",

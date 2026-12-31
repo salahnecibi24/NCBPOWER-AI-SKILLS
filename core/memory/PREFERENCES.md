@@ -21,7 +21,8 @@
 
 - **Always ask and explain a proposed skill before using it**, including why it fits, its scope, and the alternatives.
 - Exceptions: a direct `/name` request, an explicit request, "automatic" or "no questions" for a specific task, or a sub-skill of an approved primary skill.
-- When the host exposes `skill_scout`, use the dedicated router before task work and reuse the same scout per project. Keep its catalog prefix cached and do not load skill bodies before approval.
+- When the host exposes `skill_route`, run the deterministic metadata router before task work. Use the optional `skill_scout` child for complex or ambiguous cases, and reuse the same scout per project. Keep its catalog prefix cached and do not load skill bodies before approval.
+- In the source repository, keep the registry current when adding or updating bundled skills: update the source/taxonomy records and regenerate `skills-registry.json` with `scripts/build-registry.mjs`. Local-only skills stay outside the bundled registry.
 - Keep installed skills available for model selection, and use one primary skill per stage without overlap.
 - When updating a library or adding a skill: review its license and update `{{CORE_HOME}}/memory/SKILL_LIBRARIES.md`.
 - The old motion-skill names are retired; use their current replacements.

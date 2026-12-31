@@ -9,6 +9,8 @@ The active behavioral policy is in `{{CORE_HOME}}/AGENTS.md`.
 - 87 directories: **81 active skills** and **6 retired compatibility aliases**.
 - Active skills are model-invocable. Retired aliases keep `disable-model-invocation: true` and remain available as explicit slash commands.
 - Licenses: `{{CORE_HOME}}/memory/licenses/`. Attribution is also in the source repository's `THIRD_PARTY.md`.
+- Machine registry: `{{CORE_HOME}}/skills-registry.json` records provenance, risk, requirements, integrity hashes, context cost, and retired aliases. The deterministic router reads only this file. Validate it with `node "{{CORE_HOME}}/scripts/ncbpower.mjs" registry validate`; route with `node "{{CORE_HOME}}/scripts/ncbpower.mjs" route --task "<brief>" --json`.
+- Routing integration: the optional DSH plugin at `skills/skill-scout/dsh-plugin/` adds `skill_route`, the optional `skill_scout` child, and a scoped guard. The routing adapter guidance for Claude Code, Codex, and generic hosts is under `{{CORE_HOME}}/integrations/skill-routing/`.
 
 ## Bundled libraries
 
@@ -20,8 +22,8 @@ The active behavioral policy is in `{{CORE_HOME}}/AGENTS.md`.
 | Impeccable | https://github.com/pbakaus/impeccable | Skill 4.13.22 — commit `98b3a9d307d5e2477bac5fba66b557c8728bf3ad` | `impeccable` |
 | Cloudflare Security Audit | https://github.com/cloudflare/security-audit-skill | Bundled snapshot; exact upstream commit not recorded (MIT) | `security-audit` |
 | Rust Skills | https://github.com/full-stack-skills/rust-skills | `b8a6af74af28ee86b8cbbbc3075cde0b31a5155e` | 33: 29 `rust-*` skills and 4 `openspec-*` skills |
-| NCBPOWER custom skills | This repository | 1.0 | 1 active skill: `skill-scout`, including the optional DSH plugin at `skills/skill-scout/dsh-plugin/` |
-| NCBPOWER compatibility aliases | This repository | 1.0 | 6 aliases, hidden from the model |
+| NCBPOWER custom skills | This repository | 2.1.0 | 1 active skill: `skill-scout`, including the optional DSH plugin at `skills/skill-scout/dsh-plugin/` |
+| NCBPOWER compatibility aliases | This repository | 2.1.0 | 6 aliases, hidden from the model |
 
 No `deprecated`, `in-progress`, or `misc` skill directories from Matt's repository were installed. The Taste demos and the full Impeccable plugin bundle are not included.
 
@@ -49,6 +51,7 @@ No `deprecated`, `in-progress`, or `misc` skill directories from Matt's reposito
 2. Update only the skills that belong in this distribution.
 3. Preserve local compatibility aliases and the model-invocation policy.
 4. Update this file's version/commit table and the license files.
-5. Update `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md` if a language profile changes.
+5. Update `registry/sources.json` and `registry/taxonomy.json`, then run `node scripts/build-registry.mjs` in the source repository so `skills-registry.json` and its integrity hashes match the files.
+6. Update `{{CORE_HOME}}/memory/CODING_CONSTITUTION-LANGUAGES.md` if a language profile changes.
 
 Do not add retired skill directories. Do not duplicate a skill that already has a canonical entry.

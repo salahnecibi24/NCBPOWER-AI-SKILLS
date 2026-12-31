@@ -22,6 +22,7 @@
         "subagent_fork",
         "workflow",
         "skill_scout",
+        "skill_route",
         "list_agents",
         "send_message",
         "wait_agent",

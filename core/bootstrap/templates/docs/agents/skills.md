@@ -1,6 +1,16 @@
 # Skill Instructions for This Project
 
-The full routing reference is `{{CORE_HOME}}/AGENTS.md`. The source and version record is `{{CORE_HOME}}/memory/SKILL_LIBRARIES.md`.
+The full routing reference is `{{CORE_HOME}}/AGENTS.md`. The source and version record is `{{CORE_HOME}}/memory/SKILL_LIBRARIES.md`. The machine registry is `{{CORE_HOME}}/skills-registry.json`.
+
+## Routing
+
+When the host exposes `skill_route`, run it before proposing a skill. The optional `skill_scout` child is for complex or ambiguous cases. If the host has a shell but no routing tool, run the deterministic CLI:
+
+```powershell
+node "{{CORE_HOME}}/scripts/ncbpower.mjs" route --task "<brief>" --json
+```
+
+The router returns metadata only and never loads a skill body. Present its primary and supporting skills, then wait for approval.
 
 ## Use protocol
 

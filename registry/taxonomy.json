@@ -1,0 +1,795 @@
+{
+  "schemaVersion": 1,
+  "vocabulary": {
+    "domains": [
+      "architecture",
+      "design",
+      "engineering",
+      "frontend",
+      "meta",
+      "migration",
+      "mobile",
+      "motion",
+      "openspec",
+      "ops",
+      "productivity",
+      "research",
+      "rust",
+      "security",
+      "testing"
+    ],
+    "taskTypes": [
+      "architecture",
+      "audit",
+      "configure",
+      "copywriting",
+      "debug",
+      "design",
+      "discover",
+      "docs",
+      "explore",
+      "handoff",
+      "implement",
+      "learn",
+      "migrate",
+      "motion",
+      "ops",
+      "performance",
+      "plan",
+      "prototype",
+      "release",
+      "research",
+      "retro",
+      "review",
+      "route",
+      "security",
+      "setup",
+      "specify",
+      "teach",
+      "test",
+      "triage"
+    ],
+    "stack": [
+      "android",
+      "api",
+      "apple",
+      "cargo",
+      "cli",
+      "database",
+      "dsh",
+      "embedded",
+      "expo",
+      "ffi",
+      "frontend",
+      "gradle",
+      "http",
+      "ios",
+      "java",
+      "kotlin",
+      "macos",
+      "maven",
+      "mobile",
+      "network",
+      "openspec",
+      "react",
+      "react-native",
+      "rust",
+      "swift",
+      "web"
+    ]
+  },
+  "routing": {
+    "minPrimaryScore": 5,
+    "minSupportingScore": 4,
+    "maxSupporting": 2,
+    "highConfidence": {
+      "score": 10,
+      "margin": 4
+    },
+    "mediumConfidence": {
+      "score": 6,
+      "margin": 2
+    },
+    "conflicts": [
+      [
+        "design-taste-frontend",
+        "impeccable"
+      ]
+    ],
+    "overlapGroups": {
+      "design": [
+        "design-taste-frontend",
+        "impeccable"
+      ],
+      "animation-build": [
+        "emil-design-eng",
+        "animate-expo"
+      ],
+      "animation-improve": [
+        "improve-animations"
+      ]
+    }
+  },
+  "aliases": {
+    "animate": {
+      "replacement": "emil-design-eng",
+      "mode": null
+    },
+    "animation-performance": {
+      "replacement": "improve-animations",
+      "mode": "performance"
+    },
+    "find-animation-opportunities": {
+      "replacement": "improve-animations",
+      "mode": "find"
+    },
+    "interrupt-ui": {
+      "replacement": "improve-animations",
+      "mode": "interrupt"
+    },
+    "remove-animations": {
+      "replacement": "improve-animations",
+      "mode": "remove"
+    },
+    "review-animations": {
+      "replacement": "improve-animations",
+      "mode": "review"
+    }
+  },
+  "skills": {
+    "animate": {
+      "domains": ["motion"],
+      "taskTypes": ["motion"],
+      "stack": [],
+      "keywords": ["animate skill", "old animation skill"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "animate-expo": {
+      "domains": ["motion", "mobile", "frontend"],
+      "taskTypes": ["motion", "implement", "debug"],
+      "stack": ["react-native", "expo", "react", "mobile"],
+      "keywords": ["expo", "react native", "reanimated", "gesture handler", "expo router", "haptics", "stutters on device"],
+      "risk": "low"
+    },
+    "animation-performance": {
+      "domains": ["motion"],
+      "taskTypes": ["motion", "performance"],
+      "stack": [],
+      "keywords": ["animation performance", "retired animation alias"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "animation-vocabulary": {
+      "domains": ["motion"],
+      "taskTypes": ["motion", "research"],
+      "stack": [],
+      "keywords": ["what is it called", "animation term", "motion glossary", "name this effect", "motion vocabulary"],
+      "risk": "low"
+    },
+    "apple-design": {
+      "domains": ["design", "motion", "frontend"],
+      "taskTypes": ["design", "motion"],
+      "stack": ["web", "apple", "ios"],
+      "keywords": ["apple design", "ios design", "spring animation", "fluid motion", "translucent material", "interruptible transition", "rubber band"],
+      "risk": "low"
+    },
+    "ask-emil": {
+      "domains": ["meta"],
+      "taskTypes": ["route"],
+      "stack": [],
+      "keywords": ["ask emil", "emil router", "which emil skill"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "ask-matt": {
+      "domains": ["meta"],
+      "taskTypes": ["route"],
+      "stack": [],
+      "keywords": ["ask matt", "matt router", "which matt skill"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "ask-sonner": {
+      "domains": ["frontend", "design"],
+      "taskTypes": ["implement", "debug", "design"],
+      "stack": ["web", "react", "frontend"],
+      "keywords": ["sonner", "toast", "toasts", "toaster", "toast library"],
+      "risk": "low"
+    },
+    "break-ui": {
+      "domains": ["design", "frontend", "testing"],
+      "taskTypes": ["design", "review", "test"],
+      "stack": ["web", "frontend"],
+      "keywords": ["break ui", "worst case", "edge cases", "stress test", "long names", "empty state", "unbreakable email"],
+      "risk": "low"
+    },
+    "choreograph": {
+      "domains": ["motion", "frontend"],
+      "taskTypes": ["motion", "implement"],
+      "stack": ["web", "frontend"],
+      "keywords": ["choreograph", "stagger", "sequence animation", "multi-step animation", "crossfade", "animate presence", "hero entrance"],
+      "risk": "low"
+    },
+    "code-review": {
+      "domains": ["engineering"],
+      "taskTypes": ["review"],
+      "stack": [],
+      "keywords": ["code review", "review changes", "review branch", "pull request", "pr review", "merge request", "review diff", "review since"],
+      "risk": "low"
+    },
+    "codebase-design": {
+      "domains": ["engineering", "architecture"],
+      "taskTypes": ["architecture", "plan", "review"],
+      "stack": [],
+      "keywords": ["deep modules", "module interface", "seams", "information hiding", "testable interface", "ai-navigable"],
+      "risk": "low"
+    },
+    "design-taste-frontend": {
+      "domains": ["design", "frontend"],
+      "taskTypes": ["design", "implement", "review"],
+      "stack": ["web", "frontend"],
+      "keywords": ["landing page", "website", "portfolio", "web dashboard", "redesign", "generic ai ui", "distinctive website"],
+      "risk": "medium",
+      "riskReasons": ["Ships local browser-check scripts and may automate a responsive browser."]
+    },
+    "diagnosing-bugs": {
+      "domains": ["engineering"],
+      "taskTypes": ["debug", "performance"],
+      "stack": [],
+      "keywords": ["bug", "failing", "throwing", "crash", "slow", "regression", "diagnose", "debug", "flaky"],
+      "risk": "medium",
+      "riskReasons": ["Ships a human-in-the-loop diagnostic script template."]
+    },
+    "domain-modeling": {
+      "domains": ["engineering", "architecture"],
+      "taskTypes": ["architecture", "docs"],
+      "stack": [],
+      "keywords": ["domain model", "glossary", "adr", "terminology", "ubiquitous language", "bounded context"],
+      "risk": "low"
+    },
+    "emil-design-eng": {
+      "domains": ["design", "motion", "frontend"],
+      "taskTypes": ["motion", "implement", "design"],
+      "stack": ["web", "frontend"],
+      "keywords": ["animate", "animation", "transition", "hover state", "press state", "micro-interaction", "feels better", "polish interaction"],
+      "risk": "low"
+    },
+    "find-animation-opportunities": {
+      "domains": ["motion"],
+      "taskTypes": ["motion", "research"],
+      "stack": [],
+      "keywords": ["find animation opportunities", "retired animation alias"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "fix-layout-shift": {
+      "domains": ["design", "frontend"],
+      "taskTypes": ["performance", "design", "debug"],
+      "stack": ["web", "frontend"],
+      "keywords": ["layout shift", "cls", "content jumps", "buttons move", "flicker", "jumpy content", "cumulative layout shift"],
+      "risk": "low"
+    },
+    "gestures": {
+      "domains": ["motion", "frontend"],
+      "taskTypes": ["motion", "implement"],
+      "stack": ["web", "frontend"],
+      "keywords": ["gesture", "drag", "swipe", "sheet", "drawer", "fling", "pull to refresh", "hold to confirm", "rubber band"],
+      "risk": "low"
+    },
+    "grill-me": {
+      "domains": ["engineering", "productivity"],
+      "taskTypes": ["plan", "review"],
+      "stack": [],
+      "keywords": ["grill me", "interview", "stress-test plan", "challenge assumptions", "sharpen plan"],
+      "risk": "low"
+    },
+    "grill-with-docs": {
+      "domains": ["engineering", "productivity"],
+      "taskTypes": ["plan", "docs"],
+      "stack": [],
+      "keywords": ["grill with docs", "adr", "glossary", "stress-test plan", "sharpen design"],
+      "risk": "low"
+    },
+    "grilling": {
+      "domains": ["engineering", "productivity"],
+      "taskTypes": ["plan"],
+      "stack": [],
+      "keywords": ["grill", "stress-test thinking", "plan critique", "decision interview"],
+      "risk": "low"
+    },
+    "handoff": {
+      "domains": ["productivity", "meta"],
+      "taskTypes": ["handoff", "docs"],
+      "stack": [],
+      "keywords": ["handoff", "hand off", "continue later", "another agent", "compact conversation"],
+      "risk": "low"
+    },
+    "impeccable": {
+      "domains": ["design", "frontend", "mobile"],
+      "taskTypes": ["design", "review", "implement"],
+      "stack": ["web", "frontend", "mobile"],
+      "keywords": ["ui audit", "design critique", "accessibility", "polish ui", "design system", "product ui", "ux review", "design review"],
+      "risk": "medium",
+      "riskReasons": ["Ships local browser and screenshot scripts and may drive a live UI."]
+    },
+    "implement": {
+      "domains": ["engineering"],
+      "taskTypes": ["implement"],
+      "stack": [],
+      "keywords": ["implement", "build feature", "write code", "work through tickets", "spec or tickets"],
+      "risk": "low"
+    },
+    "implement-spec": {
+      "domains": ["engineering"],
+      "taskTypes": ["implement"],
+      "stack": [],
+      "keywords": ["implement spec", "spec to code", "implement tickets", "to-spec result"],
+      "risk": "low"
+    },
+    "improve-animations": {
+      "domains": ["motion", "frontend"],
+      "taskTypes": ["motion", "review", "performance"],
+      "stack": ["web", "frontend"],
+      "keywords": ["improve animations", "janky motion", "choppy animation", "drops frames", "review motion", "too much animation", "will-change", "animation stutters", "animation performance"],
+      "risk": "low"
+    },
+    "improve-codebase-architecture": {
+      "domains": ["engineering", "architecture"],
+      "taskTypes": ["architecture", "review"],
+      "stack": [],
+      "keywords": ["architecture review", "deepening opportunities", "refactor codebase", "architecture report", "improve architecture"],
+      "risk": "low"
+    },
+    "interrupt-ui": {
+      "domains": ["motion"],
+      "taskTypes": ["motion"],
+      "stack": [],
+      "keywords": ["interrupt ui", "retired animation alias"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "learn-taste": {
+      "domains": ["design", "meta"],
+      "taskTypes": ["learn", "design"],
+      "stack": ["web", "frontend"],
+      "keywords": ["learn taste", "design corrections", "design rules", "design.md", "codify design feedback"],
+      "risk": "low"
+    },
+    "mobile-native": {
+      "domains": ["design", "frontend", "mobile"],
+      "taskTypes": ["design", "implement", "performance"],
+      "stack": ["web", "frontend", "mobile"],
+      "keywords": ["mobile web", "pwa", "touch interaction", "100vh", "tap highlight", "ios safari", "feels native", "phone browser"],
+      "risk": "low"
+    },
+    "openspec-apply-change": {
+      "domains": ["openspec", "engineering"],
+      "taskTypes": ["implement", "plan"],
+      "stack": ["openspec"],
+      "keywords": ["openspec", "apply change", "implement openspec tasks", "continue change"],
+      "risk": "low"
+    },
+    "openspec-archive-change": {
+      "domains": ["openspec", "ops"],
+      "taskTypes": ["ops", "release"],
+      "stack": ["openspec"],
+      "keywords": ["openspec", "archive change", "finalize change", "completed change"],
+      "risk": "low"
+    },
+    "openspec-explore": {
+      "domains": ["openspec", "research"],
+      "taskTypes": ["research", "plan", "explore"],
+      "stack": ["openspec"],
+      "keywords": ["openspec", "explore ideas", "thinking partner", "clarify requirements", "explore mode"],
+      "risk": "low"
+    },
+    "openspec-propose": {
+      "domains": ["openspec", "engineering"],
+      "taskTypes": ["specify", "plan"],
+      "stack": ["openspec"],
+      "keywords": ["openspec", "change proposal", "propose change", "design specs", "tasks ready", "new change proposal"],
+      "risk": "low"
+    },
+    "pick-ui-library": {
+      "domains": ["frontend", "design"],
+      "taskTypes": ["design", "discover"],
+      "stack": ["web", "frontend", "react"],
+      "keywords": ["which ui library", "component library", "toast library", "drawer library", "chart library", "pick library", "state library"],
+      "risk": "low"
+    },
+    "pr": {
+      "domains": ["productivity", "engineering"],
+      "taskTypes": ["release", "docs"],
+      "stack": [],
+      "keywords": ["pr body", "pull request body", "pull request description", "write pr", "merge request description"],
+      "risk": "low"
+    },
+    "prototype": {
+      "domains": ["design", "engineering"],
+      "taskTypes": ["prototype", "plan"],
+      "stack": [],
+      "keywords": ["prototype", "throwaway prototype", "sanity check", "design question", "state model"],
+      "risk": "low"
+    },
+    "remove-animations": {
+      "domains": ["motion"],
+      "taskTypes": ["motion"],
+      "stack": [],
+      "keywords": ["remove animations", "retired animation alias"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "research": {
+      "domains": ["research", "productivity"],
+      "taskTypes": ["research", "docs"],
+      "stack": [],
+      "keywords": ["research", "investigate", "primary sources", "gather facts", "reading legwork"],
+      "risk": "low",
+      "requires": {
+        "network": true
+      }
+    },
+    "retro": {
+      "domains": ["productivity"],
+      "taskTypes": ["retro"],
+      "stack": [],
+      "keywords": ["retrospective", "retro", "session review", "what went well"],
+      "risk": "low"
+    },
+    "review-animations": {
+      "domains": ["motion"],
+      "taskTypes": ["motion", "review"],
+      "stack": [],
+      "keywords": ["review animations", "retired animation alias"],
+      "risk": "low",
+      "routingEligible": false
+    },
+    "rust-api-design": {
+      "domains": ["rust", "architecture"],
+      "taskTypes": ["architecture", "implement", "review"],
+      "stack": ["rust"],
+      "keywords": ["rust api", "crate api", "public api", "newtype", "trait bounds", "api guidelines", "sealed trait"],
+      "risk": "low"
+    },
+    "rust-by-example": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["learn", "implement"],
+      "stack": ["rust"],
+      "keywords": ["rust example", "how do i write in rust", "rust pattern", "rust syntax example", "rust equivalent"],
+      "risk": "low"
+    },
+    "rust-cargo-build": {
+      "domains": ["rust", "ops"],
+      "taskTypes": ["ops", "configure", "debug"],
+      "stack": ["rust", "cargo"],
+      "keywords": ["cargo", "cargo.toml", "cargo.lock", "cargo build", "build features", "cross-compilation", "cargo registry"],
+      "risk": "low",
+      "requires": {
+        "network": true
+      }
+    },
+    "rust-cli": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "design", "release"],
+      "stack": ["rust", "cli"],
+      "keywords": ["rust cli", "clap", "command line", "pty", "exit code", "subcommands", "shell completion"],
+      "risk": "low"
+    },
+    "rust-code-review": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["review"],
+      "stack": ["rust"],
+      "keywords": ["review rust", "rust pr", "unsafe review", "rust code review", "rust diff"],
+      "risk": "low"
+    },
+    "rust-concurrency": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "debug", "test"],
+      "stack": ["rust"],
+      "keywords": ["rust concurrency", "tokio", "async rust", "deadlock", "atomics", "threads", "loom", "send and sync"],
+      "risk": "low"
+    },
+    "rust-crate-discovery": {
+      "domains": ["rust", "research", "security"],
+      "taskTypes": ["discover", "research"],
+      "stack": ["rust"],
+      "keywords": ["which crate", "rust crate", "crates.io", "compare crates", "maintained", "advisories", "crate discovery"],
+      "risk": "medium",
+      "riskReasons": ["Fetches crate metadata from crates.io, docs.rs, GitHub, and RustSec; ships a Python scoring script."],
+      "requires": {
+        "network": true
+      }
+    },
+    "rust-database": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "design"],
+      "stack": ["rust", "database"],
+      "keywords": ["sqlx", "diesel", "seaorm", "migrations", "transactions", "connection pool", "postgres", "mysql"],
+      "risk": "low"
+    },
+    "rust-dependencies": {
+      "domains": ["rust", "security", "ops"],
+      "taskTypes": ["ops", "security", "review"],
+      "stack": ["rust", "cargo"],
+      "keywords": ["cargo deny", "dependencies", "cargo audit", "license policy", "supply chain", "renovate", "dependabot"],
+      "risk": "low"
+    },
+    "rust-documentation": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["docs", "test"],
+      "stack": ["rust"],
+      "keywords": ["rustdoc", "cargo doc", "doctest", "mdbook", "docs.rs", "rust documentation"],
+      "risk": "low"
+    },
+    "rust-embedded": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "test", "review"],
+      "stack": ["rust", "embedded"],
+      "keywords": ["embedded rust", "no_std", "firmware", "mcu", "embassy", "probe-rs", "interrupt", "dma"],
+      "risk": "low"
+    },
+    "rust-http-client": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "debug"],
+      "stack": ["rust", "http", "network"],
+      "keywords": ["reqwest", "http client", "retry", "tls", "proxy", "ssrf", "connection pool", "outbound http"],
+      "risk": "low"
+    },
+    "rust-java-migration": {
+      "domains": ["rust", "migration"],
+      "taskTypes": ["migrate", "plan", "implement"],
+      "stack": ["rust", "java", "maven", "gradle"],
+      "keywords": ["java to rust", "migrate java", "maven", "gradle", "port java", "parity", "migration ledger", "source inventory"],
+      "risk": "high",
+      "riskReasons": ["Large behavior-preserving cross-language migration; ships layout/audit scripts and can drive wide workspace changes."],
+      "requires": {
+        "scripts": true
+      }
+    },
+    "rust-java-migration-testing": {
+      "domains": ["rust", "migration", "testing"],
+      "taskTypes": ["migrate", "test", "audit"],
+      "stack": ["rust", "java"],
+      "keywords": ["migration tests", "junit port", "test parity", "differential parity", "fixture parity", "migration ledger", "lossless test migration"],
+      "risk": "high",
+      "riskReasons": ["Large migration test-parity workflow; ships audit and mutation-test scripts and can make broad test changes."],
+      "requires": {
+        "scripts": true
+      }
+    },
+    "rust-lombok-macros": {
+      "domains": ["rust"],
+      "taskTypes": ["implement", "review"],
+      "stack": ["rust", "java"],
+      "keywords": ["lombok", "lombok-macros", "getters", "setters", "derive", "java lombok"],
+      "risk": "low"
+    },
+    "rust-macros": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "review"],
+      "stack": ["rust"],
+      "keywords": ["macro", "proc macro", "macro_rules", "derive macro", "syn", "quote", "trybuild"],
+      "risk": "low"
+    },
+    "rust-module-layout": {
+      "domains": ["rust", "architecture"],
+      "taskTypes": ["architecture"],
+      "stack": ["rust"],
+      "keywords": ["rust module", "lib.rs", "module layout", "pub visibility", "re-export", "src layout"],
+      "risk": "low"
+    },
+    "rust-observability": {
+      "domains": ["rust", "ops"],
+      "taskTypes": ["ops", "implement"],
+      "stack": ["rust"],
+      "keywords": ["tracing", "opentelemetry", "prometheus", "logging", "metrics", "telemetry", "tokio-console"],
+      "risk": "low"
+    },
+    "rust-performance": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["performance", "test"],
+      "stack": ["rust"],
+      "keywords": ["rust performance", "criterion", "flamegraph", "allocations", "binary size", "benchmark", "tail latency"],
+      "risk": "low"
+    },
+    "rust-semver": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["release", "review"],
+      "stack": ["rust", "cargo"],
+      "keywords": ["semver", "breaking change", "publish crate", "cargo semver checks", "yank", "deprecate version"],
+      "risk": "low"
+    },
+    "rust-stable": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "debug", "learn"],
+      "stack": ["rust"],
+      "keywords": ["rust syntax", "borrow checker", "lifetime", "ownership", "compiler error", "msrv", "edition"],
+      "risk": "low"
+    },
+    "rust-stdlib": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["implement", "architecture"],
+      "stack": ["rust"],
+      "keywords": ["rust std", "collection", "smart pointer", "option", "result", "which type", "hashmap", "vecdeque"],
+      "risk": "low"
+    },
+    "rust-style-clippy": {
+      "domains": ["rust", "engineering"],
+      "taskTypes": ["ops", "review"],
+      "stack": ["rust", "cargo"],
+      "keywords": ["clippy", "rustfmt", "lint", "warning", "edition migration", "idiom", "ci quality gate"],
+      "risk": "low"
+    },
+    "rust-testing": {
+      "domains": ["rust", "testing"],
+      "taskTypes": ["test", "implement"],
+      "stack": ["rust"],
+      "keywords": ["rust tests", "cargo test", "nextest", "trybuild", "fuzz", "coverage", "flaky test"],
+      "risk": "low"
+    },
+    "rust-uniffi-building": {
+      "domains": ["rust", "mobile", "engineering"],
+      "taskTypes": ["implement", "ops", "review"],
+      "stack": ["rust", "swift", "kotlin", "android", "ios"],
+      "keywords": ["uniffi", "bindings", "swift", "kotlin", "android", "ios", "foreign function", "shared rust component"],
+      "risk": "low"
+    },
+    "rust-unsafe-ffi": {
+      "domains": ["rust", "security", "engineering"],
+      "taskTypes": ["implement", "review", "test"],
+      "stack": ["rust", "ffi"],
+      "keywords": ["unsafe rust", "ffi", "raw pointer", "miri", "c abi", "maybeuninit", "unsafe code"],
+      "risk": "low"
+    },
+    "rust-web": {
+      "domains": ["rust", "engineering", "frontend"],
+      "taskTypes": ["implement", "design"],
+      "stack": ["rust", "web", "http"],
+      "keywords": ["axum", "actix", "rust web", "rest api", "server", "middleware", "graceful shutdown"],
+      "risk": "low"
+    },
+    "rust-web-security": {
+      "domains": ["rust", "security", "engineering"],
+      "taskTypes": ["security", "review", "test"],
+      "stack": ["rust", "web"],
+      "keywords": ["rust web security", "authentication", "authorization", "csrf", "cors", "jwt", "oidc", "tenant", "session cookie"],
+      "risk": "low"
+    },
+    "rust-workspace": {
+      "domains": ["rust", "architecture"],
+      "taskTypes": ["architecture"],
+      "stack": ["rust", "cargo"],
+      "keywords": ["workspace", "multi-crate", "crate boundaries", "monorepo", "modular workspace", "crate topology"],
+      "risk": "low"
+    },
+    "security-audit": {
+      "domains": ["security", "engineering"],
+      "taskTypes": ["security", "review", "audit"],
+      "stack": [],
+      "keywords": ["security audit", "vulnerability", "pen test", "threat model", "security review", "supply chain", "secrets", "auth review"],
+      "risk": "high",
+      "riskReasons": ["Security review and audit workflow with scanners/helpers; can run invasive checks only when explicitly scoped, but has broad security blast radius."],
+      "requires": {
+        "network": true,
+        "scripts": true
+      }
+    },
+    "setup-matt-pocock-skills": {
+      "domains": ["meta", "engineering"],
+      "taskTypes": ["setup", "configure"],
+      "stack": [],
+      "keywords": ["set up skills", "configure tracker", "triage labels", "domain docs setup", "project tracker"],
+      "risk": "low"
+    },
+    "skill-scout": {
+      "domains": ["meta", "ops"],
+      "taskTypes": ["ops", "configure", "setup"],
+      "stack": ["dsh"],
+      "keywords": ["skill scout", "skill-scout", "dsh plugin", "router plugin", "skill routing plugin", "skill_scout"],
+      "risk": "medium",
+      "riskReasons": ["Installs a DSH plugin and starts a scoped routing subagent; instructions and host integration, not a skill-body loader."],
+      "requires": {
+        "tools": ["dsh"]
+      }
+    },
+    "taste-copywriting": {
+      "domains": ["design", "frontend"],
+      "taskTypes": ["copywriting"],
+      "stack": ["web", "frontend"],
+      "keywords": ["copywriting", "write copy", "website copy", "ui copy", "button labels", "error messages", "landing page copy", "form labels"],
+      "risk": "low"
+    },
+    "tdd": {
+      "domains": ["engineering", "testing"],
+      "taskTypes": ["implement", "test"],
+      "stack": [],
+      "keywords": ["tdd", "test-first", "red green refactor", "integration tests", "write tests first"],
+      "risk": "low"
+    },
+    "teach": {
+      "domains": ["productivity"],
+      "taskTypes": ["teach"],
+      "stack": [],
+      "keywords": ["teach me", "learn concept", "tutorial", "explain concept"],
+      "risk": "low"
+    },
+    "to-questionnaire": {
+      "domains": ["productivity", "engineering"],
+      "taskTypes": ["specify", "plan"],
+      "stack": [],
+      "keywords": ["questionnaire", "decision form", "ask someone else", "unanswered decision"],
+      "risk": "low"
+    },
+    "to-spec": {
+      "domains": ["engineering"],
+      "taskTypes": ["specify", "plan"],
+      "stack": [],
+      "keywords": ["spec", "specification", "synthesize conversation", "issue tracker spec", "turn conversation into spec"],
+      "risk": "low"
+    },
+    "to-tickets": {
+      "domains": ["engineering"],
+      "taskTypes": ["plan", "implement"],
+      "stack": [],
+      "keywords": ["tickets", "break down plan", "tracer bullet", "blocking edges", "implementation tickets"],
+      "risk": "low"
+    },
+    "triage": {
+      "domains": ["productivity", "engineering"],
+      "taskTypes": ["triage"],
+      "stack": [],
+      "keywords": ["triage", "issues", "external prs", "triage labels", "agent-ready brief"],
+      "risk": "low"
+    },
+    "ui-research": {
+      "domains": ["design", "research", "frontend"],
+      "taskTypes": ["research", "design"],
+      "stack": ["web", "frontend"],
+      "keywords": ["ui research", "prior art", "how do best apps", "interaction research", "component research", "inspiration before designing"],
+      "risk": "low",
+      "requires": {
+        "network": true
+      }
+    },
+    "wait-what": {
+      "domains": ["productivity"],
+      "taskTypes": ["plan", "review"],
+      "stack": [],
+      "keywords": ["did not land", "re-pitch", "clarify last message", "rewrite explanation"],
+      "risk": "low"
+    },
+    "wayfinder": {
+      "domains": ["engineering", "productivity"],
+      "taskTypes": ["plan", "explore"],
+      "stack": [],
+      "keywords": ["wayfinder", "huge chunk", "decision tickets", "map of work", "many sessions"],
+      "risk": "low"
+    },
+    "wizard": {
+      "domains": ["ops"],
+      "taskTypes": ["ops", "configure", "setup"],
+      "stack": [],
+      "keywords": ["wizard", "provisioning", "credentials", "ci secrets", "dashboard walkthrough", "cutover", "interactive bash wizard"],
+      "risk": "medium",
+      "riskReasons": ["Ships an interactive shell template and guides human-only infrastructure or credential steps."],
+      "requires": {
+        "scripts": true
+      }
+    },
+    "write-swift": {
+      "domains": ["mobile", "engineering"],
+      "taskTypes": ["implement", "review", "debug"],
+      "stack": ["swift", "ios", "macos"],
+      "keywords": ["swift", "swift 6", "actor", "data race", "swift concurrency", "arc", "swift testing", "value type"],
+      "risk": "low"
+    },
+    "writing-for-agents": {
+      "domains": ["meta", "engineering"],
+      "taskTypes": ["docs", "configure"],
+      "stack": [],
+      "keywords": ["writing for agents", "agents.md", "claude.md", "skill writing", "instruction file", "write a skill"],
+      "risk": "low"
+    }
+  }
+}

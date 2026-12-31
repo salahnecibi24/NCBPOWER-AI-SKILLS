@@ -23,12 +23,15 @@ Thanks for improving NCBPOWER AI SKILLS.
 3. Keep the instructions deterministic: state what the skill does, its scope, its completion criteria, and its limits.
 4. Confirm the license. Add the license text to `licenses/` if it is new, and record the source in [THIRD_PARTY.md](THIRD_PARTY.md).
 5. Update [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) and [SKILLS.md](SKILLS.md).
-6. If the skill has a routing role, add it to the relevant global or project instructions.
-7. Run:
+6. Add the skill to [registry/sources.json](registry/sources.json) and [registry/taxonomy.json](registry/taxonomy.json), then regenerate [core/skills-registry.json](core/skills-registry.json) with `node scripts/build-registry.mjs`.
+7. If the skill has a routing role, add it to the relevant global or project instructions.
+8. Run:
    ```powershell
+   node scripts/build-registry.mjs --check
+   node core/scripts/ncbpower.mjs registry validate
    npm test
    ```
-8. If the skill is part of the bundled set, update the expected counts in the tests and docs.
+9. If the skill is part of the bundled set, update the expected counts in the tests and docs.
 
 Do not add a retired name as a new skill. Use the active skill and keep compatibility aliases in the alias table.
 
@@ -53,6 +56,7 @@ Do not add a retired name as a new skill. Use the active skill and keep compatib
 - Update [USAGE.md](USAGE.md) if the approval gate, bootstrap, or intake behavior changes.
 - Update [ARCHITECTURE.md](ARCHITECTURE.md) for structural changes.
 - Update [SKILLS.md](SKILLS.md), [THIRD_PARTY.md](THIRD_PARTY.md), and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) when content changes.
+- Update [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md) when registry fields, risk rules, scoring, confidence, or adapters change.
 - Update [COMPATIBILITY.md](COMPATIBILITY.md) when a profile, native path, or install route changes.
 
 ## What not to do

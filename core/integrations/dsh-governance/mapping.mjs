@@ -46,7 +46,7 @@ export function toolToOperation(toolName, argsInput, context = {}) {
   if (tool === "web_fetch") {
     return { ...base, kind: "network.fetch", url: args.url };
   }
-  if (tool === "skill_scout") {
+  if (tool === "skill_scout" || tool === "skill_route") {
     return { ...base, kind: "skill.route" };
   }
   if (tool === "subagent" || tool === "subagent_fork" || tool === "workflow") {

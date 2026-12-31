@@ -15,7 +15,7 @@ Implemented so far:
 - four modes: `strict`, `balanced`, `autonomous`, and `custom`;
 - tool-level allow, ask, and deny lists;
 - project-scope, sensitive-path, and destructive-command checks;
-- skill-load authorization with risk metadata from an optional skills registry;
+- skill-load authorization with risk metadata from the generated skills registry;
 - scoped approval records with expiry and revocation;
 - a redacted, hash-chained audit log with an integrity verifier;
 - a CLI for policy validation, evaluation, approvals, and audit checks;
@@ -97,7 +97,7 @@ The default policy lists the current DSH tools. Tool names are host-specific: a 
 - In `custom`, rules decide; explicit skill deny lists still apply.
 - Unknown skill risk requires approval in balanced, autonomous, and custom mode. This prevents a skill without registry metadata from being treated as low risk.
 
-The optional registry at `<core-home>/skills-registry.json` supplies `risk.level` (or `risk.classification`). The DSH plugin reads it but never reads skill bodies for routing. Registry creation is a separate release artifact; until it exists, skills are unknown risk unless the policy or an approval covers them.
+The generated registry at `<core-home>/skills-registry.json` supplies `risk.classification` (and the older `risk.level` form is tolerated). The DSH plugin reads it but never reads skill bodies for routing. If the registry is missing, invalid, or lacks an entry, the skill risk is unknown and requires approval in balanced, autonomous, and custom mode. See [REGISTRY.md](REGISTRY.md) for provenance, integrity, and validation.
 
 ## Approvals
 
@@ -170,6 +170,8 @@ It registers:
 - `approval/request`: records the outcome of host approval prompts, then returns the original outcome.
 
 The plugin's package manifest requires DSH `>=0.2.2-rc.5`. The repository's tests exercise the mapping and the plugin's handlers through a simulated host context. The repository does not enable the plugin in a live DSH profile as part of its test command.
+
+The optional Skill Scout routing bundle has a separate scoped guard. It allows only `skill_route` inside the routing child, denies other tool calls, and removes `/name` skill-body injections from the child's pre-step messages. It is a routing-scope restriction, not a policy engine and not an OS sandbox; the lead agent remains governed by the instruction gate and, when installed, the governance plugin. See [ROUTING.md](ROUTING.md).
 
 ## CLI
 
