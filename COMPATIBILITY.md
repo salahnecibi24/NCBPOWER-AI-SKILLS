@@ -93,10 +93,11 @@ The repository tests verify, in temporary homes:
 - the managed instruction block and its preservation of existing content;
 - safe merge, force backups, and per-profile skill directory paths;
 - the installation manifest, file hashes, verification, upgrade adoption, legacy-token migration, selective component/skill operations, transactional rollback, injected-failure rollback, interrupted-journal recovery, and uninstall preservation;
-- the bootstrap and generated project files;
-- governance policy modes, approvals, audit integrity, and the DSH governance plugin through a simulated host contract;
+- the bootstrap and generated project files, including framework and workspace detection;
+- governance policy modes, approvals, audit integrity, project scope through a symlinked project root, and the DSH governance plugin through a simulated host contract;
 - the generated skill registry, deterministic routing, host adapter labels, and the optional Skill Scout router tool and guard handlers through simulated contracts;
-- progressive context levels 0–3, budgets, reference selection, duplicate evidence, memory layers, manifests, lexical retrieval, conflicts, secret scanning, and migration.
+- progressive context levels 0–3, budgets, reference selection, duplicate evidence, memory layers, manifests, lexical retrieval, conflicts, secret scanning, and migration;
+- deterministic benchmark repeatability, the recorded-mock provider, the guarded external-provider interface, dependency-free packaging, and the network/process-import guards.
 
 The context loader and Memory 2.0 tools are host-neutral CLI/library features. They add no host-specific hook and are not called by the DSH routing child; a host needs Node.js to run them. See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md).
 

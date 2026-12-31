@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { redactString } from "./redact.mjs";
-import { ensureDirectory, samePath, withFileLock } from "./util.mjs";
+import { canonicalPath, ensureDirectory, samePath, withFileLock } from "./util.mjs";
 
 export const APPROVAL_SCOPES = ["task", "session", "project", "skill", "operation"];
 const TARGET_KINDS = ["any", "skill", "operation", "tool"];
@@ -76,10 +76,10 @@ export function createApproval({
     id: `apr_${randomUUID()}`,
     scope,
     scopeValue: scope === "project"
-      ? path.resolve(scopeValue || projectRoot)
+      ? canonicalPath(scopeValue || projectRoot)
       : String(scopeValue || (scope === "session" ? sessionId : scope === "task" ? taskId : "")),
     target: { kind: targetKind, value: String(targetValue) },
-    projectRoot: projectRoot ? path.resolve(projectRoot) : null,
+    projectRoot: projectRoot ? canonicalPath(projectRoot) : null,
     sessionId: sessionId ? String(sessionId) : null,
     taskId: taskId ? String(taskId) : null,
     createdAt,

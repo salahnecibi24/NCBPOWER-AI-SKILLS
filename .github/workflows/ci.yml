@@ -35,3 +35,5 @@ jobs:
         run: node core/scripts/ncbpower.mjs context load --skill tdd --level 1 --skills-dir skills --json
       - name: Check memory hygiene
         run: node core/scripts/ncbpower.mjs memory scan
+      - name: Run deterministic benchmark
+        run: node scripts/benchmark.mjs

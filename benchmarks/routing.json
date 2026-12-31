@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "description": "Fixed metadata-routing fixture. Tasks are written independently of the router; expected values are the intended skill outcomes.",
+  "cases": [
+    {
+      "id": "route-001",
+      "task": "Review this pull request for bugs",
+      "expectedPrimary": "code-review"
+    },
+    {
+      "id": "route-002",
+      "task": "Fix a bug in my Rust async code that deadlocks",
+      "expectedPrimary": "rust-concurrency"
+    },
+    {
+      "id": "route-003",
+      "task": "Design a distinctive landing page for a coffee brand",
+      "expectedPrimary": "design-taste-frontend",
+      "expectedSupporting": []
+    },
+    {
+      "id": "route-004",
+      "task": "Audit the accessibility of our existing dashboard",
+      "expectedPrimary": "impeccable"
+    },
+    {
+      "id": "route-005",
+      "task": "Migrate this Java Maven project to Rust with full test parity",
+      "expectedPrimary": "rust-java-migration",
+      "expectedSupporting": ["rust-java-migration-testing"]
+    },
+    {
+      "id": "route-006",
+      "task": "Which Rust crate should I use for HTTP retries?",
+      "expectedPrimary": "rust-crate-discovery"
+    },
+    {
+      "id": "route-007",
+      "task": "My animation stutters on mobile",
+      "expectedPrimary": "improve-animations",
+      "expectedSupporting": []
+    },
+    {
+      "id": "route-008",
+      "task": "Animate a toast notification",
+      "expectedPrimary": "emil-design-eng"
+    },
+    {
+      "id": "route-009",
+      "task": "Fix the layout shift when images load",
+      "expectedPrimary": "fix-layout-shift"
+    },
+    {
+      "id": "route-010",
+      "task": "Write website copy for a pricing page",
+      "expectedPrimary": "taste-copywriting"
+    },
+    {
+      "id": "route-011",
+      "task": "Write a skill for our agents",
+      "expectedPrimary": "writing-for-agents"
+    },
+    {
+      "id": "route-012",
+      "task": "Install the Skill Scout DSH plugin",
+      "expectedPrimary": "skill-scout"
+    },
+    {
+      "id": "route-013",
+      "task": "Plan a huge project across many sessions",
+      "expectedPrimary": "wayfinder"
+    },
+    {
+      "id": "route-014",
+      "task": "Teach me Rust ownership",
+      "expectedPrimary": "teach"
+    },
+    {
+      "id": "route-015",
+      "task": "Write Swift concurrency code for an actor",
+      "expectedPrimary": "write-swift"
+    },
+    {
+      "id": "route-016",
+      "task": "Compare React toast libraries",
+      "expectedPrimary": "pick-ui-library"
+    },
+    {
+      "id": "route-017",
+      "task": "Build a drag-and-drop sortable list with swipe gestures",
+      "expectedPrimary": "gestures"
+    },
+    {
+      "id": "route-018",
+      "task": "Create a TDD plan for this feature",
+      "expectedPrimary": "tdd"
+    },
+    {
+      "id": "route-019",
+      "task": "Do a security audit of this API",
+      "expectedPrimary": "security-audit"
+    },
+    {
+      "id": "route-020",
+      "task": "What is the term for the bouncy popover animation?",
+      "expectedPrimary": "animation-vocabulary"
+    },
+    {
+      "id": "route-021",
+      "task": "Rust API design with tests",
+      "expectedPrimary": "rust-api-design",
+      "expectedSupporting": ["rust-testing"]
+    },
+    {
+      "id": "route-022",
+      "task": "Review this Rust code for unsafe",
+      "expectedPrimary": "rust-code-review",
+      "expectedSupporting": ["rust-unsafe-ffi"]
+    },
+    {
+      "id": "route-023",
+      "task": "Install an OpenSpec change proposal workflow",
+      "expectedPrimary": "openspec-propose"
+    },
+    {
+      "id": "route-024",
+      "task": "Write a pull request body",
+      "expectedPrimary": "pr"
+    },
+    {
+      "id": "route-025",
+      "task": "Set up a triage workflow for issues",
+      "expectedPrimary": "triage"
+    },
+    {
+      "id": "no-match-001",
+      "task": "help",
+      "expectedPrimary": null
+    },
+    {
+      "id": "no-match-002",
+      "task": "fix typo",
+      "expectedPrimary": null
+    },
+    {
+      "id": "alias-001",
+      "task": "Use the old /animate skill",
+      "expectedPrimary": "emil-design-eng",
+      "expectedAlias": "animate"
+    },
+    {
+      "id": "alias-002",
+      "task": "Use the animation-performance skill",
+      "expectedPrimary": "improve-animations",
+      "expectedAlias": "animation-performance",
+      "expectedMode": "performance"
+    }
+  ]
+}

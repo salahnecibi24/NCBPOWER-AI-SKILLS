@@ -1,8 +1,42 @@
 # Changelog
 
-## Unreleased — Phase 5 transactional installer
+## 2.2.0 — 2026-12-31
 
-### Added
+Reliability, governance, registry, context and memory, transactional installation, benchmarks, and supply-chain checks across Phases 1–6.
+
+### Phase 6 — benchmarks, supply chain, and release
+
+#### Added
+
+- Deterministic benchmark at `scripts/benchmark.mjs` for routing, governance, and context, with JSON reports keyed to the registry hash and fixture hashes.
+- `benchmarks/` fixtures: 29 routing cases, a 29-case governance fixture, two skills at context levels 0–3, and a recorded mock provider with intentional errors.
+- A guarded external-provider path that requires `--allow-provider`, records a redacted configuration and its SHA-256, and does not store raw task text.
+- `tests/benchmark.test.mjs` and `tests/supply-chain.test.mjs`; the full suite is **78 tests**.
+- [BENCHMARK.md](BENCHMARK.md) with commands, fixture coverage, recorded results, the provider protocol, and limits.
+- Bootstrap framework and workspace detection for Node, PHP, Python, and Flutter projects plus npm/yarn/pnpm/Lerna/Nx/Turborepo/Rush, Cargo, and Go workspace layouts, with tests.
+- Supply-chain guards for zero dependencies, the Node.js 18 floor, and network, `fetch`, and `node:child_process` imports in the installed runtime, installer, and registry builder.
+
+#### Changed
+
+- Package and core version are **2.2.0**; README, AUDIT, ROUTING, CONTEXT, SECURITY, COMPATIBILITY, ARCHITECTURE, CONTRIBUTING, THIRD_PARTY, and SKILL_LIBRARIES describe the Phase 6 surface.
+- CI runs the deterministic benchmark gate after the test and validation steps.
+- Generated project instructions describe the project root portably instead of embedding the absolute project path.
+- Governance roots, cwd values, read/write roots, and approval project paths are canonicalized through existing symlinks; the policy engine now keeps project scope for projects under a symlinked ancestor.
+
+#### Fixed
+
+- macOS temp paths under `/var -> /private/var` (and linked TEMP roots generally) no longer misclassify project files and read-only shell commands as out of scope. The regression test covers a project root reached through a symlink.
+
+#### Limits
+
+- The benchmark is a fixed authored fixture, not a broad accuracy sample. The recorded mock is not a model and contains deliberate errors.
+- No real provider, real model, or live host was run. The external-provider interface was tested with a local stub; authorization is not a sandbox.
+- Supply-chain checks are static guards, not a vulnerability scanner, and do not audit third-party skill code.
+- Bootstrap framework detection is manifest/name-based and does not validate installed toolchains.
+
+### Phase 5 — transactional installer
+
+#### Added
 
 - Installation manifest at `<core-home>/.ncbpower-install.json` with schema/package versions, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and per-file source path, byte size, and SHA-256.
 - Append-only transaction journal under `<core-home>/.ncbpower-transactions/<id>/` with a manifest snapshot, automatic rollback on handled failure, and created-directory tracking.
@@ -12,7 +46,7 @@
 - Installer tests for manifest contents and verification, upgrade replacement/adoption, migration, selective operations, rollback, injected-failure rollback, interrupted-journal recovery, uninstall preservation, and instruction-only installs.
 - CI coverage for Node.js 18/20/22/24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
 
-### Changed
+#### Changed
 
 - The installer writes every managed target mutation to the transaction journal before changing the target. Skill-directory replacement is now a recorded tree operation.
 - Existing payload/skill skipping now has a manifest-aware `--upgrade` path that preserves modified managed files and defaults to the manifest's recorded components. `--force` remains an explicit replacement path with backup.
@@ -21,16 +55,16 @@
 - `.gitattributes` normalizes text checkouts to LF, keeps Windows command scripts CRLF, and marks binary assets. The generated registry was rebuilt from the normalized working tree so its byte hashes match Linux and Windows checkouts.
 - INSTALL, README, ARCHITECTURE, SECURITY, COMPATIBILITY, USAGE, CONTRIBUTING, and AUDIT describe the new behavior.
 
-### Limits
+#### Limits
 
 - The manifest and transaction journals are local recovery/integrity evidence, not signatures or tamper-proof logs.
 - Backups and transaction records are retained after rollback and uninstall; `--rollback` targets the latest non-rolled-back transaction unless forced to an older one.
 - `--force` deliberately replaces non-protected managed files, including local edits; `--uninstall --force` removes modified managed files but still preserves protected user data.
 - Live-host behavior and real-provider benchmarks remain outside this phase.
 
-## Unreleased — Phase 4 context and memory
+### Phase 4 — context and memory
 
-### Added
+#### Added
 
 - Progressive context loader at `core/lib/context/` with levels 0–3, an explicit token budget, integrity checks, deterministic reference ranking, stable prefix hashes, and duplicate-block evidence.
 - Shared tokenizer at `core/lib/text.mjs`.
@@ -39,13 +73,13 @@
 - [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md).
 - Context and memory suites; `npm test` now runs 63 tests.
 
-### Changed
+#### Changed
 
 - Core instructions, preferences, and the project skills template describe progressive context loading and Memory 2.0.
 - The installer test's unresolved-placeholder scan explicitly exempts the migration module that defines legacy token literals.
 - README, ARCHITECTURE, INSTALL, USAGE, SECURITY, REGISTRY, AUDIT, and CHANGELOG describe the new behavior.
 
-### Limits
+#### Limits
 
 - Token counts are byte-derived estimates.
 - Context and memory tools are local CLI/library features; they are not wired into the DSH tool pipeline and do not grant approval.
@@ -53,9 +87,9 @@
 - Manifests and integrity hashes are local evidence, not signatures.
 - Package and core version bump remains deferred to the release phase.
 
-## Unreleased — Phase 3 registry and routing
+### Phase 3 — registry and routing
 
-### Added
+#### Added
 
 - Generated skill registry at `core/skills-registry.json`, built from `registry/sources.json`, `registry/taxonomy.json`, and the skill folders.
 - Source/commit/license provenance, risk classification, requirements, context cost, integrity hashes, and retired aliases in the registry.
@@ -66,23 +100,23 @@
 - Registry, router, adapter, CLI, and plugin-handler tests; `npm test` now runs 48 tests.
 - [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md).
 
-### Changed
+#### Changed
 
 - The core skill gate and existing-project flow mention deterministic routing before the optional routing child.
 - The installer payload now includes the registry, registry/router modules, and routing adapter guidance.
 - The default governance tool allow list includes `skill_route`; the DSH mapping treats it as a read-only skill-route operation.
 - The Skill Scout skill body, DSH persona, locale, and plugin README describe routing 2.0 and its scoped guard.
 
-### Limits
+#### Limits
 
 - The optional DSH plugin and guard are tested with simulated Host contracts, not a live DSH profile.
 - Routing accuracy uses a small fixed fixture, not a broad benchmark.
 - Claude Code and Codex have no implemented hook; they use the instruction+CLI adapter.
 - Package and core version bump remains deferred to the release phase.
 
-## Unreleased — Phase 2 governance
+### Phase 2 — governance
 
-### Added
+#### Added
 
 - Local governance engine at `core/lib/governance/`: policy, risk, approvals, redaction, audit, and engine modules.
 - `ncbpower` CLI at `core/scripts/ncbpower.mjs` for policy validation, evaluation, approvals, revocation, and audit checks.
@@ -92,20 +126,20 @@
 - Governance documentation at [GOVERNANCE.md](GOVERNANCE.md).
 - Governance and DSH integration tests, including a simulated Host call path.
 
-### Changed
+#### Changed
 
 - The installer copies the governance engine, default policy, CLI, and optional DSH integration.
 - `config/governance.policy.json` is protected user configuration and is not replaced by `--force`.
 - CI now runs the full test command and validates the default policy.
 
-## Unreleased — Phase 1 audit fixes
+### Phase 1 — audit fixes
 
-### Added
+#### Added
 
 - Repository and architecture audit: [AUDIT.md](AUDIT.md).
 - Installer regression tests for protected user memory, linked core directories, and linked instruction files.
 
-### Fixed
+#### Fixed
 
 - `--force` no longer replaces `memory/PREFERENCES.md` or `memory/PROJECTS.md`.
 - The installer no longer follows symbolic links below the selected core, skill, or instruction roots.

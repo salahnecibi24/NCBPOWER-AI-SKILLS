@@ -1,6 +1,6 @@
 {
   "name": "ncbpower-ai-skills",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "A host-neutral, approval-first skill and governance system for coding agents.",
   "license": "MIT",
@@ -17,13 +17,17 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs tests/registry.test.mjs tests/router.test.mjs tests/skill-scout-plugin.test.mjs tests/context.test.mjs tests/memory.test.mjs",
+    "test": "node --test tests/install.test.mjs tests/governance.test.mjs tests/dsh-governance.test.mjs tests/registry.test.mjs tests/router.test.mjs tests/skill-scout-plugin.test.mjs tests/context.test.mjs tests/memory.test.mjs tests/benchmark.test.mjs tests/supply-chain.test.mjs",
     "test:install": "node --test tests/install.test.mjs",
     "test:governance": "node --test tests/governance.test.mjs tests/dsh-governance.test.mjs",
     "test:registry": "node --test tests/registry.test.mjs tests/router.test.mjs",
     "test:plugin": "node --test tests/skill-scout-plugin.test.mjs",
     "test:context": "node --test tests/context.test.mjs",
     "test:memory": "node --test tests/memory.test.mjs",
+    "test:benchmark": "node --test tests/benchmark.test.mjs",
+    "test:supply-chain": "node --test tests/supply-chain.test.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "benchmark:mock": "node scripts/benchmark.mjs --provider mock",
     "build:registry": "node scripts/build-registry.mjs",
     "check:registry": "node scripts/build-registry.mjs --check",
     "validate:policy": "node core/scripts/ncbpower.mjs policy validate",

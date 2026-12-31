@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expandHome, isWithin, resolvePathForPolicy } from "./util.mjs";
+import { canonicalPath, expandHome, isWithin, resolvePathForPolicy } from "./util.mjs";
 
 const READ_ONLY_HEADS = new Set([
   "get-childitem", "gci", "dir", "ls", "get-content", "gc", "cat", "type",
@@ -64,7 +64,7 @@ function uniqueRoots(values) {
   const roots = [];
   for (const value of values ?? []) {
     if (typeof value !== "string" || !value.trim()) continue;
-    const resolved = path.resolve(expandHome(value));
+    const resolved = canonicalPath(value);
     if (!roots.some((existing) => isWithin(existing, resolved) && isWithin(resolved, existing))) {
       roots.push(resolved);
     }
@@ -73,8 +73,8 @@ function uniqueRoots(values) {
 }
 
 function preparedContext(context) {
-  const projectRoot = path.resolve(expandHome(context.projectRoot || process.cwd()));
-  const cwd = path.resolve(expandHome(context.cwd || projectRoot));
+  const projectRoot = canonicalPath(context.projectRoot || process.cwd());
+  const cwd = canonicalPath(context.cwd || projectRoot);
   return {
     ...context,
     projectRoot,

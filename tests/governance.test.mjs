@@ -408,6 +408,32 @@ test("destructive, sensitive, out-of-scope, and publishing operations remain pro
   }
 });
 
+test("a project root reached through a symlink keeps its policy scope", () => {
+  const workspace = makeWorkspace((policy) => {
+    policy.mode = "strict";
+  });
+  try {
+    const linkedProject = path.join(workspace.root, "linked-project");
+    try {
+      fs.symlinkSync(workspace.projectRoot, linkedProject, "dir");
+    } catch (error) {
+      if (["EPERM", "EACCES", "ENOSYS"].includes(error.code)) return;
+      throw error;
+    }
+    const context = workspace.context({ projectRoot: linkedProject, cwd: linkedProject });
+    const read = workspace.governance.evaluate({ kind: "file.read", tool: "read", path: "src/a.js" }, context);
+    assert.equal(read.decision, "allow");
+    assert.equal(read.classification.path.scope, "project");
+    const shell = workspace.governance.evaluate({ kind: "shell.exec", tool: "pwsh", command: "git status" }, context);
+    assert.equal(shell.decision, "allow");
+    assert.equal(shell.risk, "low");
+    const write = workspace.governance.evaluate({ kind: "file.write", tool: "write", path: "src/a.js" }, context);
+    assert.equal(write.decision, "ask");
+  } finally {
+    workspace.cleanup();
+  }
+});
+
 test("the ncbpower CLI evaluates, records a scoped approval, and verifies the audit", () => {
   const workspace = makeWorkspace((policy) => {
     policy.mode = "strict";

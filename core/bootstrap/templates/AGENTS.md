@@ -14,7 +14,7 @@
 
 ## Overview
 
-- Root: `{{ROOT}}`
+- Root: the project directory that contains this file (the repository root)
 - Stack: {{STACK}}
 - Initial commands: {{COMMANDS}}
 - Before the first substantive edit, correct this section if the text above is inaccurate.

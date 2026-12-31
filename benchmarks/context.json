@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "description": "Context-cost cases measured at levels 0 through 3 with an explicit token budget.",
+  "budgetTokens": 12000,
+  "cases": [
+    {
+      "id": "context-tdd",
+      "skillId": "tdd",
+      "task": "write tests first"
+    },
+    {
+      "id": "context-improve-animations",
+      "skillId": "improve-animations",
+      "task": "animation stutters and drops frames"
+    }
+  ]
+}

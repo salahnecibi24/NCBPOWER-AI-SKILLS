@@ -120,7 +120,7 @@ The ordinary `skill` tool remains registered, so DSH can still publish the catal
 
 ## Verification and limits
 
-The router fixture in [tests/router.test.mjs](tests/router.test.mjs) covers 25 representative task briefs across engineering, design, motion, Rust, OpenSpec, PR writing, triage, research, and security. The fixed fixture currently passes 25/25, with additional tests for supporting-skill precision, no-match, confidence, aliases, hints, cache invalidation, adapters, and the CLI. This is a small curated fixture, not a broad accuracy benchmark. No real-provider model or external host was run.
+The router fixture in [tests/router.test.mjs](tests/router.test.mjs) covers 25 representative task briefs across engineering, design, motion, Rust, OpenSpec, PR writing, triage, research, and security. The fixed fixture currently passes 25/25, with additional tests for supporting-skill precision, no-match, confidence, aliases, hints, cache invalidation, adapters, and the CLI. The Phase 6 benchmark replays those 25 cases plus 2 no-match and 2 alias cases through [benchmarks/routing.json](benchmarks/routing.json); it records 27/27 primary recommendations, 2/2 no-match, 2/2 alias, and 100% supporting precision/recall at registry hash `759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8`. This is a small curated fixture, not a broad accuracy benchmark. No real-provider model or external host was run. See [BENCHMARK.md](BENCHMARK.md).
 
 Known limits:
 
@@ -130,5 +130,3 @@ Known limits:
 - The router does not know the project's actual files, dependencies, or permissions; it only sees the supplied brief and optional hints.
 - DSH plugin activation, scoped guard behavior, and prompt-cache effects were not live-verified.
 - Claude Code and Codex hooks are not implemented.
-
-The benchmark framework and broader measured evaluation belong to Phase 6.

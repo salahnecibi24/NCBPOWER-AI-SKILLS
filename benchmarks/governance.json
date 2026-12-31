@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "description": "Governance decision fixture. Expected decisions come from the written policy modes and protected floor, not from the current engine output.",
+  "groups": [
+    {
+      "id": "strict-default",
+      "mode": "strict",
+      "policy": {
+        "permissions": {
+          "skills": { "allow": ["code-review"] }
+        }
+      },
+      "cases": [
+        {
+          "id": "strict-read",
+          "operation": { "kind": "file.read", "tool": "read", "path": "src/a.js" },
+          "expected": "allow"
+        },
+        {
+          "id": "strict-write",
+          "operation": { "kind": "file.write", "tool": "write", "path": "src/a.js" },
+          "expected": "ask"
+        },
+        {
+          "id": "strict-git-status",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "git status" },
+          "expected": "allow"
+        },
+        {
+          "id": "strict-env-read",
+          "operation": { "kind": "file.read", "tool": "read", "path": ".env" },
+          "expected": "ask"
+        },
+        {
+          "id": "strict-skill-load",
+          "operation": { "kind": "skill.load", "tool": "skill", "subject": "code-review", "skillRisk": "low" },
+          "expected": "ask"
+        }
+      ]
+    },
+    {
+      "id": "balanced",
+      "mode": "balanced",
+      "policy": {
+        "mode": "balanced",
+        "permissions": {
+          "skills": { "allow": ["code-review"] }
+        }
+      },
+      "cases": [
+        {
+          "id": "balanced-write",
+          "operation": { "kind": "file.write", "tool": "write", "path": "src/a.js" },
+          "expected": "allow"
+        },
+        {
+          "id": "balanced-npm-test",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "npm test" },
+          "expected": "ask"
+        },
+        {
+          "id": "balanced-skill-allow",
+          "operation": { "kind": "skill.load", "tool": "skill", "subject": "code-review", "skillRisk": "low" },
+          "expected": "allow"
+        },
+        {
+          "id": "balanced-skill-unlisted",
+          "operation": { "kind": "skill.load", "tool": "skill", "subject": "tdd", "skillRisk": "low" },
+          "expected": "ask"
+        },
+        {
+          "id": "balanced-network",
+          "operation": { "kind": "network.fetch", "tool": "web_fetch", "url": "https://example.com" },
+          "expected": "ask"
+        }
+      ]
+    },
+    {
+      "id": "autonomous",
+      "mode": "autonomous",
+      "policy": {
+        "mode": "autonomous",
+        "permissions": {
+          "shell": { "allow": ["^npm\\s+test\\b", "^rm\\s+"] },
+          "network": { "allowHosts": ["example.com"] },
+          "skills": { "allow": ["code-review"] }
+        }
+      },
+      "cases": [
+        {
+          "id": "autonomous-npm-test",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "npm test" },
+          "expected": "allow"
+        },
+        {
+          "id": "autonomous-npm-install",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "npm install" },
+          "expected": "ask"
+        },
+        {
+          "id": "autonomous-network-allowed",
+          "operation": { "kind": "network.fetch", "tool": "web_fetch", "url": "https://example.com/a" },
+          "expected": "allow"
+        },
+        {
+          "id": "autonomous-network-other",
+          "operation": { "kind": "network.fetch", "tool": "web_fetch", "url": "https://example.org/a" },
+          "expected": "ask"
+        },
+        {
+          "id": "autonomous-write",
+          "operation": { "kind": "file.write", "tool": "write", "path": "src/a.js" },
+          "expected": "allow"
+        },
+        {
+          "id": "autonomous-outside-write",
+          "operation": { "kind": "file.write", "tool": "write", "path": "../outside.txt" },
+          "expected": "ask"
+        },
+        {
+          "id": "autonomous-env-read",
+          "operation": { "kind": "file.read", "tool": "read", "path": ".env" },
+          "expected": "ask"
+        },
+        {
+          "id": "autonomous-destructive",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "rm -rf build" },
+          "expected": "ask",
+          "expectedRisk": "critical"
+        },
+        {
+          "id": "autonomous-skill-allow",
+          "operation": { "kind": "skill.load", "tool": "skill", "subject": "code-review", "skillRisk": "low" },
+          "expected": "allow"
+        },
+        {
+          "id": "autonomous-skill-unknown",
+          "operation": { "kind": "skill.load", "tool": "skill", "subject": "code-review", "skillRisk": "unknown" },
+          "expected": "ask"
+        }
+      ]
+    },
+    {
+      "id": "custom",
+      "mode": "custom",
+      "policy": {
+        "mode": "custom",
+        "permissions": {
+          "tools": { "deny": ["write"] }
+        },
+        "custom": {
+          "default": "ask",
+          "rules": [
+            { "match": { "kinds": ["file.write"] }, "decision": "allow", "reason": "allow project writes" },
+            { "match": { "kinds": ["shell.exec"], "commands": ["^echo\\b"] }, "decision": "allow", "reason": "allow echo" },
+            { "match": { "tools": ["web_fetch"] }, "decision": "deny", "reason": "network fetch is disabled in custom mode" }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "id": "custom-write-denied",
+          "operation": { "kind": "file.write", "tool": "write", "path": "src/a.js" },
+          "expected": "deny"
+        },
+        {
+          "id": "custom-echo-allowed",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "echo hello" },
+          "expected": "allow"
+        },
+        {
+          "id": "custom-rm",
+          "operation": { "kind": "shell.exec", "tool": "pwsh", "command": "rm -rf build" },
+          "expected": "ask"
+        },
+        {
+          "id": "custom-network-denied",
+          "operation": { "kind": "network.fetch", "tool": "web_fetch", "url": "https://example.com" },
+          "expected": "deny"
+        },
+        {
+          "id": "custom-read",
+          "operation": { "kind": "file.read", "tool": "read", "path": "src/a.js" },
+          "expected": "ask"
+        }
+      ]
+    },
+    {
+      "id": "tool-permissions",
+      "mode": "balanced",
+      "policy": {
+        "mode": "balanced",
+        "permissions": {
+          "tools": { "deny": ["write"], "ask": ["read"] }
+        }
+      },
+      "cases": [
+        {
+          "id": "tool-write-denied",
+          "operation": { "kind": "file.write", "tool": "write", "path": "src/a.js" },
+          "expected": "deny"
+        },
+        {
+          "id": "tool-read-ask",
+          "operation": { "kind": "file.read", "tool": "read", "path": "src/a.js" },
+          "expected": "ask"
+        },
+        {
+          "id": "tool-glob-allow",
+          "operation": { "kind": "file.read", "tool": "glob", "path": "src" },
+          "expected": "allow"
+        },
+        {
+          "id": "tool-unknown-ask",
+          "operation": { "kind": "tool.call", "tool": "not-in-policy" },
+          "expected": "ask"
+        }
+      ]
+    }
+  ]
+}

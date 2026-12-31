@@ -20,7 +20,7 @@ A project can make the design and coding rules stricter. It cannot weaken the fl
 When you start real work in a project that has no `AGENTS.md` and no `CLAUDE.md`:
 
 1. The agent runs the installed bootstrap automatically. The path is in the global instruction block: `<core>/scripts/bootstrap-project.mjs`.
-2. The script creates `AGENTS.md` and `docs/agents/` with issue-tracker, triage, domain, design, programming, and skill instructions.
+2. The script detects the language stack, common frameworks, and workspace layout, then creates `AGENTS.md` and `docs/agents/` with issue-tracker, triage, domain, design, programming, and skill instructions. Detection is manifest/name-based; verify any command before relying on it.
 3. The agent reads the generated files and reports what it created.
 4. The agent proceeds with the task, proposing any skill it needs.
 

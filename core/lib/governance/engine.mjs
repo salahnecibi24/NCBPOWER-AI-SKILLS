@@ -12,7 +12,7 @@ import {
   validatePolicy,
 } from "./policy.mjs";
 import { classifyOperation } from "./risk.mjs";
-import { expandHome } from "./util.mjs";
+import { canonicalPath, expandHome } from "./util.mjs";
 
 const defaultCoreHome = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SKILL_RISKS = new Set(["low", "medium", "high", "critical"]);
@@ -53,9 +53,9 @@ function skillIsAllowed(policy, skillName) {
 }
 
 export function createGovernance(options = {}) {
-  const coreHome = path.resolve(expandHome(options.coreHome || defaultCoreHome));
-  const stateDir = options.stateDir ? path.resolve(expandHome(options.stateDir)) : path.join(coreHome, "state");
-  const skillsDir = options.skillsDir ? path.resolve(expandHome(options.skillsDir)) : path.join(coreHome, "skills");
+  const coreHome = canonicalPath(options.coreHome || defaultCoreHome);
+  const stateDir = options.stateDir ? canonicalPath(options.stateDir) : path.join(coreHome, "state");
+  const skillsDir = options.skillsDir ? canonicalPath(options.skillsDir) : path.join(coreHome, "skills");
   const defaultHost = options.host || "generic";
 
   function readPolicy() {
@@ -68,13 +68,13 @@ export function createGovernance(options = {}) {
   }
 
   function resolveRoots(values, projectRoot) {
-    return normalizeTargetList(values).map((value) => path.resolve(projectRoot, expandHome(value)));
+    return normalizeTargetList(values).map((value) => canonicalPath(value, projectRoot));
   }
 
   function normalizeContext(context = {}) {
     const info = readPolicy();
-    const projectRoot = path.resolve(expandHome(context.projectRoot || process.cwd()));
-    const cwd = path.resolve(projectRoot, expandHome(context.cwd || projectRoot));
+    const projectRoot = canonicalPath(context.projectRoot || process.cwd());
+    const cwd = canonicalPath(context.cwd || projectRoot, projectRoot);
     return {
       info,
       context: {

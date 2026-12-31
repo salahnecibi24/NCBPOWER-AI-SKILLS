@@ -40,6 +40,16 @@ It is not a security sandbox. The global approval gate is a written policy, not 
 
 The governance engine redacts common secrets and truncates long strings before writing. Redaction is best-effort: treat the arguments you pass to tools and the reasons you write as potentially visible in the audit. The audit hash chain and head file make edits and tail truncation detectable, but they are local files; a user with file access can remove them. The engine does not provide OS isolation, network blocking, or filesystem access control. Its shell-command checks are heuristic. Tool and skill deny lists and custom deny rules are hard policy denials; mode changes and approvals do not bypass them.
 
+## Supply chain and dependencies
+
+- The package is `private` and declares no runtime, development, optional, or peer dependencies. It requires Node.js 18 or newer and is tested across that floor.
+- `tests/supply-chain.test.mjs` scans the installed runtime (`core/`), `scripts/install.mjs`, and `scripts/build-registry.mjs` for imports of network modules (`http`, `https`, `net`, `tls`, `dns`, `dgram`, `http2`), `fetch` calls, and `node:child_process` imports. The installed tooling therefore has no process-spawning or network code of its own.
+- The scan excludes `scripts/benchmark.mjs`, which spawns the explicitly authorized local provider wrapper, and the test suites, which spawn installers and fixture processes. Those are not part of the installed runtime.
+- `.gitattributes` normalizes text to LF (CRLF for Windows command scripts and binary rules for assets), and the generated registry's byte hashes are checked in CI. This prevents a cross-checkout line-ending change from silently invalidating integrity data.
+- No test makes a network call or runs a real provider. The benchmark's external-provider path requires `--allow-provider` and a user-supplied local wrapper; it is an authorization gate, not an isolation mechanism.
+- The registry and package metadata are local, author-supplied data. They are not signed attestations. The Cloudflare Security Audit snapshot remains unpinned.
+- These checks are static guards, not a vulnerability scanner. They do not inspect third-party skill source, upstream scripts, or the behavior of the external provider wrapper.
+
 ## Registry and routing integrity
 
 - `<core-home>/skills-registry.json` is generated and validated; its `registryHash` and per-skill integrity hashes detect stale or edited data. These are local hashes, not signed attestations. Do not treat them as proof that upstream code is safe.

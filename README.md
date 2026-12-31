@@ -54,7 +54,8 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Memory 2.0 | Separated global/project layers, versioned hash manifest, lexical retrieval, duplicate/conflict/secret evidence, and safe dry-run migration |
 | Skill Scout (optional) | Deterministic `skill_route` tool, optional catalog-only routing child, and a scoped guard; DSH plugin remains opt-in |
 | Agent Skills CLI support | Skill-only installation into the agents supported by `npx skills` |
-| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap, manifest verification, upgrade adoption, migrations, selective components, transactional rollback, recovery, uninstall, policy decisions, approvals, audit integrity, registry integrity, deterministic routing, context levels and budgets, memory layers, manifests, retrieval, conflicts, secret scanning, migration, a simulated DSH Host call path, and the optional routing plugin handlers |
+| Benchmark and supply-chain checks | Deterministic routing, governance, and context fixtures; a recorded mock provider; a guarded local external-provider path; and tests for zero dependencies and for network/process imports in the installed code |
+| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap framework and workspace detection, manifest verification, upgrade adoption, migrations, selective components, transactional rollback, recovery, uninstall, policy decisions, approvals, audit integrity, registry integrity, deterministic routing, context levels and budgets, memory layers, manifests, retrieval, conflicts, secret scanning, migration, repeatable benchmarks, supply-chain guards, a simulated DSH Host call path, and the optional routing plugin handlers |
 
 ## Agent compatibility
 
@@ -224,6 +225,20 @@ node "<core-home>/scripts/ncbpower.mjs" memory migrate
 
 See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evidence formats, commands, measurements, and limits. The context loader is a local CLI/library and is not automatically wired into the DSH tool pipeline in this release.
 
+## Benchmarks and supply-chain checks
+
+The deterministic benchmark runs a fixed routing fixture (27 recommendation cases, 2 no-match cases, and 2 alias cases), a 29-case governance fixture over five groups, and two skills at context levels 0–3. It writes a machine-readable report with the registry hash, fixture results, approval interruptions, and security-regression counts.
+
+```powershell
+npm run benchmark
+npm run benchmark:mock
+node scripts/benchmark.mjs --json --out benchmark-report.json
+```
+
+A provider run is opt-in. `--provider mock` reads recorded responses from `benchmarks/mock-provider.json`; it is a fixture, not a model, and deliberately includes errors to show that differences are measured. `--provider external` refuses to run unless `--allow-provider`, `--provider-command`, and `--provider-model` are supplied. The external wrapper is a local Node.js script that receives the routing tasks as JSON on stdin and returns predictions as JSON on stdout. The report records the provider name, model, redacted config, config hash, and results, but not raw task text.
+
+No real-provider or network benchmark is run by this repository's tests. The supply-chain suite checks that the package has no runtime or development dependencies, keeps the Node.js 18 floor, and that installed runtime, installer, and registry-builder sources do not import network modules, call `fetch`, or import `node:child_process`. See [BENCHMARK.md](BENCHMARK.md) for fixtures, commands, recorded results, and limitations, and [SECURITY.md](SECURITY.md) for the supply-chain scope.
+
 ## Documentation
 
 - [AUDIT.md](AUDIT.md) — the Phase 1 repository and architecture audit, with later phase status.
@@ -240,6 +255,7 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 - [CONTRIBUTING.md](CONTRIBUTING.md) — adding skills, updating libraries, and validating changes.
 - [SECURITY.md](SECURITY.md) — reporting and scope.
 - [THIRD_PARTY.md](THIRD_PARTY.md) — upstream sources, versions, licenses, and modifications.
+- [BENCHMARK.md](BENCHMARK.md) — deterministic fixtures, provider protocol, recorded results, and measurement limits.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
 
 ## Design choices
@@ -258,6 +274,8 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 - **Evidence-first memory.** Memory stays in Markdown with explicit layers; manifests, lexical retrieval, duplicate/conflict reports, secret scanning, and migration are local tools, not hidden writes.
 - **English repository, user's language at runtime.** Documentation and custom instructions are English; the installed agent follows the user's language.
 - **Two install routes.** The full installer governs a session; the Agent Skills CLI can install only the skill catalog where that is enough.
+- **No runtime dependencies, no hidden network.** The package is private and dependency-free; its tests use local fixtures and never call a provider. Provider benchmarks require explicit authorization and a local wrapper.
+- **Measured, not asserted.** The benchmark records routing, approval, context-cost, and security-regression numbers against the generated registry, and the supply-chain tests guard the installed surface against network and process imports.
 
 ## Limitations
 
@@ -267,6 +285,9 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 - The approval gate is a written policy, not an operating-system sandbox or a hard technical lock. It reduces variance; it is not a security boundary. The optional DSH governance plugin adds a local tool-path check when it is installed and enabled, but it is not a sandbox either.
 - The optional `skill-scout` DSH plugin adds a deterministic `skill_route` tool, an optional routing child, and a scoped guard. The guard is tested with simulated Host handlers but was not live-enabled in a DSH profile. Hosts that do not install the plugin use the CLI or keep the standard proposal gate.
 - The router is deterministic but heuristic. Its confidence is not a probability, and its fixed fixture is small. It cannot validate the local project's actual stack, files, or permissions beyond the brief and optional hints.
+- The benchmark is a fixed, authored fixture suite, not a representative sample of all tasks. The recorded mock provider is fixture data, not a model, and deliberately includes wrong predictions. No real model or external provider was run for this release. The external-provider path sends the fixture tasks to a local wrapper the user supplies; it is an authorization gate, not a sandbox or a network policy.
+- Supply-chain guards are static checks of the repository's own source and dependency manifests. They are not a vulnerability scanner, a signature, and they do not audit third-party skill code or the skills' optional scripts.
+- Project bootstrap framework and workspace detection is best-effort manifest/name detection. It does not validate that a framework is installed or infer one from arbitrary source files; review the generated instructions before relying on them.
 - The registry's risk labels and integrity hashes are local author-assigned evidence, not a signature, a vulnerability scan, or a runtime sandbox. The Cloudflare Security Audit snapshot remains unpinned.
 - The context loader is a local CLI/library. It is not automatically invoked by the DSH routing child or the host tool pipeline; the approval gate still precedes it. Token counts are byte-derived estimates, not tokenizer measurements, and reference ranking is lexical.
 - Memory conflicts are detected with a lexical polarity heuristic; review the evidence before editing. The manifest is local integrity evidence, not a signature, and lexical retrieval is not semantic search.
@@ -286,7 +307,7 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 npm test
 ```
 
-The test command runs the installer, governance, DSH integration, registry, router, Skill Scout plugin, context, and memory suites. The suite currently has **71 tests**. It checks help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, manifest contents and hashes, verification, upgrade adoption and replacement, legacy-token migration, selective component and skill operations, rollback, interrupted-transaction recovery, uninstall preservation, injected-failure rollback, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry integrity and freshness, deterministic routing fixtures, confidence and uncertainty, aliases, cache invalidation, host adapters, the routing tool and guard handlers, context levels 0–3, budgets, reference ranking, duplicate blocks, memory layers, manifests, lexical retrieval, conflicts, secret scanning, and safe migration. The tests do not need network access and do not launch a real agent host. CI runs the suite on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
+The test command runs the installer, governance, DSH integration, registry, router, Skill Scout plugin, context, memory, benchmark, and supply-chain suites. The suite currently has **78 tests**. It checks help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, framework and workspace detection, generated project files, the Claude Code profile, the Codex profile, the generic profile, manifest contents and hashes, verification, upgrade adoption and replacement, legacy-token migration, selective component and skill operations, rollback, interrupted-transaction recovery, uninstall preservation, injected-failure rollback, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry integrity and freshness, deterministic routing fixtures, confidence and uncertainty, aliases, cache invalidation, host adapters, the routing tool and guard handlers, context levels 0–3, budgets, reference ranking, duplicate blocks, memory layers, manifests, lexical retrieval, conflicts, secret scanning, safe migration, deterministic benchmark repeatability, recorded-mock and guarded external-provider paths, zero-dependency and imported-network/process guards, and a project root reached through a symlink. The tests do not need network access and do not launch a real agent host. CI runs the suite on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
 
 ## License
 
@@ -297,7 +318,7 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 ```text
 .
 ├─ README.md, AUDIT.md, GOVERNANCE.md, REGISTRY.md, ROUTING.md
-├─ CONTEXT.md, MEMORY.md
+├─ CONTEXT.md, MEMORY.md, BENCHMARK.md
 ├─ COMPATIBILITY.md, INSTALL.md, USAGE.md, ARCHITECTURE.md, SKILLS.md
 ├─ CONTRIBUTING.md, SECURITY.md, THIRD_PARTY.md, CHANGELOG.md
 ├─ LICENSE, package.json, .gitignore
@@ -314,10 +335,11 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 │  ├─ lib/text.mjs      # shared tokenizer/stemmer
 │  ├─ config/governance.policy.json
 │  └─ integrations/     # optional DSH governance and routing adapter guidance
+├─ benchmarks/   # routing, governance, context, and recorded-mock fixtures
 ├─ registry/     # sources.json, taxonomy.json
-├─ scripts/      # transactional installer and registry builder
+├─ scripts/      # transactional installer, registry builder, benchmark runner
 ├─ skills/       # 81 active skills + 6 retired aliases
 ├─ licenses/     # third-party license texts
-├─ tests/        # installer, governance, DSH, registry, router, plugin, context, memory
+├─ tests/        # installer, governance, DSH, registry, router, plugin, context, memory, benchmark, supply chain
 └─ .github/workflows/ci.yml
 ```

@@ -1,6 +1,6 @@
 # NCBPOWER AI SKILLS — Global Agent Constitution
 
-> Version 2.1 — 2026-12-31.
+> Version 2.2 — 2026-12-31.
 > This is the user's long-term policy for every agent that loads it. It is read before project instructions. It does not override system or developer instructions, or the user's direct request in the session.
 
 ## 0. Priority

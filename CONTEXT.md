@@ -99,4 +99,4 @@ Limits:
 - Lexical reference ranking is heuristic and does not understand code semantics.
 - The loader is a CLI/library; it is not automatically wired into the DSH tool pipeline in this release.
 - It reads local files only. It is not an operating-system sandbox.
-- No speed or reliability benchmark is claimed from these counts.
+- The deterministic benchmark records these context-cost counts; no speed or reliability timing is claimed from them.

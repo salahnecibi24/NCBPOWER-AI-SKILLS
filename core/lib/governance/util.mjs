@@ -87,6 +87,17 @@ export function realpathLoose(target) {
   return resolvePathForPolicy(target).path;
 }
 
+/**
+ * Resolve a root or cwd for policy comparisons. Root paths can live under a
+ * symlinked ancestor (for example /var -> /private/var on macOS, or a linked
+ * TMPDIR); comparing that path against a resolved target would misclassify
+ * every file as outside the project. Resolve only the existing prefix so a
+ * project root that is not created yet still gets a stable canonical path.
+ */
+export function canonicalPath(target, base = process.cwd()) {
+  return resolvePathForPolicy(expandHome(String(target)), base).path;
+}
+
 export function canonicalJson(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(",")}]`;

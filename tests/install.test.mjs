@@ -392,6 +392,8 @@ test("installed bootstrap creates project instructions and skips a second run", 
     const generated = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
     assert.equal(/\{\{[A-Z_]+\}\}/.test(generated), false);
     assert.equal(generated.includes(target), true);
+    assert.equal(generated.includes(`Root: \`${project}\``), false);
+    assert.match(generated, /Root: the project directory that contains this file/);
     assert.equal(generated.includes("DeepSeek Harness"), false);
     assert.match(generated, /Canonical project instructions/);
     assert.match(fs.readFileSync(path.join(target, "memory", "PROJECTS.md"), "utf8"), new RegExp(project.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
@@ -399,6 +401,118 @@ test("installed bootstrap creates project instructions and skips a second run", 
     const second = run([bootstrap, "--root", project]);
     assert.equal(second.status, 0, second.stderr);
     assert.equal(JSON.parse(second.stdout).status, "skipped");
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("bootstrap detects common frameworks and workspace layouts", () => {
+  const workspace = tempDir("ncbpower-bootstrap-frameworks-");
+  const target = path.join(workspace, "target");
+  try {
+    const install = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(install.status, 0, install.stderr);
+    const bootstrap = path.join(target, "scripts", "bootstrap-project.mjs");
+    const cases = [
+      {
+        id: "next-workspace",
+        files: {
+          "package.json": JSON.stringify({
+            name: "next-app",
+            workspaces: ["apps/*"],
+            dependencies: { next: "15.0.0", react: "19.0.0", "react-dom": "19.0.0" },
+            scripts: { dev: "next dev", test: "next test" },
+          }),
+          "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
+          "pnpm-lock.yaml": "",
+        },
+        frameworks: ["Next.js", "React"],
+        monorepo: ["npm/yarn workspaces", "pnpm workspace"],
+        commands: ["pnpm run dev", "pnpm run test"],
+      },
+      {
+        id: "laravel",
+        files: {
+          "composer.json": JSON.stringify({ require: { "laravel/framework": "^11.0" } }),
+        },
+        frameworks: ["Laravel"],
+      },
+      {
+        id: "django",
+        files: {
+          "pyproject.toml": "[project]\nname = \"demo\"\ndependencies = [\n  \"Django>=5.0\",\n  \"requests>=2.0\",\n]\n",
+        },
+        frameworks: ["Django"],
+      },
+      {
+        id: "fastapi",
+        files: {
+          "requirements.txt": "fastapi==0.115.0\nuvicorn[standard]>=0.30\n# flask is only a comment\n",
+        },
+        frameworks: ["FastAPI"],
+      },
+      {
+        id: "flutter-packages",
+        files: {
+          "pubspec.yaml": "name: demo_app\ndependencies:\n  flutter:\n    sdk: flutter\n  flutter_riverpod: ^2.0.0\n  flutter_bloc: ^8.0.0\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n",
+        },
+        frameworks: ["Riverpod", "Bloc"],
+      },
+      {
+        id: "spa-mix",
+        files: {
+          "package.json": JSON.stringify({
+            dependencies: {
+              vue: "3.4.0",
+              "@angular/core": "19.0.0",
+              "@sveltejs/kit": "2.0.0",
+              svelte: "5.0.0",
+            },
+          }),
+        },
+        frameworks: ["Vue", "Angular", "SvelteKit", "Svelte"],
+      },
+      {
+        id: "cargo-workspace",
+        files: {
+          "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\n",
+        },
+        monorepo: ["Cargo workspace"],
+      },
+      {
+        id: "go-workspace",
+        files: {
+          "go.work": "go 1.22\nuse ./service\n",
+        },
+        monorepo: ["Go workspace"],
+      },
+    ];
+
+    for (const testCase of cases) {
+      const project = path.join(workspace, testCase.id);
+      for (const [relative, content] of Object.entries(testCase.files)) {
+        const file = path.join(project, relative);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, content, "utf8");
+      }
+      const result = run([bootstrap, "--root", project]);
+      assert.equal(result.status, 0, result.stderr);
+      const payload = JSON.parse(result.stdout);
+      assert.equal(payload.status, "created", testCase.id);
+      for (const framework of testCase.frameworks ?? []) {
+        assert.equal(payload.detectedFrameworks.includes(framework), true, `${testCase.id}: ${framework}`);
+      }
+      for (const monorepo of testCase.monorepo ?? []) {
+        assert.equal(payload.detectedMonorepo.includes(monorepo), true, `${testCase.id}: ${monorepo}`);
+      }
+      for (const command of testCase.commands ?? []) {
+        assert.equal(payload.detectedCommands.includes(command), true, `${testCase.id}: ${command}`);
+      }
+      const generated = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
+      for (const framework of testCase.frameworks ?? []) {
+        assert.equal(generated.includes(framework), true, `${testCase.id}: ${framework} in AGENTS.md`);
+      }
+    }
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }

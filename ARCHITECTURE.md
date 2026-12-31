@@ -104,7 +104,7 @@ Core files and project templates use `{{CORE_HOME}}`. The installer replaces it 
 Project templates contain two kinds of placeholders:
 
 - `{{CORE_HOME}}`: rendered by the installer.
-- `{{PROJECT_NAME}}`, `{{DATE}}`, `{{ROOT}}`, `{{STACK}}`, `{{COMMANDS}}`, `{{TRACKER_NAME}}`, and `{{TRACKER_SUMMARY}}`: rendered by the project bootstrap.
+- `{{PROJECT_NAME}}`, `{{DATE}}`, `{{STACK}}`, `{{COMMANDS}}`, `{{TRACKER_NAME}}`, and `{{TRACKER_SUMMARY}}`: rendered by the project bootstrap. The generated project instructions describe the root portably instead of embedding the absolute project path.
 
 The native instruction block uses absolute paths for the core, the bootstrap, and the skill directory. That keeps it independent of the agent's working directory.
 
@@ -161,11 +161,13 @@ A host without a native skill tool can still use the catalog: the global constit
 - resolves a project root from the nearest `.git` directory or the supplied directory;
 - refuses to treat the home directory, a drive root, or a core directory as a project root;
 - detects Node.js/TypeScript, Tauri, Rust, Python, Go, PHP, Ruby, Flutter/Dart, and .NET;
+- detects common frameworks from dependency manifests (Next.js, Remix, Astro, Nuxt, Vue, Angular, Svelte/SvelteKit, React, React Native, Expo, SolidJS, Express, Fastify, NestJS, Electron, Tauri, Vite; Laravel and other PHP frameworks; Django, Flask, FastAPI; Flutter packages) and reports them in JSON and the generated instructions;
+- detects common workspace layouts (npm/yarn/pnpm workspaces, Lerna, Nx, Turborepo, Rush, Cargo workspace, Go workspace);
 - reads package scripts and package-manager lockfiles to suggest commands;
 - writes `AGENTS.md` and six `docs/agents/` files;
 - skips a project that already has `AGENTS.md` or `CLAUDE.md`;
 - appends the project to `memory/PROJECTS.md` without duplicating a path;
-- never writes application code.
+- never writes application code. Detection is manifest/name-based and does not validate installed toolchains.
 
 The bootstrap is the only instruction-writing action allowed without the skill approval gate.
 
@@ -235,7 +237,7 @@ The test command runs Node's built-in test runner and only Node APIs. The instal
 - force-mode backups and replacement;
 - protected user memory and policy under force;
 - refusal of linked core and instruction-file targets;
-- the installed bootstrap and its generated project files;
+- the installed bootstrap and its generated project files, including framework/workspace detection and portable root wording;
 - the Claude Code profile and its managed instruction block, including append, skip, and force-refresh;
 - the Codex profile paths;
 - the generic profile and its required options;
@@ -255,6 +257,7 @@ The governance and DSH integration suites cover:
 - expiry and revocation;
 - redaction, hash-chain verification, and tamper detection;
 - sensitive-path, destructive-command, and high-risk checks;
+- project scope through a symlinked project root;
 - the DSH mapping and a simulated DSH Host call path.
 
 The registry, router, and routing-plugin suites cover:
@@ -281,13 +284,20 @@ The context and memory suites cover:
 - lexical retrieval with line evidence;
 - dry-run migration, backups, token replacement, manifest creation, and secret refusal.
 
+The benchmark and supply-chain suites cover:
+
+- deterministic repeatability and the routing/governance/context fixture metrics;
+- the recorded mock provider and its deliberate errors;
+- external-provider authorization refusal, config redaction, and config hashing;
+- zero runtime/development dependencies, the Node.js 18 floor, and network/process imports in the installed surface.
+
 The command is:
 
 ```powershell
 npm test
 ```
 
-CI runs that command on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS. It also validates the default policy, the generated registry, deterministic routing, progressive context, and memory hygiene. The third-party test files inside `skills/security-audit` are upstream tests and are intentionally not part of this repository's test command. They exercise the bundled security-audit skill itself and depend on upstream tooling.
+CI runs that command on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS. It also validates the default policy, the generated registry, deterministic routing, progressive context, memory hygiene, and the deterministic benchmark gate. The third-party test files inside `skills/security-audit` are upstream tests and are intentionally not part of this repository's test command. They exercise the bundled security-audit skill itself and depend on upstream tooling.
 
 ## Design decisions
 
@@ -296,7 +306,8 @@ CI runs that command on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windo
 - **Instructions first, enforcement when the host allows it.** The core stays readable Markdown and a small Node.js bootstrap. The optional DSH Host plugin adds a technical check for the DSH tool pipeline; other hosts remain advisory. Neither layer is an operating-system sandbox.
 - **English repository, user-language runtime.** Documentation and custom instructions are English; upstream test fixtures may include non-English Unicode sample data. The installed agent responds in the user's language.
 - **One primary skill per stage.** This prevents conflicting design and engineering processes from being stacked.
-- **No mandatory network.** The installer and bootstrap do not require network access. Some individual skills may fetch data when used; review them before use.
+- **No mandatory network.** The installer and bootstrap do not require network access. The package declares no dependencies, the installed runtime has no network or child-process imports, and provider benchmarks require explicit authorization. Some individual skills may fetch data when used; review them before use.
+- **Measurements that can fail.** The benchmark records routing, governance, context, and provider results against a hash of the registry and fails its deterministic gate when a routing guarantee or a governance safeguard regresses.
 - **Progressive context with visible budgets.** Routing uses metadata; after approval the loader adds the body and references in a stable order, reports estimated tokens and omissions, and fails closed when the body does not fit.
 - **Evidence-first memory.** Memory stays Markdown with explicit layers, versioned hashes, lexical retrieval, and redacted duplicate/conflict/secret reports rather than hidden writes.
 - **Enforcement only where the host allows it.** The policy engine and CLI are host-neutral. The only host hooks provided in this release are the optional DSH governance plugin and the scoped routing-child guard inside the optional Skill Scout bundle; other hosts remain advisory unless they supply an adapter.

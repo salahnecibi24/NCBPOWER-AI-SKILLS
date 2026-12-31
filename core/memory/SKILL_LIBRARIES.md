@@ -22,8 +22,8 @@ The active behavioral policy is in `{{CORE_HOME}}/AGENTS.md`.
 | Impeccable | https://github.com/pbakaus/impeccable | Skill 4.13.22 — commit `98b3a9d307d5e2477bac5fba66b557c8728bf3ad` | `impeccable` |
 | Cloudflare Security Audit | https://github.com/cloudflare/security-audit-skill | Bundled snapshot; exact upstream commit not recorded (MIT) | `security-audit` |
 | Rust Skills | https://github.com/full-stack-skills/rust-skills | `b8a6af74af28ee86b8cbbbc3075cde0b31a5155e` | 33: 29 `rust-*` skills and 4 `openspec-*` skills |
-| NCBPOWER custom skills | This repository | 2.1.0 | 1 active skill: `skill-scout`, including the optional DSH plugin at `skills/skill-scout/dsh-plugin/` |
-| NCBPOWER compatibility aliases | This repository | 2.1.0 | 6 aliases, hidden from the model |
+| NCBPOWER custom skills | This repository | 2.2.0 | 1 active skill: `skill-scout`, including the optional DSH plugin at `skills/skill-scout/dsh-plugin/` |
+| NCBPOWER compatibility aliases | This repository | 2.2.0 | 6 aliases, hidden from the model |
 
 No `deprecated`, `in-progress`, or `misc` skill directories from Matt's repository were installed. The Taste demos and the full Impeccable plugin bundle are not included.
 
