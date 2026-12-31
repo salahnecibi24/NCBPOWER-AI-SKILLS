@@ -205,6 +205,53 @@ test("lexical memory retrieval returns scored chunks with line evidence", () => 
   assert.equal(result.results.some((item) => item.path === "memory/PREFERENCES.md"), false);
 });
 
+test("memory retrieval matches Arabic, French, English, and mixed-language queries", () => {
+  const sources = [
+    {
+      id: "arabic",
+      scope: "project",
+      layer: "project-domain",
+      relativePath: "docs/ar.md",
+      text: "# الأمان\n\nيجب مراجعة الأمان قبل كل إصدار.\n",
+    },
+    {
+      id: "french",
+      scope: "project",
+      layer: "project-domain",
+      relativePath: "docs/fr.md",
+      text: "# Sécurité\n\nLa revue de sécurité avant chaque version est obligatoire.\n",
+    },
+    {
+      id: "english",
+      scope: "project",
+      layer: "project-domain",
+      relativePath: "docs/en.md",
+      text: "# Security\n\nRun a security review before each release.\n",
+    },
+    {
+      id: "billing",
+      scope: "project",
+      layer: "project-domain",
+      relativePath: "docs/billing.md",
+      text: "# Facturation\n\nLes factures sont mensuelles.\n",
+    },
+  ];
+  const queries = [
+    "مراجعة أمنية",
+    "revue de sécurité",
+    "security review",
+    "sécurité review",
+  ];
+  for (const query of queries) {
+    const result = searchMemory({ sources, query, limit: 3 });
+    const paths = result.results.map((item) => item.path);
+    assert.equal(paths.includes("docs/billing.md"), false, query);
+    assert.equal(paths.includes("docs/ar.md"), true, `${query}: Arabic source`);
+    assert.equal(paths.includes("docs/fr.md"), true, `${query}: French source`);
+    assert.equal(paths.includes("docs/en.md"), true, `${query}: English source`);
+  }
+});
+
 test("memory migration is dry-run by default, backs up, applies tokens, and writes a manifest", () => {
   const core = makeCore();
   try {

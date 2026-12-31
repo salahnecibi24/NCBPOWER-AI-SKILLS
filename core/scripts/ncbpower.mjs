@@ -16,6 +16,7 @@ import { searchMemory } from "../lib/memory/retrieval.mjs";
 import { scanMemory } from "../lib/memory/scan.mjs";
 import { formatRouteText, getHostAdapter } from "../lib/registry/adapters.mjs";
 import { loadRegistry, registrySummary } from "../lib/registry/registry.mjs";
+import { verifyRegistryIntegrity } from "../lib/registry/integrity.mjs";
 import { createRouter } from "../lib/registry/router.mjs";
 
 const coreHome = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,6 +33,7 @@ Usage:
   ncbpower audit verify [--core-home <dir>] [--state-dir <dir>]
   ncbpower audit tail [--limit <n>] [--core-home <dir>] [--state-dir <dir>]
   ncbpower registry validate [--core-home <dir>] [--registry <file>]
+  ncbpower registry verify [--core-home <dir>] [--registry <file>] [--skills-dir <dir>] [--json]
   ncbpower registry info [--core-home <dir>] [--registry <file>] [--json]
   ncbpower route --task <text> [--task-file <file>] [--task-type <type,...>] [--stack <stack,...>] [--complexity <level>] [--host <dsh|claude-code|codex|generic>] [--core-home <dir>] [--registry <file>] [--json]
   ncbpower context load --skill <id> [--level <0|1|2|3>] [--task <text>] [--task-file <file>] [--budget <tokens>] [--max-refs <n>] [--skills-dir <dir>] [--core-home <dir>] [--registry <file>] [--json]
@@ -293,6 +295,37 @@ function main() {
       hash: loaded.hash,
       counts: loaded.registry.counts,
     }, null, 2));
+    return;
+  }
+
+  if (command === "registry" && subcommand === "verify") {
+    const loaded = loadRegistry({
+      coreHome: targets.coreHome,
+      registryPath: targets.registryPath,
+    });
+    const skillsDir = targets.skillsDir ?? path.join(targets.coreHome, "skills");
+    const result = verifyRegistryIntegrity(loaded.registry, { skillsDir });
+    if (options.json) {
+      console.log(JSON.stringify({
+        ...result,
+        registry: loaded.path,
+        registryHash: loaded.hash,
+      }, null, 2));
+    } else {
+      console.log(`Registry integrity: ${result.ok ? "passed" : "failed"}`);
+      console.log(`Registry: ${loaded.path}`);
+      console.log(`Skills directory: ${result.skillsDir}`);
+      console.log(`Verified: ${result.verified}/${result.total}`);
+      for (const failure of result.failures.slice(0, 20)) {
+        for (const issue of failure.issues) {
+          console.log(`${issue.kind.toUpperCase()} ${failure.skillId}: ${issue.message}`);
+        }
+      }
+      if (result.failures.length > 20) {
+        console.log(`... ${result.failures.length - 20} more failing skill(s)`);
+      }
+    }
+    if (!result.ok) process.exitCode = 1;
     return;
   }
 

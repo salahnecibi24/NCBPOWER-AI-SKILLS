@@ -181,6 +181,34 @@ test("context ordering keeps the metadata and body prefix stable across task-spe
   }
 });
 
+test("context ranking matches multilingual task terms to the right reference", () => {
+  const fixture = makeFixture();
+  try {
+    const security = "# Sécurité\n\nLa revue de sécurité et l'audit des menaces sont obligatoires.\n";
+    const securityPath = path.join(fixture.root, "skills", "demo", "references", "securite.md");
+    fs.writeFileSync(securityPath, security, "utf8");
+    fixture.registry.skills[0].references.push({
+      path: "references/securite.md",
+      bytes: Buffer.byteLength(security),
+    });
+
+    const arabic = load(fixture, 2, { task: "مراجعة أمنية" });
+    assert.deepEqual(arabic.references.map((reference) => reference.path), ["references/securite.md"]);
+    assert.deepEqual(
+      arabic.omittedReferences.map((reference) => `${reference.path}:${reference.reason}`).sort(),
+      ["references/auth.md:not-relevant", "references/database.md:not-relevant"],
+    );
+
+    const french = load(fixture, 2, { task: "revue de sécurité" });
+    assert.deepEqual(french.references.map((reference) => reference.path), ["references/securite.md"]);
+
+    const mixed = load(fixture, 2, { task: "راجع security de l'API" });
+    assert.deepEqual(mixed.references.map((reference) => reference.path), ["references/securite.md"]);
+  } finally {
+    fixture.cleanup();
+  }
+});
+
 test("duplicate instruction blocks report source paths and line ranges", () => {
   const block = [
     "Always check the input before using it.",

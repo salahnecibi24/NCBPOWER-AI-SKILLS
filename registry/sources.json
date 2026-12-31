@@ -156,7 +156,7 @@
     "ncbpower": {
       "name": "NCBPOWER AI SKILLS",
       "upstream": "https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS",
-      "ref": "2.1.0",
+      "ref": "2.3.0",
       "commit": null,
       "license": "MIT",
       "licenseFile": "LICENSE",

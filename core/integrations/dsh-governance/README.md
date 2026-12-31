@@ -32,7 +32,7 @@ Install the directory **in place**. The plugin imports the shared engine from `<
 - Audit: `<core-home>/state/audit.jsonl`
 - Audit head: `<core-home>/state/audit.head.json`
 
-The default policy is `strict`. See the repository's `GOVERNANCE.md` for the modes, risk levels, approval scopes, and limitations.
+The default policy is `balanced`: ordinary low-risk project operations proceed, while sensitive, destructive, out-of-scope, tool-policy, and high-risk operations still require approval. Use `strict` for an approval on every mutation. See the repository's `GOVERNANCE.md` for the modes, risk levels, approval scopes, and limitations.
 
 ## Configuration
 

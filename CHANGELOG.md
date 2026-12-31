@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.3.0 — 2026-12-31
+
+Audit fixes for routing and Skill Scout isolation, multilingual processing, multi-agent installation, governance defaults, supply-chain integrity, and validation.
+
+### Added
+
+- Unicode-aware text processing in `core/lib/text.mjs`: NFKD normalization, combining-mark removal, Arabic letter normalization, French accent handling, Arabic prefix/case-ending handling, multilingual stopwords, phrase aliases, and an explicit Arabic/French-to-English concept bridge. The same path is used by routing, memory retrieval, and context ranking.
+- Extended routing coverage for Arabic, French, English, and mixed-language briefs, including accessibility, accessibility audits, PR review/body requests, Rust async/deadlock tasks, animation terminology, copywriting, security, and no-match cases.
+- `core/lib/registry/integrity.mjs` and `ncbpower registry verify --skills-dir <dir>` for recomputing `SKILL.md` hashes, file counts, and skill tree hashes against a registry.
+- `scripts/audit-supply-chain.mjs`: dependency-free package manifest checks, runtime network/process import scan, registry freshness and skill integrity, license/provenance checks, and static network/process/dynamic-code/encoded-payload capability reporting for third-party scripts.
+- Split installation state: a shared schema-2 core manifest at `<core-home>/.ncbpower-install.json`, per-host schema-1 manifests under `<core-home>/.ncbpower-install.hosts/`, and separate `core/` and `hosts/<host-id>/` transaction trees.
+- Automatic migration of the old combined schema-1 manifest on the next mutating operation, with `.ncbpower-install.legacy-v1.json` backup. The migration re-reads the split state for the command's targets so a subsequent different-host install does not adopt the legacy host as its own.
+- Multi-host installer tests for Codex + Claude Code installation, verification, upgrade isolation, uninstall isolation, rollback isolation, legacy migration, and shared-skill-directory conflict refusal.
+- Generated routing robustness suite (174 perturbed cases) and extended multilingual fixture (`benchmarks/routing-extended.json`, 28 cases) in the benchmark and gate.
+- Optional `--performance` benchmark section with routing, extended-routing, and context latency samples.
+- Skill Scout plugin 1.2.0 cleanup: the routing child mounts only the self-scoped guard and persona, no skill catalog or loader; the guard checks the calling agent preset and fails open outside the scout; the lead agent continues after no-match.
+- Manual live DSH validation record in [BENCHMARK.md](BENCHMARK.md), including task completion, instruction loading, token use, and wall-clock latency.
+
+### Changed
+
+- Default governance mode is now `balanced` (from `strict`): ordinary low-risk in-project operations proceed, while sensitive, destructive, out-of-scope, tool-policy, and high-risk operations still require approval. Existing installed `config/governance.policy.json` files remain protected user configuration; `strict` remains selectable.
+- The benchmark governance fixture now sets `mode: "strict"` explicitly for its strict group instead of relying on the old default.
+- The router treats the short `pr` id as an explicit skill reference only with `/pr`, `pr skill`, or `skill pr`; ordinary “PR” mentions route as review/PR context rather than forcing the PR-body skill.
+- CI now runs skill-tree integrity verification and the supply-chain/third-party audit in addition to the existing tests, registry checks, policy validation, memory scan, and deterministic benchmark.
+- Documentation, help text, and registry/supply-chain guidance describe split manifests, migration, integrity verification, multilingual routing, and the new benchmark surfaces.
+
+### Fixed
+
+- Skill Scout no longer leaks its persona, tool restrictions, or guard into the lead agent; its child has no skill catalog or loader, and no-match continues main-agent execution.
+- Arabic/French routing no longer relies on ASCII-only tokenization or exact uninflected spellings; previously mismatched review, accessibility, security, animation-term, copywriting, async/deadlock, and landing-page requests now route consistently.
+- Legacy combined-manifest migration no longer confuses the migrated host with a different host being installed next. A `--dry-run` after a legacy manifest now previews the split state for the requested host without writing anything.
+- Installer tests and helpers now handle nested transaction directories and core/host manifest paths.
+- Registry integrity verification now covers every skill tree, not just the registry-level hash; it detects changed, added, missing, linked, and extra files.
+- Supply-chain checks now cover every bundled package manifest and statically audit third-party script capabilities instead of claiming third-party code was not inspected.
+
+### Limits
+
+- The deterministic benchmark remains fixture- and perturbation-based; it is not a broad accuracy sample. The generated robustness suite only perturbs the existing base briefs.
+- Live DSH validation used `dsh`/headless packages 0.1.1-rc.2; the optional Skill Scout plugin requires DSH `>=0.2.2-rc.5` and was not live-enabled. Live plugin activation remains unverified.
+- Claude Code 2.1.177 was installed in an isolated config, but live task completion was blocked by account credit (`Credit balance is too low`; the OAuth-only path returned `Not logged in`). Codex was not installed. These are unresolved live-validation limits.
+- Shared core upgrades are performed by the host upgrade that runs them. Other host skill directories are not automatically upgraded with it; upgrade each installed host after a release that changes skill or core content. Host manifests and transactions remain isolated, and uninstall/rollback of one host keeps the shared core while another host references it.
+- Registry, installer manifest, and audit hashes are local integrity evidence, not signatures. The Cloudflare Security Audit source snapshot remains unpinned.
+
 ## 2.2.0 — 2026-12-31
 
 Reliability, governance, registry, context and memory, transactional installation, benchmarks, and supply-chain checks across Phases 1–6.

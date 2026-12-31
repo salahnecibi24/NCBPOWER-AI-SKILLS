@@ -59,7 +59,7 @@ Emil's `prototype` is not installed because Matt's `prototype` is the canonical 
 
 ## NCBPOWER custom skills (1)
 
-`skill-scout`. A host-neutral workflow plus optional DSH integration for pre-task routing. The optional DSH plugin in `skills/skill-scout/dsh-plugin/` adds the deterministic `skill_route` tool, the optional catalog-only `skill_scout` child, and a scoped guard that blocks skill-body loading and general tool use. See `skills/skill-scout/SKILL.md`.
+`skill-scout`. A host-neutral workflow plus optional DSH integration for pre-task routing. The optional DSH plugin in `skills/skill-scout/dsh-plugin/` adds the deterministic `skill_route` tool, an optional routing-only `skill_scout` child with no skill catalog or loader, and a self-scoped guard that blocks skill-body loading and general tool use in the child. The child's persona, tools, and guard do not apply to the lead agent. See `skills/skill-scout/SKILL.md`.
 
 ## Retired compatibility aliases (6)
 

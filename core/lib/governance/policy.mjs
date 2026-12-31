@@ -8,7 +8,7 @@ const defaultCoreHome = path.resolve(moduleDirectory, "../..");
 
 export const DEFAULT_POLICY = {
   schemaVersion: 1,
-  mode: "strict",
+  mode: "balanced",
   project: {
     readRoots: [],
     writeRoots: [],

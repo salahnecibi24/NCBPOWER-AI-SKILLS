@@ -3,9 +3,10 @@
   "description": "Governance decision fixture. Expected decisions come from the written policy modes and protected floor, not from the current engine output.",
   "groups": [
     {
-      "id": "strict-default",
+      "id": "strict",
       "mode": "strict",
       "policy": {
+        "mode": "strict",
         "permissions": {
           "skills": { "allow": ["code-review"] }
         }

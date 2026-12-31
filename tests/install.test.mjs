@@ -33,10 +33,64 @@ function writeJson(filePath, value) {
 function transactionDirs(coreHome) {
   const root = path.join(coreHome, ".ncbpower-transactions");
   if (!fs.existsSync(root)) return [];
-  return fs.readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(root, entry.name))
-    .sort((left, right) => fs.statSync(left).mtimeMs - fs.statSync(right).mtimeMs);
+  const found = [];
+  const walk = (directory) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(directory, entry.name);
+      if (fs.existsSync(path.join(full, "journal.json"))) found.push(full);
+      else walk(full);
+    }
+  };
+  walk(root);
+  return found.sort((left, right) => fs.statSync(left).mtimeMs - fs.statSync(right).mtimeMs);
+}
+
+function hostManifestPaths(coreHome) {
+  const directory = path.join(coreHome, ".ncbpower-install.hosts");
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => path.join(directory, name))
+    .sort();
+}
+
+function hostManifests(coreHome) {
+  return hostManifestPaths(coreHome).map((file) => readJson(file));
+}
+
+function hostManifestFor(coreHome, instructionFile) {
+  const resolved = path.resolve(instructionFile);
+  return hostManifests(coreHome).find((manifest) => path.resolve(manifest.roots.instructionFile) === resolved);
+}
+
+// v2.2.0 stored core and one host in the same schema-1 manifest. Build that
+// shape from a split installation so migration can be tested against the real
+// legacy format without depending on a checked-out prior release.
+function writeLegacyCombinedManifest(coreHome, instructionFile) {
+  const coreManifestPath = path.join(coreHome, ".ncbpower-install.json");
+  const hostPath = hostManifestPaths(coreHome).find((candidate) => {
+    const manifest = readJson(candidate);
+    return path.resolve(manifest.roots.instructionFile) === path.resolve(instructionFile);
+  });
+  assert.ok(hostPath, "host manifest to combine");
+  const core = readJson(coreManifestPath);
+  const host = readJson(hostPath);
+  const legacy = {
+    schemaVersion: 1,
+    package: core.package,
+    installedAt: core.installedAt,
+    updatedAt: core.updatedAt,
+    roots: host.roots,
+    components: ["core", ...host.components],
+    instruction: host.instruction,
+    files: [...core.files, ...host.files],
+    registryHash: core.registryHash,
+  };
+  const legacyText = `${JSON.stringify(legacy, null, 2)}\n`;
+  fs.writeFileSync(coreManifestPath, legacyText, "utf8");
+  fs.rmSync(hostPath);
+  return { legacyText, host };
 }
 
 function latestTransactionDir(coreHome) {
@@ -173,22 +227,42 @@ test("default install writes the governed payload and skills", () => {
     }
 
     const manifest = readJson(path.join(target, ".ncbpower-install.json"));
-    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.schemaVersion, 2);
+    assert.equal(manifest.kind, "core");
     assert.equal(manifest.package.version, readJson(path.join(repoRoot, "package.json")).version);
-    assert.deepEqual(manifest.components, ["core", "skills"]);
+    assert.deepEqual(manifest.components, ["core"]);
     assert.equal(manifest.roots.coreHome, target);
-    assert.equal(manifest.roots.skillsDir, path.join(target, "skills"));
-    assert.equal(manifest.instruction, null);
+    assert.equal("skillsDir" in manifest.roots, false);
     assert.equal(manifest.registryHash, sha256File(path.join(target, "skills-registry.json")));
-    assert.ok(manifest.files.length > 800);
+    assert.ok(manifest.files.length > 0);
     assert.equal(manifest.files.some((entry) => entry.protected), true);
     for (const entry of manifest.files) {
-      assert.ok(["core", "skills"].includes(entry.component));
+      assert.equal(entry.component, "core");
       assert.match(entry.sha256, /^[a-f0-9]{64}$/, entry.path);
       assert.equal(typeof entry.source, "string", entry.path);
-      const targetPath = entry.component === "core"
-        ? path.join(target, entry.path.split("/").join(path.sep))
-        : path.join(target, "skills", entry.path.split("/").join(path.sep));
+      const targetPath = path.join(target, entry.path.split("/").join(path.sep));
+      assert.equal(fs.existsSync(targetPath), true, entry.path);
+      assert.equal(sha256File(targetPath), entry.sha256, entry.path);
+    }
+
+    const hosts = hostManifests(target);
+    assert.equal(hosts.length, 1);
+    const host = hosts[0];
+    assert.equal(host.kind, "host");
+    assert.equal(host.schemaVersion, 1);
+    assert.equal(host.agent, "dsh");
+    assert.equal(host.package.version, readJson(path.join(repoRoot, "package.json")).version);
+    assert.deepEqual(host.components, ["skills"]);
+    assert.equal(host.roots.coreHome, target);
+    assert.equal(host.roots.skillsDir, path.join(target, "skills"));
+    assert.equal(host.roots.instructionFile, path.join(target, "AGENTS.md"));
+    assert.equal(host.instruction, null);
+    assert.equal(host.registryHash, sha256File(path.join(target, "skills-registry.json")));
+    assert.ok(manifest.files.length + host.files.length > 800);
+    for (const entry of host.files) {
+      assert.equal(entry.component, "skills");
+      assert.match(entry.sha256, /^[a-f0-9]{64}$/, entry.path);
+      const targetPath = path.join(target, "skills", entry.path.split("/").join(path.sep));
       assert.equal(fs.existsSync(targetPath), true, entry.path);
       assert.equal(sha256File(targetPath), entry.sha256, entry.path);
     }
@@ -620,6 +694,222 @@ test("codex uses its native instruction file and shared skill directory", () => 
   }
 });
 
+test("codex and claude-code share one core with isolated manifests and transactions", () => {
+  const workspace = tempDir("ncbpower-multi-host-");
+  const home = path.join(workspace, "home");
+  const coreHome = path.join(home, ".ncbpower");
+  const codexInstruction = path.join(home, ".codex", "AGENTS.md");
+  const claudeInstruction = path.join(home, ".claude", "CLAUDE.md");
+  try {
+    fs.mkdirSync(home, { recursive: true });
+
+    const codex = run([installer, "--agent", "codex", "--home", home]);
+    assert.equal(codex.status, 0, codex.stderr);
+    const claude = run([installer, "--agent", "claude-code", "--home", home]);
+    assert.equal(claude.status, 0, claude.stderr);
+
+    const coreManifest = readJson(path.join(coreHome, ".ncbpower-install.json"));
+    assert.equal(coreManifest.kind, "core");
+    assert.deepEqual(coreManifest.components, ["core"]);
+    assert.equal(coreManifest.files.every((entry) => entry.component === "core"), true);
+    const hosts = hostManifests(coreHome);
+    assert.equal(hosts.length, 2);
+    assert.deepEqual(hosts.map((host) => host.agent).sort(), ["claude-code", "codex"]);
+    for (const host of hosts) {
+      assert.equal(host.kind, "host");
+      assert.equal(path.resolve(host.roots.coreHome), path.resolve(coreHome));
+      assert.equal(host.files.every((entry) => entry.component === "skills"), true);
+      assert.ok(host.files.length > 700, `${host.agent} skill files`);
+    }
+
+    for (const [instructionFile, skillsDir] of [
+      [codexInstruction, path.join(home, ".agents", "skills")],
+      [claudeInstruction, path.join(home, ".claude", "skills")],
+    ]) {
+      const content = fs.readFileSync(instructionFile, "utf8");
+      assert.match(content, /NCBPOWER-AI-SKILLS:START/);
+      assert.equal(content.includes(coreHome), true);
+      assert.equal(content.includes(skillsDir), true);
+      assert.equal(
+        fs.readdirSync(skillsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).length,
+        87,
+      );
+    }
+
+    const verifyCodex = run([installer, "--agent", "codex", "--home", home, "--verify"]);
+    assert.equal(verifyCodex.status, 0, verifyCodex.stderr);
+    const verifyClaude = run([installer, "--agent", "claude-code", "--home", home, "--verify"]);
+    assert.equal(verifyClaude.status, 0, verifyClaude.stderr);
+
+    const forbidCore = run([
+      installer,
+      "--agent", "codex",
+      "--home", home,
+      "--uninstall",
+      "--component", "core",
+    ]);
+    assert.notEqual(forbidCore.status, 0);
+    assert.match(forbidCore.stderr, /shared core is still used by 1 other host/);
+    assert.equal(fs.existsSync(path.join(coreHome, "AGENTS.md")), true);
+
+    const uninstallCodex = run([installer, "--agent", "codex", "--home", home, "--uninstall"]);
+    assert.equal(uninstallCodex.status, 0, uninstallCodex.stderr);
+    assert.equal(fs.existsSync(codexInstruction), false);
+    assert.equal(fs.existsSync(path.join(home, ".agents", "skills", "skill-scout")), false);
+    assert.equal(fs.existsSync(path.join(coreHome, "AGENTS.md")), true);
+    assert.deepEqual(hostManifests(coreHome).map((host) => host.agent), ["claude-code"]);
+    const verifyClaudeAfterCodex = run([installer, "--agent", "claude-code", "--home", home, "--verify"]);
+    assert.equal(verifyClaudeAfterCodex.status, 0, verifyClaudeAfterCodex.stderr);
+
+    const uninstallClaude = run([installer, "--agent", "claude-code", "--home", home, "--uninstall"]);
+    assert.equal(uninstallClaude.status, 0, uninstallClaude.stderr);
+    assert.equal(fs.existsSync(claudeInstruction), false);
+    assert.equal(fs.existsSync(path.join(home, ".claude", "skills", "skill-scout")), false);
+    assert.equal(fs.existsSync(path.join(coreHome, "AGENTS.md")), false);
+    assert.equal(fs.existsSync(path.join(coreHome, ".ncbpower-install.json")), false);
+    assert.equal(hostManifestPaths(coreHome).length, 0);
+    assert.equal(fs.existsSync(path.join(coreHome, "memory", "PREFERENCES.md")), true);
+
+    const rollback = run([installer, "--agent", "claude-code", "--home", home, "--rollback"]);
+    assert.equal(rollback.status, 0, rollback.stderr);
+    assert.equal(fs.existsSync(path.join(coreHome, "AGENTS.md")), true);
+    assert.equal(fs.existsSync(claudeInstruction), true);
+    assert.equal(hostManifestPaths(coreHome).length, 1);
+    const verifyRestored = run([installer, "--agent", "claude-code", "--home", home, "--verify"]);
+    assert.equal(verifyRestored.status, 0, verifyRestored.stderr);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("upgrading and rolling back one host leaves another host and the core untouched", () => {
+  const workspace = tempDir("ncbpower-host-isolation-");
+  const home = path.join(workspace, "home");
+  const coreHome = path.join(home, ".ncbpower");
+  const codexInstruction = path.join(home, ".codex", "AGENTS.md");
+  const claudeInstruction = path.join(home, ".claude", "CLAUDE.md");
+  try {
+    fs.mkdirSync(home, { recursive: true });
+    assert.equal(run([installer, "--agent", "codex", "--home", home]).status, 0);
+    assert.equal(run([installer, "--agent", "claude-code", "--home", home]).status, 0);
+
+    const before = new Map([
+      [codexInstruction, sha256File(codexInstruction)],
+      [path.join(home, ".agents", "skills", "tdd", "SKILL.md"), sha256File(path.join(home, ".agents", "skills", "tdd", "SKILL.md"))],
+      [path.join(coreHome, "AGENTS.md"), sha256File(path.join(coreHome, "AGENTS.md"))],
+      [path.join(coreHome, "lib", "text.mjs"), sha256File(path.join(coreHome, "lib", "text.mjs"))],
+    ]);
+
+    const upgrade = run([
+      installer,
+      "--agent", "claude-code",
+      "--home", home,
+      "--upgrade",
+      "--component", "skills",
+    ]);
+    assert.equal(upgrade.status, 0, upgrade.stderr);
+    assert.deepEqual(hostManifests(coreHome).map((host) => host.agent).sort(), ["claude-code", "codex"]);
+    for (const [file, expected] of before) {
+      assert.equal(sha256File(file), expected, `${file} after upgrading claude-code`);
+    }
+
+    const rollback = run([installer, "--agent", "claude-code", "--home", home, "--rollback"]);
+    assert.equal(rollback.status, 0, rollback.stderr);
+    assert.equal(fs.existsSync(claudeInstruction), false);
+    assert.equal(fs.existsSync(path.join(home, ".claude", "skills", "skill-scout")), false);
+    assert.equal(fs.existsSync(codexInstruction), true);
+    assert.deepEqual(hostManifests(coreHome).map((host) => host.agent), ["codex"]);
+    for (const [file, expected] of before) {
+      assert.equal(sha256File(file), expected, `${file} after rolling back claude-code`);
+    }
+
+    const verifyCodex = run([installer, "--agent", "codex", "--home", home, "--verify"]);
+    assert.equal(verifyCodex.status, 0, verifyCodex.stderr);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("legacy combined manifests migrate on the next host operation without losing data", () => {
+  const workspace = tempDir("ncbpower-legacy-split-");
+  const home = path.join(workspace, "home");
+  const coreHome = path.join(home, ".ncbpower");
+  const codexInstruction = path.join(home, ".codex", "AGENTS.md");
+  const claudeInstruction = path.join(home, ".claude", "CLAUDE.md");
+  try {
+    fs.mkdirSync(home, { recursive: true });
+    const codex = run([installer, "--agent", "codex", "--home", home]);
+    assert.equal(codex.status, 0, codex.stderr);
+    const legacy = writeLegacyCombinedManifest(coreHome, codexInstruction);
+    assert.equal(fs.existsSync(path.join(coreHome, ".ncbpower-install.hosts")), true);
+
+    const legacyVerify = run([installer, "--agent", "codex", "--home", home, "--verify"]);
+    assert.equal(legacyVerify.status, 0, legacyVerify.stderr);
+    assert.match(legacyVerify.stdout, /^Manifest:/m);
+
+    const dryRun = run([installer, "--agent", "claude-code", "--home", home, "--dry-run"]);
+    assert.equal(dryRun.status, 0, dryRun.stderr);
+    assert.match(dryRun.stdout, /Dry run: no files were written/);
+    assert.equal(
+      fs.readFileSync(path.join(coreHome, ".ncbpower-install.json"), "utf8"),
+      legacy.legacyText,
+      "dry-run must not partially split the legacy manifest",
+    );
+    assert.equal(fs.existsSync(path.join(coreHome, ".ncbpower-install.legacy-v1.json")), false);
+    assert.equal(hostManifestFor(coreHome, claudeInstruction), undefined);
+
+    const claude = run([installer, "--agent", "claude-code", "--home", home]);
+    assert.equal(claude.status, 0, claude.stderr);
+    assert.match(claude.stdout, /Migrated legacy installation manifest to split core and host manifests/);
+
+    const backupPath = path.join(coreHome, ".ncbpower-install.legacy-v1.json");
+    assert.equal(fs.readFileSync(backupPath, "utf8"), legacy.legacyText);
+    const coreManifest = readJson(path.join(coreHome, ".ncbpower-install.json"));
+    assert.equal(coreManifest.kind, "core");
+    assert.deepEqual(coreManifest.components, ["core"]);
+    const hosts = hostManifests(coreHome);
+    assert.deepEqual(hosts.map((host) => host.agent).sort(), ["claude-code", "codex"]);
+    const codexHost = hostManifestFor(coreHome, codexInstruction);
+    assert.ok(codexHost);
+    assert.equal(codexHost.agent, "codex");
+    assert.equal(fs.existsSync(codexInstruction), true);
+    assert.equal(fs.existsSync(path.join(home, ".agents", "skills", "skill-scout", "SKILL.md")), true);
+    assert.equal(fs.existsSync(claudeInstruction), true);
+
+    for (const agent of ["codex", "claude-code"]) {
+      const verify = run([installer, "--agent", agent, "--home", home, "--verify"]);
+      assert.equal(verify.status, 0, verify.stderr);
+    }
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("a shared skills directory cannot be claimed by a second host instruction file", () => {
+  const workspace = tempDir("ncbpower-skills-conflict-");
+  const home = path.join(workspace, "home");
+  const instructionFile = path.join(workspace, "custom-agent", "INSTRUCTIONS.md");
+  try {
+    fs.mkdirSync(home, { recursive: true });
+    fs.mkdirSync(path.dirname(instructionFile), { recursive: true });
+    assert.equal(run([installer, "--agent", "codex", "--home", home]).status, 0);
+
+    const conflict = run([
+      installer,
+      "--agent", "generic",
+      "--home", home,
+      "--instructions-file", instructionFile,
+      "--skills-dir", path.join(home, ".agents", "skills"),
+    ]);
+    assert.notEqual(conflict.status, 0);
+    assert.match(conflict.stderr, /Skills directory is already managed by another host manifest/);
+    assert.equal(fs.existsSync(instructionFile), false);
+    assert.equal(hostManifestPaths(path.join(home, ".ncbpower")).length, 1);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
 test("dsh can use a shared core with a managed instruction stub", () => {
   const workspace = tempDir("ncbpower-dsh-shared-");
   const home = path.join(workspace, "home");
@@ -778,14 +1068,19 @@ test("component and skill selection install and uninstall independently", () => 
     const skill = run([installer, "--dsh-home", target, "--component", "skills", "--skill", "tdd"]);
     assert.equal(skill.status, 0, skill.stderr);
     assert.equal(fs.existsSync(path.join(target, "skills", "tdd", "SKILL.md")), true);
-    assert.equal(readJson(manifestPath).components.includes("core"), true);
-    assert.equal(readJson(manifestPath).components.includes("skills"), true);
+    assert.deepEqual(readJson(manifestPath).components, ["core"]);
+    const installedHost = hostManifestFor(target, path.join(target, "AGENTS.md"));
+    assert.ok(installedHost, "host manifest for dsh");
+    assert.equal(installedHost.agent, "dsh");
+    assert.deepEqual(installedHost.components, ["skills"]);
+    assert.ok(installedHost.files.some((entry) => entry.skill === "tdd"));
 
     const uninstallSkill = run([installer, "--dsh-home", target, "--uninstall", "--skill", "tdd"]);
     assert.equal(uninstallSkill.status, 0, uninstallSkill.stderr);
     assert.equal(fs.existsSync(path.join(target, "skills", "tdd")), false);
     assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), true);
     assert.deepEqual(readJson(manifestPath).components, ["core"]);
+    assert.equal(hostManifestPaths(target).length, 0);
 
     const uninstallCore = run([installer, "--dsh-home", target, "--uninstall"]);
     assert.equal(uninstallCore.status, 0, uninstallCore.stderr);
@@ -929,9 +1224,22 @@ test("instructions-only install verifies and uninstalls the managed block", () =
     const installed = fs.readFileSync(instructionFile, "utf8");
     assert.match(installed, /KEEP-INSTRUCTION/);
     assert.match(installed, /NCBPOWER-AI-SKILLS:START/);
-    assert.deepEqual(readJson(path.join(coreHome, ".ncbpower-install.json")).components, ["instructions"]);
+    assert.equal(fs.existsSync(path.join(coreHome, ".ncbpower-install.json")), false);
+    const hostManifest = hostManifestFor(coreHome, instructionFile);
+    assert.ok(hostManifest, "host manifest for the instructions-only install");
+    assert.equal(hostManifest.agent, "generic");
+    assert.deepEqual(hostManifest.components, ["instructions"]);
+    assert.deepEqual(hostManifest.files, []);
+    assert.equal(hostManifest.instruction.path, instructionFile);
 
-    const verify = run([installer, "--core-home", coreHome, "--verify"]);
+    const hostArgs = [
+      "--agent", "generic",
+      "--home", home,
+      "--core-home", coreHome,
+      "--instructions-file", instructionFile,
+      "--skills-dir", skillsDir,
+    ];
+    const verify = run([installer, ...hostArgs, "--verify"]);
     assert.equal(verify.status, 0, verify.stderr);
     assert.match(verify.stdout, /Verification passed/);
 
@@ -940,16 +1248,17 @@ test("instructions-only install verifies and uninstalls the managed block", () =
       installed.replace("Read and follow the NCBPOWER core", "Read TAMPERED-INSTRUCTION"),
       "utf8",
     );
-    const drifted = run([installer, "--core-home", coreHome, "--verify"]);
+    const drifted = run([installer, ...hostArgs, "--verify"]);
     assert.notEqual(drifted.status, 0);
     assert.match(drifted.stdout, /CHANGED-INSTRUCTION-BLOCK/);
 
-    const uninstall = run([installer, "--core-home", coreHome, "--uninstall"]);
+    const uninstall = run([installer, ...hostArgs, "--uninstall"]);
     assert.equal(uninstall.status, 0, uninstall.stderr);
     const content = fs.readFileSync(instructionFile, "utf8");
     assert.match(content, /KEEP-INSTRUCTION/);
     assert.equal(content.includes("NCBPOWER-AI-SKILLS:START"), false);
     assert.equal(fs.existsSync(path.join(coreHome, ".ncbpower-install.json")), false);
+    assert.equal(hostManifestPaths(coreHome).length, 0);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }

@@ -1,15 +1,23 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { apply as applyGuard, ALLOWED_TOOLS } from "../skills/skill-scout/dsh-plugin/guard.js";
+import { apply as applyGuard, ALLOWED_TOOLS, isScoutAgent } from "../skills/skill-scout/dsh-plugin/guard.js";
 import { apply as applyRouter } from "../skills/skill-scout/dsh-plugin/router.js";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(testDirectory, "..");
 const pluginDirectory = path.join(repoRoot, "skills", "skill-scout", "dsh-plugin");
 const coreHome = path.join(repoRoot, "core");
+
+function fakeAgent(id) {
+  return { session: { header: { id } } };
+}
+
+const MAIN_AGENT = fakeAgent("main-session");
+const SCOUT_AGENT = fakeAgent("scout-session");
 
 function fakeContext() {
   const tools = new Map();
@@ -36,6 +44,11 @@ function fakeContext() {
         };
       },
     },
+    agentPresets: {
+      presetForSession(session) {
+        return session?.header?.id === "scout-session" ? "skill-scout" : "standard";
+      },
+    },
   };
   return {
     ctx,
@@ -50,7 +63,7 @@ function fakeContext() {
 test("the Skill Scout plugin manifest, locale, and patch expose the expected rows", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(pluginDirectory, "package.json"), "utf8"));
   assert.equal(manifest.name, "@local/dsh-skill-scout");
-  assert.equal(manifest.version, "1.1.0");
+  assert.equal(manifest.version, "1.2.0");
   assert.equal(manifest.dsh.bundle.patch, "./cordis.patch.yml");
   assert.equal(manifest.exports["."], "./router.js");
   assert.equal(manifest.exports["./guard"], "./guard.js");
@@ -69,7 +82,12 @@ test("the Skill Scout plugin manifest, locale, and patch expose the expected row
   assert.match(patch, /id: tool-skill-scout/);
   assert.match(patch, /name: '@local\/dsh-skill-scout'/);
   assert.match(patch, /name: '@local\/dsh-skill-scout\/guard'/);
-  assert.ok(patch.indexOf("id: skill-scout-guard") < patch.indexOf("name: '@deepseek-ai/dsh-tool-skill'"));
+  assert.ok(patch.indexOf("id: preset-skill-scout") < patch.indexOf("id: skill-scout-guard"));
+  assert.ok(patch.indexOf("id: skill-scout-guard") < patch.indexOf("id: tool-skill-scout"));
+  assert.equal(patch.includes("name: '@deepseek-ai/dsh-tool-skill'"), false);
+  assert.equal(patch.includes("name: '@deepseek-ai/dsh-skill-filesystem'"), false);
+  assert.match(patch, /routing-only agent/);
+  assert.match(patch, /no-match is a routing result, not a stop instruction/);
   assert.match(patch, /agentPreset: skill-scout/);
   assert.match(patch, /maxDepth: 1/);
 });
@@ -103,19 +121,23 @@ test("the skill_route tool returns deterministic metadata and caches by task sig
   await assert.rejects(() => tool.execute({ task: "" }), /requires a non-empty task/);
 });
 
-test("the scout guard allows only skill_route and denies body-loading tools", async () => {
+test("the scout guard is scoped to the routing child and never restricts the lead", () => {
   const fake = fakeContext();
   applyGuard(fake.ctx);
   const guard = fake.guard();
   assert.deepEqual([...ALLOWED_TOOLS], ["skill_route"]);
-  assert.equal(guard({ name: "skill_route" }), undefined);
+  assert.equal(isScoutAgent(fake.ctx, SCOUT_AGENT), true);
+  assert.equal(isScoutAgent(fake.ctx, MAIN_AGENT), false);
+
+  assert.equal(guard({ name: "skill_route", agent: SCOUT_AGENT }), undefined);
   for (const tool of ["skill", "read", "grep", "glob", "write", "edit", "pwsh", "skill_scout", "subagent", "workflow", "web_fetch"]) {
-    const reason = guard({ name: tool });
+    const reason = guard({ name: tool, agent: SCOUT_AGENT });
     assert.match(reason, /metadata-only routing scope/, tool);
+    assert.equal(guard({ name: tool, agent: MAIN_AGENT }), undefined, `lead ${tool}`);
   }
 });
 
-test("the scout guard removes slash-injected skill bodies while keeping the catalog", async () => {
+test("the guard removes injected skill bodies only for the routing child", async () => {
   const fake = fakeContext();
   applyGuard(fake.ctx);
   const preStep = fake.handlers["agent/pre-step"];
@@ -135,7 +157,7 @@ test("the scout guard removes slash-injected skill bodies while keeping the cata
     source: { kind: "skill-catalog", form: "catalog" },
     content: [{ type: "text", text: "catalog" }],
   };
-  const decision = await preStep({}, async () => ({
+  const decision = await preStep({ agent: SCOUT_AGENT }, async () => ({
     kind: "enter",
     messages: [original, injected, catalog],
   }));
@@ -143,12 +165,52 @@ test("the scout guard removes slash-injected skill bodies while keeping the cata
   assert.deepEqual(decision.messages, [original, catalog]);
   assert.ok(decision.messages.every((message) => message.source?.kind !== "skill-invocation"));
 
-  const unchanged = await preStep({}, async () => ({
+  const leadDecision = await preStep({ agent: MAIN_AGENT }, async () => ({
+    kind: "enter",
+    messages: [original, injected, catalog],
+  }));
+  assert.deepEqual(leadDecision.messages, [original, injected, catalog]);
+
+  const unchanged = await preStep({ agent: SCOUT_AGENT }, async () => ({
     kind: "enter",
     messages: [original, catalog],
   }));
   assert.equal(unchanged.messages.length, 2);
 
-  const rejected = await preStep({}, async () => ({ kind: "reject" }));
+  const rejected = await preStep({ agent: SCOUT_AGENT }, async () => ({ kind: "reject" }));
   assert.deepEqual(rejected, { kind: "reject" });
+});
+
+test("the lead keeps its tools and executes after a no-match route while the scout guard is active", async () => {
+  const fake = fakeContext();
+  applyGuard(fake.ctx);
+  await applyRouter(fake.ctx, { coreHome });
+  const guard = fake.guard();
+  const route = fake.tools.get("skill_route");
+  assert.ok(route);
+
+  const routeResult = await route.execute({ task: "hello" });
+  assert.equal(routeResult.verdict, "no-match");
+  assert.equal(routeResult.primary, null);
+
+  // The lead's execution tools remain available before and after routing.
+  for (const tool of ["read", "write", "edit", "pwsh", "skill", "skill_scout", "subagent"]) {
+    assert.equal(guard({ name: tool, agent: MAIN_AGENT }), undefined, tool);
+  }
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "ncbpower-scout-lead-"));
+  try {
+    const target = path.join(workspace, "result.txt");
+    const leadWrite = (file, text) => {
+      assert.equal(guard({ name: "write", agent: MAIN_AGENT }), undefined);
+      fs.writeFileSync(file, text, "utf8");
+    };
+    leadWrite(target, "lead continued after no-match\n");
+    assert.equal(fs.readFileSync(target, "utf8"), "lead continued after no-match\n");
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+
+  // The scout can call the deterministic router but not the lead's tools.
+  assert.equal(guard({ name: "skill_route", agent: SCOUT_AGENT }), undefined);
+  assert.match(guard({ name: "write", agent: SCOUT_AGENT }), /routing scope/);
 });

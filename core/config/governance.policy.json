@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mode": "strict",
+  "mode": "balanced",
   "project": {
     "readRoots": [],
     "writeRoots": []

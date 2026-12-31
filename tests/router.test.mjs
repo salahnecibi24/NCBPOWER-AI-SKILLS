@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { formatRouteText, getHostAdapter } from "../core/lib/registry/adapters.mjs";
 import { loadRegistry } from "../core/lib/registry/registry.mjs";
 import { createRouter } from "../core/lib/registry/router.mjs";
+import { conceptText, normalizeText, tokensFor } from "../core/lib/text.mjs";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(testDirectory, "..");
@@ -166,6 +167,72 @@ test("task hints let a caller resolve an otherwise generic review", () => {
   });
   assert.equal(hinted.primary?.id, "rust-code-review");
   assert.ok(hinted.task.stack.includes("rust"));
+});
+
+test("Unicode tokenization preserves Arabic and French and expands concept aliases", () => {
+  assert.equal(normalizeText("Sécurité — مراجعة أمنية"), "securite مراجعه امنيه");
+  const arabic = tokensFor("مراجعة أمنية");
+  assert.ok(arabic.includes("مراجعه"));
+  assert.ok(arabic.includes("review"));
+  assert.ok(arabic.includes("security"));
+  const french = tokensFor("Revue de sécurité");
+  assert.ok(french.includes("revue"));
+  assert.ok(french.includes("review"));
+  assert.ok(french.includes("securite"));
+  assert.ok(french.includes("security"));
+  assert.ok(conceptText("صمم صفحة هبوط لمقهى").includes("landing page"));
+  assert.ok(conceptText("Conçois une page de destination pour un café").includes("landing page"));
+  // English text without a French/Arabic signal keeps its original tokens.
+  assert.deepEqual(tokensFor("Review this pull request for bugs"), ["review", "pull", "request", "bug"]);
+});
+
+test("multilingual requests route to the same skill domains as English", () => {
+  const instance = router();
+  const cases = [
+    ["راجع هذا الكود في Rust للأمان", "rust-code-review"],
+    ["Relis ce code Rust pour la sécurité", "rust-code-review"],
+    ["مراجعة أمنية لتطبيق API", "security-audit"],
+    ["Fais une revue de sécurité de l API", "security-audit"],
+    ["ابحث عن أفضل مكتبة Rust لطلبات HTTP", "rust-crate-discovery"],
+    ["Trouve une bibliothèque Rust pour HTTP", "rust-crate-discovery"],
+    ["صمم صفحة هبوط لمقهى", "design-taste-frontend"],
+    ["Conçois une page de destination pour un café", "design-taste-frontend"],
+    ["اختبر هذه الميزة بطريقة TDD", "tdd"],
+    ["Écris des tests pour cette fonctionnalité", "tdd"],
+    ["راجع security de l'API", "security-audit"],
+    ["Fix a bug in my Rust async code that deadlocks", "rust-concurrency"],
+    ["راجع طلب السحب هذا لوجود أخطاء", "code-review"],
+    ["Révise cette pull request pour trouver des bugs", "code-review"],
+    ["راجع هذه PR مع tests", "code-review"],
+    ["Review this PR with tests", "code-review"],
+    ["أصلح خطأ في كود Rust غير المتزامن يسبب الجمود", "rust-concurrency"],
+    ["Corrige un bug dans mon code Rust asynchrone qui se bloque", "rust-concurrency"],
+    ["دقق في إمكانية الوصول للوحة التحكم الحالية", "impeccable"],
+    ["Audite l'accessibilité de notre tableau de bord existant", "impeccable"],
+    ["اكتب نسخاً تسويقية لصفحة الأسعار", "taste-copywriting"],
+    ["أجر تدقيقاً أمنياً لهذه الواجهة البرمجية", "security-audit"],
+    ["ما اسم تأثير الحركة الارتدادي للنافذة المنبثقة؟", "animation-vocabulary"],
+    ["Comment s'appelle l'effet de ressort du popover ?", "animation-vocabulary"],
+    ["Write a PR body", "pr"],
+    ["Use the /pr skill to write the pull request body", "pr"],
+  ];
+  for (const [task, expected] of cases) {
+    const result = instance.route(task);
+    assert.equal(result.verdict, "recommend", task);
+    assert.equal(result.primary?.id, expected, `${task} -> ${result.primary?.id}`);
+    assert.equal(result.metadataOnly, true, task);
+    assert.equal(result.skillBodiesLoaded, 0, task);
+  }
+});
+
+test("no-match multilingual requests keep the task open for the main agent", () => {
+  const instance = router();
+  for (const task of ["مرحبا", "Bonjour", "hello", "شكرا"]) {
+    const result = instance.route(task);
+    assert.equal(result.verdict, "no-match", task);
+    assert.equal(result.primary, null, task);
+    assert.equal(result.delegation.subagent, "skip", task);
+  }
 });
 
 test("host adapters are explicit about implemented and unimplemented hooks", () => {

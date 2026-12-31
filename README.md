@@ -44,7 +44,7 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Language appendix | 11 language/framework profiles and a rule for other languages |
 | Existing-project constitution | Asks what kind of work is needed, then maps the answer to a skill |
 | Bootstrap script | Creates `AGENTS.md` and `docs/agents/` in a new project |
-| Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, backups, protected user memory, symlink checks, a hashed installation manifest, transactional rollback, upgrade, uninstall, and selective components |
+| Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, backups, protected user memory, symlink checks, split core/host manifests, host-isolated transactions, legacy migration, rollback, upgrade, uninstall, and selective components |
 | Governance engine | Local policy evaluation with four modes, tool and skill permissions, project scope, sensitive and destructive operation checks, scoped approvals, redaction, and a hash-chained audit log |
 | DSH governance plugin (optional) | A Host plugin at `core/integrations/dsh-governance` that evaluates DSH tool calls through `tools/pre-execute` and uses `tools.guard` for hard denials. The installer copies it but does not enable it. |
 | Skill catalog | Matt Pocock, Emil Kowalski, Taste, Impeccable, Cloudflare Security Audit, Rust/OpenSpec, and NCBPOWER custom |
@@ -54,8 +54,8 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Memory 2.0 | Separated global/project layers, versioned hash manifest, lexical retrieval, duplicate/conflict/secret evidence, and safe dry-run migration |
 | Skill Scout (optional) | Deterministic `skill_route` tool, optional catalog-only routing child, and a scoped guard; DSH plugin remains opt-in |
 | Agent Skills CLI support | Skill-only installation into the agents supported by `npx skills` |
-| Benchmark and supply-chain checks | Deterministic routing, governance, and context fixtures; a recorded mock provider; a guarded local external-provider path; and tests for zero dependencies and for network/process imports in the installed code |
-| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap framework and workspace detection, manifest verification, upgrade adoption, migrations, selective components, transactional rollback, recovery, uninstall, policy decisions, approvals, audit integrity, registry integrity, deterministic routing, context levels and budgets, memory layers, manifests, retrieval, conflicts, secret scanning, migration, repeatable benchmarks, supply-chain guards, a simulated DSH Host call path, and the optional routing plugin handlers |
+| Benchmark and supply-chain checks | Deterministic routing/governance/context fixtures, 174 generated routing perturbations, 28 extended multilingual cases, optional latency samples, a recorded mock provider, a guarded local external-provider path, registry skill-tree verification, and a supply-chain/third-party capability audit |
+| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap framework and workspace detection, split core/host manifests, multi-host isolation and legacy migration, transactional rollback, recovery, uninstall, policy decisions, approvals, audit integrity, registry skill-tree integrity, multilingual deterministic routing, context levels and budgets, memory layers, manifests, retrieval, conflicts, secret scanning, migration, generated/extended benchmarks, supply-chain and third-party auditing, a simulated DSH Host call path, and the optional routing plugin handlers |
 
 ## Agent compatibility
 
@@ -103,7 +103,7 @@ node scripts/install.mjs --agent generic `
 
 Start a new agent session after installation so the instruction file is reloaded.
 
-Maintenance uses the installation manifest at `<core-home>/.ncbpower-install.json`:
+Maintenance uses the shared core manifest at `<core-home>/.ncbpower-install.json` and one host manifest per agent under `<core-home>/.ncbpower-install.hosts/`:
 
 ```powershell
 node scripts/install.mjs --verify
@@ -113,7 +113,9 @@ node scripts/install.mjs --rollback
 node scripts/install.mjs --uninstall
 ```
 
-Use the same profile and core-home flags as the original install. The manifest supplies the skill directory and instruction file for verification, rollback, and uninstall. `--upgrade` updates managed files that are unchanged since the last install, preserves modified files, keeps the components recorded in the manifest by default, and runs the legacy-home token migration. `--rollback` restores the latest transaction, and `--recover` repairs an interrupted transaction. `--component core|skills|instructions` and `--skill <id>` restrict an install, upgrade, or uninstall.
+Use the same profile and core-home flags as the original install. The host manifest supplies the skill directory and instruction file for verification, rollback, and uninstall, while the core manifest covers the files shared by every installed agent. `--upgrade` updates managed files that are unchanged since the last install, preserves modified files, keeps the components recorded in the manifest by default, and runs the legacy-home token migration. `--rollback` restores the latest transaction, and `--recover` repairs an interrupted transaction. `--component core|skills|instructions` and `--skill <id>` restrict an install, upgrade, or uninstall.
+
+Installing Codex and Claude Code into the same home now gives them one shared `~/.ncbpower` core and two independent host manifests, skill directories, and transactions. Uninstalling or rolling back one host keeps the shared core while another host still uses it; removing the core explicitly is refused in that state. A pre-2.3.0 combined schema-1 manifest is split on the next mutating operation, with the original kept as `.ncbpower-install.legacy-v1.json`.
 
 Existing payload files and skill directories are treated as a **safe merge**: missing files and skills are added, while existing ones are skipped. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected: they are created when missing but never replaced, even with `--force`. The installer refuses to write through symbolic links below the core, skill, or instruction roots. For Claude Code, Codex, and generic installs, an existing host instruction file is never replaced: the installer appends or refreshes a managed NCBPOWER block and backs the file up first. DSH's default core `AGENTS.md` is a payload file and follows payload rules. Use `--upgrade` to update managed files that are unchanged while preserving edits, or `--force` to replace other payload files or skill directories and to refresh a block after review. To target a custom DSH home:
 
@@ -142,7 +144,7 @@ This route does not install the NCBPOWER core, project bootstrap, memory templat
 | `codex` | `~/.ncbpower/` | Managed block in `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | `generic` | `--core-home` or `~/.ncbpower/` | Managed block in the file named by `--instructions-file` | The directory named by `--skills-dir` |
 
-The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, the governance engine, the default policy, the skill registry and router, the context loader, the Memory 2.0 tools, the optional DSH governance integration, the routing adapter guidance, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases. The installer also maintains `<core-home>/.ncbpower-install.json` and transaction records under `<core-home>/.ncbpower-transactions/`.
+The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, the governance engine, the default policy, the skill registry and router, the context loader, the Memory 2.0 tools, the optional DSH governance integration, the routing adapter guidance, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases. The installer also maintains `<core-home>/.ncbpower-install.json` for the shared core, `<core-home>/.ncbpower-install.hosts/` for per-host manifests, and transaction records under `<core-home>/.ncbpower-transactions/`.
 
 The managed block is delimited by:
 
@@ -158,7 +160,7 @@ Backups go to:
 
 - `<core-home>/.ncbpower-backups/<timestamp>/` for payload files and skill directories;
 - `<instruction-file>.ncbpower-backup-<timestamp>` for an instruction file;
-- `<core-home>/.ncbpower-install.json` for the installation manifest, and `<core-home>/.ncbpower-transactions/<id>/` for the transaction journal, manifest snapshot, and uninstall snapshots. These installer records remain after uninstall so a later `--rollback` can restore the uninstalled state.
+- `<core-home>/.ncbpower-install.json` for the shared core manifest, `<core-home>/.ncbpower-install.hosts/host-<id>.json` for each host manifest, and `<core-home>/.ncbpower-transactions/core/<id>/` or `<core-home>/.ncbpower-transactions/hosts/<host-id>/<id>/` for the transaction journal, manifest snapshot, and uninstall snapshots. These installer records remain after uninstall so a later `--rollback` can restore the uninstalled state.
 
 DSH keeps the v1 layout by default: its core is `~/.dsh`. Claude Code, Codex, and generic agents use the shared `~/.ncbpower` core. See [INSTALL.md](INSTALL.md) for the full installation, update, verification, and rollback instructions.
 
@@ -188,7 +190,7 @@ The package contains:
 | NCBPOWER custom (including the `skill-scout` DSH plugin) | 1 | MIT |
 | NCBPOWER compatibility aliases | 6 | MIT |
 
-The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md), [core/skills-registry.json](core/skills-registry.json), and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). Third-party attribution and license texts are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). The Impeccable skill's script references are agent-relative (`<skill-base-dir>/scripts`), and its optional DeepSeek Harness hook bundle remains in the skill folder. The NCBPOWER-authored `skill-scout` skill packages an optional DSH plugin at `skills/skill-scout/dsh-plugin/` with a deterministic `skill_route` tool, an optional catalog-only routing child, and a scoped guard.
+The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md), [core/skills-registry.json](core/skills-registry.json), and [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md). Third-party attribution and license texts are in [THIRD_PARTY.md](THIRD_PARTY.md) and [licenses/](licenses/). The Impeccable skill's script references are agent-relative (`<skill-base-dir>/scripts`), and its optional DeepSeek Harness hook bundle remains in the skill folder. The NCBPOWER-authored `skill-scout` skill packages an optional DSH plugin at `skills/skill-scout/dsh-plugin/` with a deterministic `skill_route` tool, an optional routing-only child with no skill catalog or loader, and a self-scoped guard.
 
 ## Registry and skill routing
 
@@ -198,6 +200,7 @@ The deterministic router reads only registry metadata. It returns one primary sk
 
 ```powershell
 node "<core-home>/scripts/ncbpower.mjs" registry validate
+node "<core-home>/scripts/ncbpower.mjs" registry verify --skills-dir "<skills-dir>"
 node "<core-home>/scripts/ncbpower.mjs" route --task "Review this Rust code for unsafe" --json
 ```
 
@@ -227,7 +230,7 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 
 ## Benchmarks and supply-chain checks
 
-The deterministic benchmark runs a fixed routing fixture (27 recommendation cases, 2 no-match cases, and 2 alias cases), a 29-case governance fixture over five groups, and two skills at context levels 0–3. It writes a machine-readable report with the registry hash, fixture results, approval interruptions, and security-regression counts.
+The deterministic benchmark runs a fixed routing fixture (27 recommendation cases, 2 no-match cases, and 2 alias cases), 174 generated perturbations of those briefs, a 28-case Arabic/French/English/mixed routing fixture, a 29-case governance fixture over five groups, and two skills at context levels 0–3. It writes a machine-readable report with the registry hash, fixture results, approval interruptions, and security-regression counts. `--performance` adds measured routing and context latency samples.
 
 ```powershell
 npm run benchmark
@@ -237,7 +240,7 @@ node scripts/benchmark.mjs --json --out benchmark-report.json
 
 A provider run is opt-in. `--provider mock` reads recorded responses from `benchmarks/mock-provider.json`; it is a fixture, not a model, and deliberately includes errors to show that differences are measured. `--provider external` refuses to run unless `--allow-provider`, `--provider-command`, and `--provider-model` are supplied. The external wrapper is a local Node.js script that receives the routing tasks as JSON on stdin and returns predictions as JSON on stdout. The report records the provider name, model, redacted config, config hash, and results, but not raw task text.
 
-No real-provider or network benchmark is run by this repository's tests. The supply-chain suite checks that the package has no runtime or development dependencies, keeps the Node.js 18 floor, and that installed runtime, installer, and registry-builder sources do not import network modules, call `fetch`, or import `node:child_process`. See [BENCHMARK.md](BENCHMARK.md) for fixtures, commands, recorded results, and limitations, and [SECURITY.md](SECURITY.md) for the supply-chain scope.
+No real-provider or network benchmark is run by this repository's tests. The supply-chain suite checks that the package and bundled manifests have no dependencies, keeps the Node.js 18 floor, guards the installed runtime, installer, registry builder, and audit script against network/process imports, verifies registry skill trees, and audits source licenses, provenance pins, and static third-party script capabilities. See [BENCHMARK.md](BENCHMARK.md) for fixtures, recorded results, and live-validation limits, and [SECURITY.md](SECURITY.md) for the supply-chain scope.
 
 ## Documentation
 
@@ -263,7 +266,7 @@ No real-provider or network benchmark is run by this repository's tests. The sup
 - **One host-neutral core, thin adapters.** The constitution, memory, templates, and skills do not depend on one agent. Profiles only choose paths and the native instruction file.
 - **Local by default.** No server, database, hosted control plane, or telemetry.
 - **Safe install.** Existing payload files and skill directories are preserved unless the user explicitly asks to replace them. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected and are never replaced. Linked target paths are refused. A separate host instruction file is never replaced; only the managed block is appended or refreshed, with a backup. DSH's direct core `AGENTS.md` is a payload file and follows payload rules.
-- **Recoverable installation.** The installer records every managed target operation in a transaction journal before mutating the target, and writes a manifest of roots, components, instruction metadata (including the managed-block SHA-256), package version, files, and SHA-256 hashes. A handled failure rolls back automatically; `--rollback` restores an earlier transaction; `--recover` repairs the newest interrupted transaction; `--verify` reports drift. Upgrade preserves managed files that the manifest shows as user-modified.
+- **Recoverable installation.** The installer records every managed target operation in a transaction journal before mutating the target, and writes a shared core manifest plus one manifest per host with roots, components, instruction metadata (including the managed-block SHA-256), package version, files, and SHA-256 hashes. A handled failure rolls back automatically; `--rollback` restores an earlier transaction; `--recover` repairs the newest interrupted transaction; `--verify` reports drift. Upgrade preserves managed files that the manifest shows as user-modified.
 - **Portable project instructions.** `AGENTS.md` is canonical. The core tells any agent to read `AGENTS.md` and `CLAUDE.md` even when the host uses a different project instruction filename.
 - **Explicit approval.** The model can discover all active skills but must explain and request approval before loading one.
 - **One primary skill per stage.** Overlapping design or engineering skills are not stacked.
@@ -275,25 +278,26 @@ No real-provider or network benchmark is run by this repository's tests. The sup
 - **English repository, user's language at runtime.** Documentation and custom instructions are English; the installed agent follows the user's language.
 - **Two install routes.** The full installer governs a session; the Agent Skills CLI can install only the skill catalog where that is enough.
 - **No runtime dependencies, no hidden network.** The package is private and dependency-free; its tests use local fixtures and never call a provider. Provider benchmarks require explicit authorization and a local wrapper.
-- **Measured, not asserted.** The benchmark records routing, approval, context-cost, and security-regression numbers against the generated registry, and the supply-chain tests guard the installed surface against network and process imports.
+- **Measured, not asserted.** The benchmark records routing, generated robustness, multilingual, approval, context-cost, latency, and security-regression numbers against the generated registry, and the supply-chain audit guards the installed surface against network/process imports and checks third-party script capabilities.
 
 ## Limitations
 
-- Compatibility is instruction-level. The repository tests verify the installed layout and files; they do not launch DSH, Claude Code, Codex, or another host. The host must load its instruction file and follow it.
+- Compatibility is instruction-level. The automated tests verify the installed layout and files; they do not launch DSH, Claude Code, Codex, or another host. A separate manual DSH run is recorded in [BENCHMARK.md](BENCHMARK.md); Claude Code live completion was blocked by account credit and Codex was unavailable. The host must load its instruction file and follow it.
 - The built-in profiles cover DSH, Claude Code, and Codex. Other hosts use the generic profile with a valid instruction file and skill directory, or the skills-only CLI. An agent whose global rules live only in a settings UI needs that block pasted into the UI.
 - The automatic project bootstrap requires an agent that can run the installed Node.js script. An agent with no shell can still read the constitution and follow its rules, but it cannot create the project bootstrap files itself.
 - The approval gate is a written policy, not an operating-system sandbox or a hard technical lock. It reduces variance; it is not a security boundary. The optional DSH governance plugin adds a local tool-path check when it is installed and enabled, but it is not a sandbox either.
 - The optional `skill-scout` DSH plugin adds a deterministic `skill_route` tool, an optional routing child, and a scoped guard. The guard is tested with simulated Host handlers but was not live-enabled in a DSH profile. Hosts that do not install the plugin use the CLI or keep the standard proposal gate.
-- The router is deterministic but heuristic. Its confidence is not a probability, and its fixed fixture is small. It cannot validate the local project's actual stack, files, or permissions beyond the brief and optional hints.
-- The benchmark is a fixed, authored fixture suite, not a representative sample of all tasks. The recorded mock provider is fixture data, not a model, and deliberately includes wrong predictions. No real model or external provider was run for this release. The external-provider path sends the fixture tasks to a local wrapper the user supplies; it is an authorization gate, not a sandbox or a network policy.
-- Supply-chain guards are static checks of the repository's own source and dependency manifests. They are not a vulnerability scanner, a signature, and they do not audit third-party skill code or the skills' optional scripts.
+- The router is deterministic but heuristic. Its confidence is not a probability, and its curated fixtures and generated perturbations are not a broad accuracy sample. It cannot validate the local project's actual stack, files, or permissions beyond the brief and optional hints.
+- The benchmark uses authored and generated fixtures, not a representative sample of all tasks. The recorded mock provider is fixture data, not a model, and deliberately includes wrong predictions. One manual DSH run used `deepseek-v4-flash` and is recorded in [BENCHMARK.md](BENCHMARK.md); Claude Code live completion was blocked by account credit and Codex was unavailable. The external-provider path sends the base fixture tasks to a local wrapper the user supplies; it is an authorization gate, not a sandbox or a network policy.
+- Supply-chain and third-party checks are static metadata, integrity, and capability scans. They are not a vulnerability scanner or a signature; they report script capabilities and provenance, not whether upstream code is safe.
 - Project bootstrap framework and workspace detection is best-effort manifest/name detection. It does not validate that a framework is installed or infer one from arbitrary source files; review the generated instructions before relying on them.
 - The registry's risk labels and integrity hashes are local author-assigned evidence, not a signature, a vulnerability scan, or a runtime sandbox. The Cloudflare Security Audit snapshot remains unpinned.
 - The context loader is a local CLI/library. It is not automatically invoked by the DSH routing child or the host tool pipeline; the approval gate still precedes it. Token counts are byte-derived estimates, not tokenizer measurements, and reference ranking is lexical.
 - Memory conflicts are detected with a lexical polarity heuristic; review the evidence before editing. The manifest is local integrity evidence, not a signature, and lexical retrieval is not semantic search.
 - Host-level governance is implemented only for DSH in this release, and only when the optional `ncbpower-governance` plugin is installed and enabled. Claude Code, Codex, and generic hosts can use the `ncbpower` CLI and the instruction gate, but have no tool-hook integration here.
 - Automatic project bootstrap is triggered by agent instructions, not by a background filesystem watcher.
-- The installation manifest and transaction journals are local integrity and recovery records, not signatures. `--rollback` defaults to the latest transaction that is not already rolled back; rolling an older transaction requires `--force`. The installer keeps backups and transaction records after uninstall so the uninstall can itself be rolled back.
+- The core/host manifests and transaction journals are local integrity and recovery records, not signatures. `--rollback` defaults to the latest transaction for the current host that is not already rolled back; rolling an older transaction requires `--force`. The installer keeps backups and transaction records after uninstall so the uninstall can itself be rolled back. Uninstall or rollback of one host preserves the shared core while another host manifest references it.
+- Shared core upgrades are performed by the host upgrade that runs them. Other host skill directories are not automatically upgraded with it; upgrade each installed host after a release that changes skill or core content.
 - `--force` remains an explicit destructive update: it replaces non-protected managed files and skill directories after backup, including local edits that have not been preserved with `--upgrade`. `--uninstall` preserves protected user data and, without `--force`, modified managed files.
 - Installation targets that contain symbolic links below the core, skill, or instruction roots are refused. Replace the linked target with a real directory or file before installing.
 - Upstream Impeccable/Taste hooks and provider plugins are not activated by the installer. Their skill files are included, and some skill folders may contain upstream plugin files; the Impeccable skill includes an optional DSH hook bundle. Follow each upstream README for optional integration.
@@ -307,7 +311,7 @@ No real-provider or network benchmark is run by this repository's tests. The sup
 npm test
 ```
 
-The test command runs the installer, governance, DSH integration, registry, router, Skill Scout plugin, context, memory, benchmark, and supply-chain suites. The suite currently has **78 tests**. It checks help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, framework and workspace detection, generated project files, the Claude Code profile, the Codex profile, the generic profile, manifest contents and hashes, verification, upgrade adoption and replacement, legacy-token migration, selective component and skill operations, rollback, interrupted-transaction recovery, uninstall preservation, injected-failure rollback, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry integrity and freshness, deterministic routing fixtures, confidence and uncertainty, aliases, cache invalidation, host adapters, the routing tool and guard handlers, context levels 0–3, budgets, reference ranking, duplicate blocks, memory layers, manifests, lexical retrieval, conflicts, secret scanning, safe migration, deterministic benchmark repeatability, recorded-mock and guarded external-provider paths, zero-dependency and imported-network/process guards, and a project root reached through a symlink. The tests do not need network access and do not launch a real agent host. CI runs the suite on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
+The test command runs the installer, governance, DSH integration, registry, router, Skill Scout plugin, context, memory, benchmark, and supply-chain suites. The suite currently has **96 tests**. It checks help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, framework and workspace detection, generated project files, the Claude Code profile, the Codex profile, the generic profile, split core/host manifest contents and hashes, Codex + Claude Code co-installation, upgrade/uninstall/rollback isolation, legacy migration, verification, upgrade adoption and replacement, legacy-token migration, selective component and skill operations, rollback, interrupted-transaction recovery, uninstall preservation, injected-failure rollback, managed instruction blocks, four policy modes, the balanced default, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry freshness, skill-tree integrity verification, multilingual routing and no-match behavior, confidence and uncertainty, aliases, cache invalidation, host adapters, the routing tool and guard handlers, lead-agent continuation after no-match, context levels 0–3, budgets, reference ranking, duplicate blocks, memory layers, manifests, lexical retrieval in Arabic/French/English/mixed text, conflicts, secret scanning, safe migration, deterministic benchmark repeatability, generated robustness and extended multilingual fixtures, optional latency samples, recorded-mock and guarded external-provider paths, zero-dependency and imported-network/process guards, the supply-chain audit, third-party script capability scanning, and a project root reached through a symlink. The tests do not need network access and do not launch a real agent host. CI runs the suite on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
 
 ## License
 
@@ -335,9 +339,9 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 │  ├─ lib/text.mjs      # shared tokenizer/stemmer
 │  ├─ config/governance.policy.json
 │  └─ integrations/     # optional DSH governance and routing adapter guidance
-├─ benchmarks/   # routing, governance, context, and recorded-mock fixtures
+├─ benchmarks/   # routing, extended multilingual, governance, context, and recorded-mock fixtures
 ├─ registry/     # sources.json, taxonomy.json
-├─ scripts/      # transactional installer, registry builder, benchmark runner
+├─ scripts/      # transactional installer, registry builder, benchmark runner, supply-chain audit
 ├─ skills/       # 81 active skills + 6 retired aliases
 ├─ licenses/     # third-party license texts
 ├─ tests/        # installer, governance, DSH, registry, router, plugin, context, memory, benchmark, supply chain

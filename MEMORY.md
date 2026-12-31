@@ -37,7 +37,7 @@ The manifest is a local integrity record, not a signature. It does not prevent a
 
 ## Lexical retrieval
 
-`memory search` splits Markdown into heading sections (and bounded paragraph chunks) and ranks them with a deterministic BM25-style lexical score. Results include the layer, path, heading, start/end lines, score, matched terms, and chunk text. There is no embedding model and no network call.
+`memory search` splits Markdown into heading sections (and bounded paragraph chunks) and ranks them with a deterministic BM25-style lexical score. It uses the shared Unicode tokenizer and Arabic/French/English concept aliases, so queries and matching memory text can use any of those languages or a mix. Results include the layer, path, heading, start/end lines, score, matched terms, and chunk text. There is no embedding model and no network call.
 
 ```powershell
 node "<core-home>/scripts/ncbpower.mjs" memory search --query "skill approval" --limit 5

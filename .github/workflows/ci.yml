@@ -29,6 +29,10 @@ jobs:
         run: node scripts/build-registry.mjs --check
       - name: Validate skill registry
         run: node core/scripts/ncbpower.mjs registry validate
+      - name: Verify skill-tree integrity against the registry
+        run: node core/scripts/ncbpower.mjs registry verify --skills-dir skills
+      - name: Audit supply chain and third-party skills
+        run: node scripts/audit-supply-chain.mjs
       - name: Smoke-test deterministic routing
         run: node core/scripts/ncbpower.mjs route --task "Review this Rust code for unsafe" --json
       - name: Smoke-test progressive context

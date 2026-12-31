@@ -60,6 +60,24 @@ test("the deterministic benchmark is repeatable and covers routing, governance, 
   assert.equal(first.routing.skillBodiesLoaded, 0);
   assert.deepEqual(first.routing.failures, []);
 
+  assert.equal(first.routingRobustness.caseCount, 174);
+  assert.equal(first.routingRobustness.recommendCases, 162);
+  assert.equal(first.routingRobustness.primaryCorrect, 162);
+  assert.equal(first.routingRobustness.noMatchCases, 12);
+  assert.equal(first.routingRobustness.noMatchCorrect, 12);
+  assert.equal(first.routingRobustness.metadataOnly, true);
+  assert.deepEqual(first.routingRobustness.failures, []);
+
+  assert.equal(first.routingExtended.caseCount, 28);
+  assert.equal(first.routingExtended.recommendCases, 24);
+  assert.equal(first.routingExtended.primaryCorrect, 24);
+  assert.equal(first.routingExtended.noMatchCases, 4);
+  assert.equal(first.routingExtended.noMatchCorrect, 4);
+  assert.equal(first.routingExtended.metadataOnly, true);
+  assert.deepEqual(first.routingExtended.failures, []);
+  assert.match(first.fixtures.routingExtended, /^[a-f0-9]{64}$/);
+  assert.equal("performance" in first, false);
+
   assert.equal(first.governance.caseCount, 29);
   assert.equal(first.governance.decisionCorrect, 29);
   assert.equal(first.governance.decisionAccuracy, 1);
@@ -76,6 +94,19 @@ test("the deterministic benchmark is repeatable and covers routing, governance, 
     for (let index = 1; index < testCase.levels.length; index += 1) {
       assert.ok(testCase.levels[index].usedTokens >= testCase.levels[index - 1].usedTokens);
     }
+  }
+});
+
+test("latency measurements are optional and report sample counts", () => {
+  const report = runBenchmark({ performance: true });
+  assert.ok(report.performance);
+  assert.equal(report.performance.routing.samples, 145);
+  assert.equal(report.performance.extendedRouting.samples, 84);
+  assert.equal(report.performance.context.samples, 24);
+  for (const section of [report.performance.routing, report.performance.extendedRouting, report.performance.context]) {
+    assert.ok(section.totalMs >= 0);
+    assert.ok(section.meanMs >= 0);
+    assert.ok(section.p95Ms >= 0);
   }
 });
 

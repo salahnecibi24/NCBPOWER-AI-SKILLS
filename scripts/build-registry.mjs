@@ -1,23 +1,23 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   REGISTRY_SCHEMA_VERSION,
   computeRegistryHash,
   validateRegistry,
 } from "../core/lib/registry/registry.mjs";
+import {
+  sha256File,
+  treeIntegrityFromFiles,
+  walkSkillFiles,
+} from "../core/lib/registry/integrity.mjs";
 
 const SCRIPT_EXTENSIONS = new Set([".sh", ".ps1", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl"]);
 const RISK_VALUES = new Set(["low", "medium", "high", "critical"]);
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, ""));
-}
-
-function sha256File(filePath) {
-  return createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
 function parseScalar(value) {
@@ -73,38 +73,11 @@ function parseFrontmatter(text) {
   return data;
 }
 
-function walkFiles(directory, relative = "") {
-  const result = [];
-  const entries = fs.readdirSync(path.join(directory, relative), { withFileTypes: true })
-    .sort((left, right) => left.name.localeCompare(right.name));
-  for (const entry of entries) {
-    const next = relative ? `${relative}/${entry.name}` : entry.name;
-    const absolute = path.join(directory, next);
-    if (entry.isSymbolicLink()) {
-      throw new Error(`symbolic link inside a skill is not supported by the registry: ${absolute}`);
-    }
-    if (entry.isDirectory()) {
-      result.push(...walkFiles(directory, next));
-    } else if (entry.isFile()) {
-      result.push({ path: next, bytes: fs.statSync(absolute).size, absolute });
-    }
-  }
-  return result;
-}
-
 function isScript(relativePath) {
   const segments = relativePath.split("/");
   if (segments.length > 1 && segments[0] === "scripts") return true;
   if (segments.length !== 1) return false;
   return SCRIPT_EXTENSIONS.has(path.extname(relativePath).toLowerCase());
-}
-
-function treeIntegrity(files) {
-  const digest = createHash("sha256");
-  for (const file of files) {
-    digest.update(`${file.path}\0${sha256File(file.absolute)}\n`);
-  }
-  return digest.digest("hex");
 }
 
 function validateSourceAndTaxonomy(root, directories, sources, taxonomy) {
@@ -214,7 +187,7 @@ export function buildRegistry(options = {}) {
       if (!taxonomy.vocabulary.stack.includes(stack)) throw new Error(`${skillId} uses unknown stack "${stack}"`);
     }
 
-    const files = walkFiles(directory);
+    const files = walkSkillFiles(directory);
     const referenceFiles = files
       .filter((file) => file.path !== "SKILL.md" && file.path.toLowerCase().endsWith(".md"))
       .map((file) => ({ path: file.path, bytes: file.bytes }));
@@ -267,7 +240,7 @@ export function buildRegistry(options = {}) {
       },
       integrity: {
         skillMdSha256: sha256File(skillFile),
-        treeSha256: treeIntegrity(files),
+        treeSha256: treeIntegrityFromFiles(files),
         fileCount: files.length,
       },
       references: referenceFiles,

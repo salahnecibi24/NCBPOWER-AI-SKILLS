@@ -74,7 +74,7 @@ node scripts/install.mjs --agent generic `
 
 Start a new agent session after installation so the instruction file is reloaded.
 
-After installation, the manifest at `<core-home>/.ncbpower-install.json` powers maintenance. Use the same profile and core-home flags as the original install:
+After installation, the shared core manifest at `<core-home>/.ncbpower-install.json` and one host manifest under `<core-home>/.ncbpower-install.hosts/` power maintenance. Use the same profile and core-home flags as the original install:
 
 ```powershell
 node scripts/install.mjs --verify
@@ -84,7 +84,7 @@ node scripts/install.mjs --rollback
 node scripts/install.mjs --uninstall
 ```
 
-`--verify` checks managed file hashes and the managed instruction-block hash. `--upgrade` replaces only managed files that are unchanged from the manifest and preserves modified files. `--rollback` restores the latest transaction; `--recover` restores the newest interrupted one. `--uninstall` removes managed targets while preserving protected user data and, without `--force`, modified managed files. See [Modes](#modes), [Updating](#updating), and [Rollback and uninstall](#rollback-and-uninstall).
+`--verify` checks the shared core and the current host's managed file hashes and instruction-block hash. `--upgrade` replaces only managed files that are unchanged from the manifests and preserves modified files. `--rollback` restores the latest matching transaction; `--recover` restores the newest interrupted one. `--uninstall` removes managed targets while preserving protected user data and, without `--force`, modified managed files. See [Modes](#modes), [Updating](#updating), and [Rollback and uninstall](#rollback-and-uninstall).
 
 ### Custom DSH home
 
@@ -111,7 +111,7 @@ The core contains:
 - `scripts/bootstrap-project.mjs` — deterministic project bootstrap.
 - `scripts/ncbpower.mjs` — local governance, registry, and routing CLI.
 - `lib/governance/` — policy, risk, approval, audit, and engine modules.
-- `lib/registry/` — registry validation, deterministic router, and host adapter formatters.
+- `lib/registry/` — registry validation, skill-tree integrity verification, deterministic router, and host adapter formatters.
 - `lib/context/` — progressive context loader, budgets, and duplicate-instruction detection.
 - `lib/memory/` — memory layers, manifests, retrieval, conflicts, secret scanning, and migration.
 - `lib/text.mjs` — shared tokenization and stemming.
@@ -120,10 +120,13 @@ The core contains:
 - `integrations/dsh-governance/` — optional DSH Host plugin; copied but not enabled.
 - `integrations/skill-routing/` — routing adapter guidance for DSH, Claude Code, Codex, and generic hosts.
 
-The installer also maintains two records under the core home:
+The installer also maintains records under the core home:
 
-- `.ncbpower-install.json` — schema version, package version, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and every managed file with its SHA-256 and source path;
-- `.ncbpower-transactions/<id>/` — a transaction header, append-only event log, manifest snapshot, and uninstall snapshots.
+- `.ncbpower-install.json` — the shared **core** manifest: schema version, package version, roots, components, registry hash, and every managed core file with its SHA-256 and source path;
+- `.ncbpower-install.hosts/host-<instruction-hash>.json` — one **host** manifest per agent instruction file: agent profile, roots, components, instruction metadata including the managed-block SHA-256, and every managed skill file;
+- `.ncbpower-transactions/core/<id>/` and `.ncbpower-transactions/hosts/<host-id>/<id>/` — a transaction header, append-only event log, manifest snapshot, and uninstall snapshots.
+
+The shared core is recorded once. Codex and Claude Code can both install against the same `<core-home>` without sharing a manifest, skill directory, or transaction history. Uninstalling or rolling back one host keeps the core while another host manifest still references it; an explicit `--component core` uninstall or a core rollback is refused in that state. A combined schema-1 manifest from an earlier release is split on the next mutating operation, with the original kept as `<core-home>/.ncbpower-install.legacy-v1.json`.
 
 The skill directory contains **87 skill directories**: **81 active skills** and **6 retired compatibility aliases**. The optional DSH plugin inside `skills/skill-scout/dsh-plugin/` is copied with its skill but is not enabled by this installer; enable it separately from DSH **Plugins**.
 
@@ -152,8 +155,9 @@ DSH's default install does not use a managed block; its core `AGENTS.md` is the 
 
 - Payload and skill backups: `<core-home>/.ncbpower-backups/<timestamp>/`.
 - Instruction-file backups: `<instruction-file>.ncbpower-backup-<timestamp>`.
-- Installation manifest: `<core-home>/.ncbpower-install.json`.
-- Transaction records: `<core-home>/.ncbpower-transactions/<id>/`.
+- Core manifest: `<core-home>/.ncbpower-install.json`.
+- Host manifests: `<core-home>/.ncbpower-install.hosts/host-<id>.json`.
+- Transaction records: `<core-home>/.ncbpower-transactions/core/<id>/` and `<core-home>/.ncbpower-transactions/hosts/<host-id>/<id>/`.
 
 The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` or `--upgrade` applies; existing instruction content outside the managed block is never removed. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected user data or configuration: they are never replaced, including under `--force`, and are therefore not part of the forced backup set.
 
@@ -209,7 +213,7 @@ node scripts/install.mjs --agent claude-code --upgrade
 - legacy `{{CORE_HOME}}` and `{{DSH_HOME}}` tokens in installed core files and memory are migrated, with backups, before the update;
 - the managed instruction block is refreshed.
 
-If no manifest exists, `--upgrade` adopts an existing installation: matching files are recorded in a new manifest and differing files are preserved. Review the output and run `--upgrade` again, or use `--force`, to replace the differing files. When a manifest exists, `--upgrade` defaults to the components recorded in it; `--component` and `--skill` restrict an upgrade to selected components or skills, and can also add a component that was not installed before.
+If no manifest exists, `--upgrade` adopts an existing installation: matching files are recorded in the applicable core or host manifest and differing files are preserved. Review the output and run `--upgrade` again, or use `--force`, to replace the differing files. When manifests exist, `--upgrade` defaults to the components recorded in them; `--component` and `--skill` restrict an upgrade to selected components or skills, and can also add a component that was not installed before. A host upgrade changes its own manifest and, when needed, the shared core; it does not rewrite another host's instruction file or skill directory.
 
 ### Selective install and update
 
@@ -220,18 +224,18 @@ node scripts/install.mjs --upgrade --component core
 node scripts/install.mjs --uninstall --skill tdd
 ```
 
-The components are `core`, `skills`, and `instructions`. `--component` accepts a repeated or comma-separated list. `--skill` accepts repeated or comma-separated skill ids. When `--skill` is given without `--component`, only the skills component is selected. Each maintenance action uses the manifest to find the other paths, so the same `--agent`, `--home`, or `--core-home` that located the installation is enough. For the DSH direct profile, the instruction file is the core `AGENTS.md`; use `--component core` rather than `--component instructions`.
+The components are `core`, `skills`, and `instructions`. `--component` accepts a repeated or comma-separated list. `--skill` accepts repeated or comma-separated skill ids. When `--skill` is given without `--component`, only the skills component is selected. Each maintenance action uses the core manifest and the current host manifest to find the other paths, so the same `--agent`, `--home`, or `--core-home` that located the installation is enough. For the DSH direct profile, the instruction file is the core `AGENTS.md`; use `--component core` rather than `--component instructions`.
 
 ### Transactions and recovery
 
-Every managed target operation is appended to `<core-home>/.ncbpower-transactions/<id>/events.jsonl` before the target is changed. The transaction header records the action, status, package version, roots, event-log name, and a manifest snapshot. A handled error rolls the transaction back. If the process is interrupted, the next install or uninstall refuses to continue until you run:
+Every managed target operation is appended to the relevant `<core-home>/.ncbpower-transactions/core/<id>/events.jsonl` or `<core-home>/.ncbpower-transactions/hosts/<host-id>/<id>/events.jsonl` before the target is changed. The transaction header records the scope, operation id, agent/host id, action, status, package version, roots, event-log name, and a manifest snapshot. A handled error rolls the transaction back. If the process is interrupted, the next install or uninstall refuses to continue until you run:
 
 ```powershell
 node scripts/install.mjs --recover
 node scripts/install.mjs --rollback --transaction-id <id>
 ```
 
-`--recover` rolls back the newest transaction in `in-progress` or `rollback-failed` state. `--rollback` targets the latest transaction that is not already rolled back; use `--transaction-id` for a specific one, and add `--force` before rolling back an older transaction while newer ones are active. Backups and transaction records are retained after rollback and uninstall so the action can be reversed. They are local recovery evidence, not signatures.
+`--recover` rolls back the newest transaction in `in-progress` or `rollback-failed` state. `--rollback` targets the latest transaction for the current host that is not already rolled back; use `--transaction-id` for a specific one, and add `--force` before rolling back an older transaction while newer ones are active. When another host manifest still references the shared core, rolling back a host transaction leaves the core in place; rolling back a core transaction is refused. Backups and transaction records are retained after rollback and uninstall so the action can be reversed. They are local recovery evidence, not signatures.
 
 ## Custom paths and shared cores
 
@@ -249,7 +253,7 @@ node scripts/install.mjs --rollback --transaction-id <id>
 
 Claude Code and Codex share `~/.ncbpower` by default. To share a core between DSH and another profile, use the same `--core-home` for both. For DSH, the installer writes the managed block into its instruction file when the core is elsewhere. If `~/.dsh/AGENTS.md` already contains an older full NCBPOWER constitution, back it up and remove the old full copy before switching layout, or those rules will remain next to the managed block.
 
-An installation manifest is bound to the `coreHome`, `skillsDir`, and `instructionFile` paths it records. Installation and upgrade refuse a different target layout for the same core home; use a different core home, or review and remove the manifest before deliberately relocating the installation.
+A host manifest is bound to the `coreHome`, `skillsDir`, and `instructionFile` paths it records, and the core manifest is bound to `coreHome`. Installation and upgrade refuse a different target layout for the same core home or instruction file. Two instruction files cannot claim the same skill directory; use separate skill directories, a different core home, or review and remove the conflicting manifest before deliberately relocating the installation.
 
 The generic profile is the extension point for other agents. The installer validates that the instruction file is a file and that the skill directory is a directory (or absent). It then installs the core and skills and updates the instruction file.
 
@@ -265,7 +269,7 @@ It also refuses a core home and skill directory that are the same path, refuses 
 
 ## Verify the installation
 
-Run the manifest check first. It compares every non-protected managed file with its recorded SHA-256 and compares the managed instruction block with its recorded block hash; it exits non-zero on drift.
+Run the manifest check first. It compares every non-protected managed file in the shared core and the current host with its recorded SHA-256 and compares the managed instruction block with its recorded block hash; it exits non-zero on drift.
 
 ```powershell
 node scripts/install.mjs --verify
@@ -273,7 +277,7 @@ node scripts/install.mjs --agent claude-code --verify
 node scripts/install.mjs --list-transactions
 ```
 
-Use `--verify` for a changed or missing file report. To inspect the action history, use `--list-transactions`; each line shows the transaction id, status, action, timestamp, operation count, and package version.
+Use `--verify` for a changed or missing file report. To inspect the action history, use `--list-transactions`; each line shows the transaction id, status, action, scope/agent, timestamp, operation count, and package version.
 
 1. Confirm the files exist. For DSH:
 
@@ -397,12 +401,12 @@ node scripts/install.mjs --uninstall --component core
 node scripts/install.mjs --uninstall --skill tdd
 ```
 
-- `--rollback` restores the latest transaction that is not already rolled back. `--transaction-id` selects a specific transaction; rolling back an older transaction while newer ones are active requires `--force`.
+- `--rollback` restores the latest transaction for the current host that is not already rolled back. `--transaction-id` selects a specific transaction; rolling back an older transaction while newer ones are active requires `--force`. A host rollback leaves the shared core in place while another host references it; a core rollback is refused in that state.
 - `--recover` restores the newest transaction left in `in-progress` or `rollback-failed` state.
-- `--uninstall` removes only files recorded in the manifest. Protected user data (`memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json`) is preserved. A managed file that differs from its manifest hash is preserved unless `--force` is passed.
+- `--uninstall` removes only files recorded in the core and current host manifests. Protected user data (`memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json`) is preserved. A managed file that differs from its manifest hash is preserved unless `--force` is passed. The shared core is kept while any other host manifest still exists; an explicit `--component core` uninstall is refused.
 - The managed instruction block is removed from a host instruction file while content outside the block is preserved. A file created only for the managed block is deleted when it becomes empty. The core `AGENTS.md` of the DSH direct profile is a core file and follows core-file rules.
-- `--component` and `--skill` restrict removal. The manifest keeps entries for components that were not selected for removal.
-- Backups, transaction journals, the manifest used for rollback, and uninstall snapshots remain after uninstall. A later `--rollback` can restore the uninstalled state.
+- `--component` and `--skill` restrict removal. The manifests keep entries for components or hosts that were not selected for removal.
+- Backups, transaction journals, the manifests used for rollback, and uninstall snapshots remain after uninstall. A later `--rollback` can restore the uninstalled state.
 - Start a new agent session after a rollback or uninstall.
 
 If you need to restore an individual file by hand, the backups are in `<core-home>/.ncbpower-backups/<timestamp>/`; a host instruction file backup is next to the file as `<instruction-file>.ncbpower-backup-<timestamp>`.

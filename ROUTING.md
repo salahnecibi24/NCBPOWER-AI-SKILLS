@@ -30,6 +30,18 @@ Task signals come from deterministic regexes for plan, specify, implement, revie
 
 Stack detection covers Rust/Cargo, Java/Maven/Gradle, React Native/Expo, React, Swift/iOS, Android/Kotlin, macOS, web/frontend, mobile, CLI, database, embedded, HTTP/network, API, FFI, DSH, OpenSpec, and Apple. The task type and stack can be overridden or extended with CLI or tool hints.
 
+## Multilingual processing
+
+Text is normalized with Unicode NFKD, combining marks removed, Arabic letter variants unified (`أ/إ/آ` → `ا`, `ة` → `ه`, `ى` → `ي`), French accents stripped, and `œ/æ` expanded. Tokens are split on any non-letter/number boundary, so Arabic, French, English, and mixed briefs share the same path.
+
+- Arabic definite/conjunction prefixes and common case endings are handled so inflected words share a concept bridge; French plural and verb forms are normalized.
+- An explicit, reviewed alias map connects common Arabic and French task terms to the English concepts the router rules and skill metadata use. It is a bridge, not a translation model.
+- Phrase aliases (for example landing-page, pull-request, accessibility, and animation-term phrases) are preserved as phrases for keyword matching.
+- English-only briefs do not receive Arabic/French alias expansion, so the original English behavior is unchanged.
+- The same tokenizer, concept aliases, and language gating are used by routing, memory retrieval, and context reference ranking.
+
+The multilingual behavior is covered by router, memory, and context tests and by the `routing-extended.json` benchmark fixture. The fixed benchmark currently records 24/24 recommendations and 4/4 no-match on that fixture.
+
 Complexity is derived from the raw brief length and number of detected task types:
 
 - `trivial`: four words or fewer and no task type;
@@ -113,14 +125,19 @@ The adapter guidance lives under [core/integrations/skill-routing/](core/integra
 The optional bundle is in [skills/skill-scout/dsh-plugin/](skills/skill-scout/dsh-plugin/README.md). It adds:
 
 - `skill_route`: the deterministic router as a Host tool;
-- `skill_scout`: an in-process routing child with the catalog and the router;
+- `skill_scout`: an in-process routing child with the router and only its self-scoped guard;
 - a guarded routing scope: only `skill_route` is allowed; all other tool calls are denied; skill-body messages injected by a `/name` invocation are removed from the child's pre-step messages.
 
-The ordinary `skill` tool remains registered, so DSH can still publish the catalog. The guard is mounted in the routing child's scope rather than globally. It is a scoped host guard, not an operating-system sandbox. The repository tests the handlers and their scoped wiring with fakes; it does not live-enable the bundle.
+The routing child mounts no skill catalog and no skill loader. Its persona, allowed tools, and guard are scoped to that child preset and do not replace or restrict the lead agent's persona, tools, or execution flow. The guard checks the calling agent's preset at runtime and fails open for non-scout agents. The ordinary host `skill` tool remains registered outside the child. This is a scoped host guard, not an operating-system sandbox. The repository tests the handlers, self-scoping, and scoped wiring with fakes; it does not live-enable the bundle.
 
 ## Verification and limits
 
-The router fixture in [tests/router.test.mjs](tests/router.test.mjs) covers 25 representative task briefs across engineering, design, motion, Rust, OpenSpec, PR writing, triage, research, and security. The fixed fixture currently passes 25/25, with additional tests for supporting-skill precision, no-match, confidence, aliases, hints, cache invalidation, adapters, and the CLI. The Phase 6 benchmark replays those 25 cases plus 2 no-match and 2 alias cases through [benchmarks/routing.json](benchmarks/routing.json); it records 27/27 primary recommendations, 2/2 no-match, 2/2 alias, and 100% supporting precision/recall at registry hash `759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8`. This is a small curated fixture, not a broad accuracy benchmark. No real-provider model or external host was run. See [BENCHMARK.md](BENCHMARK.md).
+The router fixture in [tests/router.test.mjs](tests/router.test.mjs) covers 25 representative English task briefs across engineering, design, motion, Rust, OpenSpec, PR writing, triage, research, and security, plus multilingual and mixed-language cases. The benchmark replays 29 cases through [benchmarks/routing.json](benchmarks/routing.json) (27 recommendations, 2 no-match, 2 aliases) and additionally runs:
+
+- 174 generated perturbation cases derived from those 29 briefs: 162/162 recommendations and 12/12 no-match;
+- 28 independent Arabic, French, English, and mixed-language briefs in [benchmarks/routing-extended.json](benchmarks/routing-extended.json): 24/24 recommendations and 4/4 no-match.
+
+The base fixture currently records 27/27 primary, 2/2 no-match, 2/2 alias, and 100% supporting precision/recall at registry hash `ca298278abf4fc1dd13ef8faee8cdc0927062cd6843bda70c56a08334bea64df`. These are curated and generated fixtures, not a broad accuracy sample. The deterministic benchmark calls no model. A separate manual DSH execution is recorded in [BENCHMARK.md](BENCHMARK.md); it used the installed core and skills but did not enable the optional routing plugin. See [BENCHMARK.md](BENCHMARK.md).
 
 Known limits:
 
@@ -129,4 +146,5 @@ Known limits:
 - The router cannot check whether a skill's scripts or references exist and are trusted at run time. The registry's integrity hashes are evidence; they are not signatures.
 - The router does not know the project's actual files, dependencies, or permissions; it only sees the supplied brief and optional hints.
 - DSH plugin activation, scoped guard behavior, and prompt-cache effects were not live-verified.
+- The DSH live run verified the installed core and skills, not the optional plugin or the routing child.
 - Claude Code and Codex hooks are not implemented.

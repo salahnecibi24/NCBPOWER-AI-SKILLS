@@ -14,6 +14,7 @@ Do not edit the generated JSON by hand. Change the source or taxonomy file, then
 node scripts/build-registry.mjs
 node scripts/build-registry.mjs --check
 node core/scripts/ncbpower.mjs registry validate
+node core/scripts/ncbpower.mjs registry verify --skills-dir skills
 ```
 
 ## Current counts
@@ -70,6 +71,8 @@ The two active entries excluded from automatic routing are `ask-matt` and `ask-e
 
 The tree hash covers every file in the skill folder, including `SKILL.md`, references, assets, and scripts. It is computed from the sorted relative paths and each file's SHA-256. It is a local integrity check, not a signature or a statement that upstream code is safe.
 
+`ncbpower registry verify --skills-dir <dir>` recomputes the `SKILL.md` hash, file count, and tree hash for every registry entry against the selected skill directory and exits non-zero on a missing, linked, changed, or extra file. For DSH the default is `<core-home>/skills`; for Codex or Claude Code pass `--skills-dir ~/.agents/skills` or `--skills-dir ~/.claude/skills`. It does not reject unrelated user skill directories. The repository-level `node scripts/audit-supply-chain.mjs` additionally checks registry freshness, package manifests, source license/provenance pins, and static capability signals in third-party scripts.
+
 The context-cost estimate is `ceil(SKILL.md UTF-8 bytes / 4)`. The registry lists reference files so the progressive context loader can select task-relevant references deliberately rather than loading the whole skill folder; see [CONTEXT.md](CONTEXT.md).
 
 ## Risk classification
@@ -91,7 +94,7 @@ Source commits, licenses, and license files are recorded in `sources` and preser
 
 ## Install and update
 
-The installer copies `core/` as payload, so an installed core contains `skills-registry.json`, `lib/registry/`, the governance CLI, and the license texts under `memory/licenses/`. The source records point to both the repository license file and the installed license file. The registry is generated before release; `npm test` fails when [core/skills-registry.json](core/skills-registry.json) is stale.
+The installer copies `core/` as payload, so an installed core contains `skills-registry.json`, `lib/registry/`, the governance CLI, and the license texts under `memory/licenses/`. The source records point to both the repository license file and the installed license file. The registry is generated before release; `npm test` fails when [core/skills-registry.json](core/skills-registry.json) is stale. The installer's `--verify` checks the installed core and the current host file hashes; use `registry verify --skills-dir <dir>` to cross-check the shared registry against a host's skill tree.
 
 `registryHash` detects accidental edits or an out-of-date generation. It does not authenticate the registry against a malicious editor; use a trusted distribution channel and the repository commit history for that guarantee.
 

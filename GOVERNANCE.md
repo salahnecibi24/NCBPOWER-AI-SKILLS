@@ -27,8 +27,7 @@ Not implemented yet:
 - OS-level sandboxing, process isolation, network firewalling, or filesystem permissions;
 - complete shell-command parsing (the shell check is heuristic);
 - automatic retention or rotation of audit logs;
-- a hosted service, dashboard, database, or telemetry;
-- aligning the written skill gate in the core instructions with auto-approved non-strict modes. Until that release work, the core text still describes strict behavior, so the model may ask for a skill approval even when the host policy would allow it.
+- a hosted service, dashboard, database, or telemetry.
 
 ## Architecture
 
@@ -51,7 +50,7 @@ The engine is host-neutral. It is a set of Node.js modules under `core/lib/gover
 
 ## Modes
 
-The policy file at `<core-home>/config/governance.policy.json` selects the mode. The default is `strict`.
+The policy file at `<core-home>/config/governance.policy.json` selects the mode. The default is `balanced`: ordinary low-risk project operations proceed, while sensitive, destructive, out-of-scope, tool-policy, and high-risk operations still require approval. Existing installations keep their `config/governance.policy.json` because it is protected user configuration; select `strict` explicitly if every mutation should ask.
 
 | Operation | Strict | Balanced | Autonomous | Custom |
 |---|---|---|---|---|
@@ -98,6 +97,8 @@ The default policy lists the current DSH tools. Tool names are host-specific: a 
 - Unknown skill risk requires approval in balanced, autonomous, and custom mode. This prevents a skill without registry metadata from being treated as low risk.
 
 The generated registry at `<core-home>/skills-registry.json` supplies `risk.classification` (and the older `risk.level` form is tolerated). The DSH plugin reads it but never reads skill bodies for routing. If the registry is missing, invalid, or lacks an entry, the skill risk is unknown and requires approval in balanced, autonomous, and custom mode. See [REGISTRY.md](REGISTRY.md) for provenance, integrity, and validation.
+
+The written skill gate in the core instructions still asks the user before a skill is loaded or applied. `balanced` and `autonomous` remove a second host-level prompt after that approval for an allowlisted low-risk skill; they do not remove the written proposal step. High-risk and unknown skills still ask at both layers.
 
 ## Approvals
 

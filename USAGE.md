@@ -220,7 +220,7 @@ node core/scripts/ncbpower.mjs approve --scope session --value <id> --target ope
 node core/scripts/ncbpower.mjs audit verify
 ```
 
-The default mode is `strict`. `balanced`, `autonomous`, and `custom` modes are configured in `<core-home>/config/governance.policy.json`. High-risk and destructive operations always require approval; tool and skill deny lists cannot be overridden by an approval. The audit log is redacted and hash-chained, but it is not a sandbox or a tamper-proof remote ledger. See [GOVERNANCE.md](GOVERNANCE.md).
+The default mode is `balanced`: ordinary low-risk project operations proceed, while sensitive, destructive, out-of-scope, tool-policy, and high-risk operations still require approval. Use `strict` if every mutation should ask. `autonomous` and `custom` modes are configured in `<core-home>/config/governance.policy.json`. High-risk and destructive operations always require approval; tool and skill deny lists cannot be overridden by an approval. The audit log is redacted and hash-chained, but it is not a sandbox or a tamper-proof remote ledger. See [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Language
 

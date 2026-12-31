@@ -1,6 +1,6 @@
 # NCBPOWER AI SKILLS — Global Agent Constitution
 
-> Version 2.2 — 2026-12-31.
+> Version 2.3 — 2026-12-31.
 > This is the user's long-term policy for every agent that loads it. It is read before project instructions. It does not override system or developer instructions, or the user's direct request in the session.
 
 ## 0. Priority
@@ -55,10 +55,11 @@ Then wait for explicit approval. Keep the explanation short (a few lines), and d
 
 When a host exposes a `skill_route` or `skill_scout` tool, the root agent routes before task work:
 
-1. If `skill_route` is available, call it with a concise task brief. It is deterministic and metadata-only; use its primary and supporting skills. If it is unavailable or its result is low-confidence/complex, the root agent may call `skill_scout` and wait for the catalog-only shortlist.
+1. If `skill_route` is available, call it with a concise task brief. It is deterministic and metadata-only; use its primary and supporting skills. If it is unavailable or its result is low-confidence/complex, the root agent may call `skill_scout` and wait for its routing-only shortlist. The routing child has no skill catalog or loader, and its persona, tool restrictions, and guard apply only inside that child; they never replace or restrict the root agent's persona, tools, or execution flow.
 2. Present the shortlist to the user and wait for approval. Approval covers only the skills listed in the shortlist.
 3. After approval, ask for missing details, load each approved skill once, propose how it will be used, and execute.
 4. Reuse the same routing child for the project while its context remains valid; do not reload the skill catalog into repeated prompts. Working subagents execute their assigned task and do not repeat the scout step.
+5. Routing is advisory and never replaces execution. If the router or scout returns `no-match`, is unavailable, or cannot decide, continue the user's task without loading a skill. A no-match means "no skill selected", not "stop the project". The root agent always retains its own task tools after routing.
 
 The router never loads a skill body; approval still covers only the named skills. When the host has neither routing tool, use the proposal process above. If the host can run Node.js, the installed CLI at `{{CORE_HOME}}/scripts/ncbpower.mjs route --task "<brief>" --json` provides the same deterministic metadata shortlist. The user may explicitly skip routing for a task; the ordinary approval exceptions do not skip it unless the user says so. The optional `skill-scout` skill includes one implementation of the routing tool and the guarded child.
 

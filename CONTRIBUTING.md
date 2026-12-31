@@ -56,7 +56,7 @@ Do not add a retired name as a new skill. Use the active skill and keep compatib
   node scripts/benchmark.mjs
   node scripts/benchmark.mjs --provider mock
   ```
-  The test command must not recurse into third-party skill tests. The third-party tests under `skills/security-audit` are upstream material and are not part of the repository's default test command. The suite currently has **78 tests**.
+  The test command must not recurse into third-party skill tests. The third-party tests under `skills/security-audit` are upstream material and are not part of the repository's default test command. The suite currently has **96 tests**.
 
 ## Benchmarks
 

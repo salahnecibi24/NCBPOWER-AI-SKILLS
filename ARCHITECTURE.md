@@ -95,7 +95,7 @@ The `core/` directory is host-neutral content. The `skills/` directory follows t
 | `licenses/` | Third-party license texts |
 | `LICENSE` | Custom MIT license |
 
-The installer also writes a managed instruction block into the host's native instruction file unless the core `AGENTS.md` is itself that native file (DSH's default). It writes generated records at `<core-home>/.ncbpower-install.json` and `<core-home>/.ncbpower-transactions/`; these are installer state, not source payload.
+The installer also writes a managed instruction block into the host's native instruction file unless the core `AGENTS.md` is itself that native file (DSH's default). It writes generated records at `<core-home>/.ncbpower-install.json`, `<core-home>/.ncbpower-install.hosts/`, and `<core-home>/.ncbpower-transactions/`; these are installer state, not source payload.
 
 ## Path tokens
 
@@ -121,7 +121,9 @@ An adapter decides the core path, the native instruction file, and the skills di
 
 Claude Code and Codex share the `~/.ncbpower` core by default. DSH keeps `~/.dsh` to preserve its existing layout and memory. `--core-home` can unify cores or use a custom location; `--home`, `--dsh-home`, `--instructions-file`, and `--skills-dir` override individual paths.
 
-The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- NCBPOWER-AI-SKILLS:END -->`. For a host that uses it, the installer appends it when absent and refreshes it with `--force` or `--upgrade`. It records a before-snapshot, backs up the host instruction file before any change, and never replaces the whole file. DSH's default core `AGENTS.md` is the native file itself and follows payload rules. The installer records the creation/ownership state and SHA-256 of the managed block in the installation manifest.
+The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- NCBPOWER-AI-SKILLS:END -->`. For a host that uses it, the installer appends it when absent and refreshes it with `--force` or `--upgrade`. It records a before-snapshot, backs up the host instruction file before any change, and never replaces the whole file. DSH's default core `AGENTS.md` is the native file itself and follows payload rules. The installer records the creation/ownership state and SHA-256 of the managed block in the host manifest.
+
+The shared core has one manifest; each agent instruction file has its own host manifest keyed by instruction-path hash. Core and host operations use separate transaction directories and share an operation id, which lets the default rollback restore a single-host operation while protecting the core when other host manifests still reference it.
 
 ## Session flow
 
@@ -211,7 +213,7 @@ Memory 2.0 keeps the same Markdown files but adds explicit global/project layers
 - `--instructions-file` and `--skills-dir`: select native paths explicitly; both are required for `generic`.
 - `--component` and `--skill`: restrict install, upgrade, or uninstall to selected components or skill ids.
 
-The installer writes `<core-home>/.ncbpower-install.json` with schema version, package version, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and each managed file's relative path, source path, byte size, and SHA-256. Every managed target mutation is written to an append-only event log under `<core-home>/.ncbpower-transactions/<id>/` before the target changes. A handled error rolls the operation back by restoring the previous files, manifest, and created-directory state. `--rollback` restores a recorded transaction, and `--recover` restores the newest interrupted or failed-rollback transaction. Backups and transaction records remain after rollback and uninstall. The journal and manifest are local recovery/integrity evidence, not signatures.
+The installer writes a schema-2 core manifest at `<core-home>/.ncbpower-install.json` and a schema-1 host manifest at `<core-home>/.ncbpower-install.hosts/host-<id>.json`. The core manifest records package version, roots, components, registry hash, and managed core files. The host manifest records the agent profile, roots, components, instruction metadata including the managed-block SHA-256, managed skill files, and the registry hash. Each file entry has a relative path, source path, byte size, and SHA-256. Every managed target mutation is written to an append-only event log under `<core-home>/.ncbpower-transactions/core/<id>/` or `hosts/<host-id>/<id>/` before the target changes. A handled error rolls the operation back by restoring the previous files, manifest, and created-directory state. `--rollback` restores a recorded transaction, and `--recover` restores the newest interrupted or failed-rollback transaction. Backups and transaction records remain after rollback and uninstall. The journals and manifests are local recovery/integrity evidence, not signatures.
 
 Core payload files and instruction files are written atomically; skill directories are replaced as a recorded tree operation; target paths below the core, skill, and instruction roots are checked for symbolic links before any write starts. The installer also rejects a linked transaction root and invalid manifests.
 
@@ -241,7 +243,9 @@ The test command runs Node's built-in test runner and only Node APIs. The instal
 - the Claude Code profile and its managed instruction block, including append, skip, and force-refresh;
 - the Codex profile paths;
 - the generic profile and its required options;
-- manifest schema, roots, components, instruction metadata, file list, source paths, and SHA-256 values;
+- core and per-host manifest schemas, roots, components, instruction metadata, file lists, source paths, and SHA-256 values;
+- Codex and Claude Code sharing one core with isolated manifests, skill directories, and transactions;
+- host install, upgrade, uninstall, and rollback isolation, explicit core-operation refusal, and legacy schema-1 migration;
 - verification success and drift reporting;
 - transactional rollback of install and uninstall, injected-failure rollback, and interrupted-journal recovery;
 - upgrade behavior for managed, modified, missing, legacy-placeholder, and adopted files;

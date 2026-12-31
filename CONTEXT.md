@@ -36,7 +36,7 @@ For levels 2 and 3, every reference is assigned a deterministic lexical score fr
 - token overlap between the task and the first 8 KiB of the reference content;
 - a path-overlap bonus.
 
-The ranking uses the shared tokenizer in [core/lib/text.mjs](core/lib/text.mjs). It is local and deterministic; no model call is made. When no task text is supplied, level 2 selects a bounded reference set in path order and level 3 still considers every reference.
+The ranking uses the shared Unicode tokenizer and multilingual concept aliases in [core/lib/text.mjs](core/lib/text.mjs). It is local and deterministic; no model call is made. English, Arabic, French, and mixed task text use the same ranking path. When no task text is supplied, level 2 selects a bounded reference set in path order and level 3 still considers every reference.
 
 ## Ordering and cache friendliness
 
@@ -73,7 +73,7 @@ Do not include raw task text in exports. The result contains `taskHash`, not the
 
 ## Recorded measurements
 
-The following estimates were recorded with the registry at hash `759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8`, using the default 12,000-token budget:
+The following estimates were recorded with the registry at hash `ca298278abf4fc1dd13ef8faee8cdc0927062cd6843bda70c56a08334bea64df`, using the default 12,000-token budget:
 
 | Skill | Task | Level 0 | Level 1 | Level 2 | Level 3 |
 |---|---|---:|---:|---:|---:|

@@ -1,6 +1,6 @@
 {
   "name": "ncbpower-ai-skills",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "A host-neutral, approval-first skill and governance system for coding agents.",
   "license": "MIT",
@@ -28,10 +28,13 @@
     "test:supply-chain": "node --test tests/supply-chain.test.mjs",
     "benchmark": "node scripts/benchmark.mjs",
     "benchmark:mock": "node scripts/benchmark.mjs --provider mock",
+    "benchmark:performance": "node scripts/benchmark.mjs --performance",
+    "audit:supply-chain": "node scripts/audit-supply-chain.mjs",
     "build:registry": "node scripts/build-registry.mjs",
     "check:registry": "node scripts/build-registry.mjs --check",
     "validate:policy": "node core/scripts/ncbpower.mjs policy validate",
     "validate:registry": "node core/scripts/ncbpower.mjs registry validate",
+    "validate:integrity": "node core/scripts/ncbpower.mjs registry verify --skills-dir skills",
     "install:dsh": "node scripts/install.mjs",
     "install:claude-code": "node scripts/install.mjs --agent claude-code",
     "install:codex": "node scripts/install.mjs --agent codex"

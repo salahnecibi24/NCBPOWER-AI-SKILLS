@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Skill Scout",
-    "description": "Deterministically routes each task to installed skills using registry metadata only, then offers an optional catalog-only routing agent. Adds the skill_route and skill_scout tools plus a guarded internal skill-scout preset. No skill body is loaded in the routing scope."
+    "description": "Deterministically routes each task to installed skills using registry metadata only, then offers an optional routing-only agent. Adds the skill_route and skill_scout tools plus a guarded internal skill-scout preset. No skill body is loaded in the routing scope, and the routing guard never applies to the lead agent."
   }
 }

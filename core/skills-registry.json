@@ -169,7 +169,7 @@
     "ncbpower": {
       "name": "NCBPOWER AI SKILLS",
       "upstream": "https://github.com/salahnecibi24/NCBPOWER-AI-SKILLS",
-      "ref": "2.1.0",
+      "ref": "2.3.0",
       "commit": null,
       "license": "MIT",
       "licenseFile": "LICENSE",
@@ -6209,24 +6209,24 @@
         ]
       },
       "contextCost": {
-        "skillMdBytes": 7066,
-        "estimatedTokens": 1767,
-        "totalBytes": 22300,
+        "skillMdBytes": 7916,
+        "estimatedTokens": 1979,
+        "totalBytes": 24183,
         "fileCount": 8,
         "referenceCount": 1,
-        "referenceBytes": 4142,
+        "referenceBytes": 4878,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "3ffca5197b9f35dc9b4b310e6afa1b27784d71ead43d1524e3a9f43d2a9a82c9",
-        "treeSha256": "f52b4d3b0beb7082c51378b47e4f1a16c92280915e2b1e8f44b09c67ab9c1f4e",
+        "skillMdSha256": "f18be9f96e1619f257180460a76d90fc825f2c52b8d08b8b3792c7889e65bdb6",
+        "treeSha256": "a70da67408d5ae7d2b37506b67e0af5da18abb79f440499773d4728f8d166549",
         "fileCount": 8
       },
       "references": [
         {
           "path": "dsh-plugin/README.md",
-          "bytes": 4142
+          "bytes": 4878
         }
       ],
       "scripts": []
@@ -7012,5 +7012,5 @@
       "scripts": []
     }
   ],
-  "registryHash": "759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8"
+  "registryHash": "ca298278abf4fc1dd13ef8faee8cdc0927062cd6843bda70c56a08334bea64df"
 }

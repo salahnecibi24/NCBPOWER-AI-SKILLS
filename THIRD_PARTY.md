@@ -12,7 +12,7 @@ NCBPOWER AI SKILLS bundles third-party skills without relicense. Their original 
 | Impeccable | https://github.com/pbakaus/impeccable | skill 4.13.22, commit `98b3a9d307d5e2477bac5fba66b557c8728bf3ad` | Apache-2.0 | [Impeccable-LICENSE.txt](licenses/Impeccable-LICENSE.txt) |
 | Cloudflare Security Audit | https://github.com/cloudflare/security-audit-skill | Bundled snapshot; exact upstream commit not recorded | MIT | [Cloudflare-Security-Audit-LICENSE.txt](licenses/Cloudflare-Security-Audit-LICENSE.txt) |
 | Rust Skills and OpenSpec | https://github.com/full-stack-skills/rust-skills | commit `b8a6af74af28ee86b8cbbbc3075cde0b31a5155e` | Apache-2.0 | [Rust-OpenSpec-LICENSE.txt](licenses/Rust-OpenSpec-LICENSE.txt) |
-| NCBPOWER compatibility aliases and custom instructions | This repository | 2.2.0 | MIT | [LICENSE](LICENSE) |
+| NCBPOWER compatibility aliases and custom instructions | This repository | 2.3.0 | MIT | [LICENSE](LICENSE) |
 
 ## Changes to third-party content
 
@@ -28,7 +28,7 @@ NCBPOWER AI SKILLS bundles third-party skills without relicense. Their original 
 
 ## Upstream tests and scripts
 
-Some bundled skills include their own tests and scripts, for example `skills/security-audit`. Those files remain part of the bundled skill for upstream fidelity. They are not part of this repository's `npm test` command. Run them only in a disposable environment and review their requirements.
+Some bundled skills include their own tests and scripts, for example `skills/security-audit`. Those files remain part of the bundled skill for upstream fidelity. They are not part of this repository's `npm test` command. Run them only in a disposable environment and review their requirements. `node scripts/audit-supply-chain.mjs` statically reports network, process, dynamic-code, and encoded-payload signals in third-party scripts; it does not execute those scripts or prove them safe.
 
 ## No affiliation
 

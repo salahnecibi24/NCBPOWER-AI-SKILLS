@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "description": "Extended routing fixture with Arabic, French, English, and mixed-language briefs. Tasks are written independently of the router; expected values are the intended skill outcomes.",
+  "cases": [
+    {
+      "id": "multi-001",
+      "task": "راجع طلب السحب هذا لوجود أخطاء",
+      "expectedPrimary": "code-review"
+    },
+    {
+      "id": "multi-002",
+      "task": "Révise cette pull request pour trouver des bugs",
+      "expectedPrimary": "code-review"
+    },
+    {
+      "id": "multi-003",
+      "task": "راجع هذه PR مع tests",
+      "expectedPrimary": "code-review"
+    },
+    {
+      "id": "multi-004",
+      "task": "Review this PR with tests",
+      "expectedPrimary": "code-review"
+    },
+    {
+      "id": "multi-005",
+      "task": "أصلح خطأ في كود Rust غير المتزامن يسبب الجمود",
+      "expectedPrimary": "rust-concurrency"
+    },
+    {
+      "id": "multi-006",
+      "task": "Corrige un bug dans mon code Rust asynchrone qui se bloque",
+      "expectedPrimary": "rust-concurrency"
+    },
+    {
+      "id": "multi-007",
+      "task": "دقق في إمكانية الوصول للوحة التحكم الحالية",
+      "expectedPrimary": "impeccable"
+    },
+    {
+      "id": "multi-008",
+      "task": "Audite l'accessibilité de notre tableau de bord existant",
+      "expectedPrimary": "impeccable"
+    },
+    {
+      "id": "multi-009",
+      "task": "صمم صفحة هبوط مميزة لعلامة قهوة",
+      "expectedPrimary": "design-taste-frontend"
+    },
+    {
+      "id": "multi-010",
+      "task": "Conçois une page de destination pour un café",
+      "expectedPrimary": "design-taste-frontend"
+    },
+    {
+      "id": "multi-011",
+      "task": "اكتب نسخاً تسويقية لصفحة الأسعار",
+      "expectedPrimary": "taste-copywriting"
+    },
+    {
+      "id": "multi-012",
+      "task": "Écris le texte du site pour une page de tarifs",
+      "expectedPrimary": "taste-copywriting"
+    },
+    {
+      "id": "multi-013",
+      "task": "أجر تدقيقاً أمنياً لهذه الواجهة البرمجية",
+      "expectedPrimary": "security-audit"
+    },
+    {
+      "id": "multi-014",
+      "task": "Fais un audit de sécurité de cette API",
+      "expectedPrimary": "security-audit"
+    },
+    {
+      "id": "multi-015",
+      "task": "ما اسم تأثير الحركة الارتدادي للنافذة المنبثقة؟",
+      "expectedPrimary": "animation-vocabulary"
+    },
+    {
+      "id": "multi-016",
+      "task": "Comment s'appelle l'effet de ressort du popover ?",
+      "expectedPrimary": "animation-vocabulary"
+    },
+    {
+      "id": "multi-017",
+      "task": "ابحث عن أفضل مكتبة Rust لطلبات HTTP",
+      "expectedPrimary": "rust-crate-discovery"
+    },
+    {
+      "id": "multi-018",
+      "task": "Trouve une bibliothèque Rust pour HTTP",
+      "expectedPrimary": "rust-crate-discovery"
+    },
+    {
+      "id": "multi-019",
+      "task": "أنشئ خطة TDD لهذه الميزة",
+      "expectedPrimary": "tdd"
+    },
+    {
+      "id": "multi-020",
+      "task": "Crée un plan TDD pour cette fonctionnalité",
+      "expectedPrimary": "tdd"
+    },
+    {
+      "id": "multi-021",
+      "task": "ثبّت إضافة Skill Scout لـ DSH",
+      "expectedPrimary": "skill-scout"
+    },
+    {
+      "id": "multi-022",
+      "task": "Installe le plugin Skill Scout pour DSH",
+      "expectedPrimary": "skill-scout"
+    },
+    {
+      "id": "multi-023",
+      "task": "Write a PR body",
+      "expectedPrimary": "pr"
+    },
+    {
+      "id": "multi-024",
+      "task": "Use the /pr skill to write the pull request body",
+      "expectedPrimary": "pr"
+    },
+    {
+      "id": "multi-025",
+      "task": "مرحبا",
+      "expectedPrimary": null
+    },
+    {
+      "id": "multi-026",
+      "task": "Bonjour",
+      "expectedPrimary": null
+    },
+    {
+      "id": "multi-027",
+      "task": "help",
+      "expectedPrimary": null
+    },
+    {
+      "id": "multi-028",
+      "task": "شكرا",
+      "expectedPrimary": null
+    }
+  ]
+}

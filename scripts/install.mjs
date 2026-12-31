@@ -13,8 +13,11 @@ const customLicense = path.join(repoRoot, "LICENSE");
 const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 const START_MARKER = "<!-- NCBPOWER-AI-SKILLS:START -->";
 const END_MARKER = "<!-- NCBPOWER-AI-SKILLS:END -->";
-const INSTALL_MANIFEST_SCHEMA_VERSION = 1;
+const CORE_MANIFEST_SCHEMA_VERSION = 2;
+const HOST_MANIFEST_SCHEMA_VERSION = 1;
+const LEGACY_MANIFEST_SCHEMA_VERSION = 1;
 const TRANSACTION_SCHEMA_VERSION = 1;
+const HOST_MANIFEST_DIRECTORY = ".ncbpower-install.hosts";
 const ALL_COMPONENTS = ["core", "skills", "instructions"];
 const PROTECTED_PAYLOAD_PATHS = new Set([
   "memory/PREFERENCES.md",
@@ -103,12 +106,17 @@ Safe merge:
   and ${END_MARKER}
   and backs up the file first. Other content in that file is preserved.
 
-Transactions and manifest:
-  Each managed target operation is recorded in <core-home>/.ncbpower-transactions/<id>/.
+Transactions and manifests:
+  Each managed target operation is recorded in
+  <core-home>/.ncbpower-transactions/core/<id>/ for shared core files or
+  <core-home>/.ncbpower-transactions/hosts/<host-id>/<id>/ for one agent.
   On a handled error the installer rolls the transaction back. An interrupted
-  transaction can be restored with --recover or --rollback. The manifest is
-  <core-home>/.ncbpower-install.json and records the package version, roots,
-  components, instruction metadata, and every managed file with its SHA-256.
+  transaction can be restored with --recover or --rollback. The shared core
+  manifest is <core-home>/.ncbpower-install.json; each agent has a manifest at
+  <core-home>/.ncbpower-install.hosts/host-<id>.json. They record the package
+  version, roots, components, instruction metadata, and every managed file with
+  its SHA-256. A legacy combined schema-1 manifest is split on the next mutating
+  operation and preserved as .ncbpower-install.legacy-v1.json.
   --upgrade runs the legacy-token migration over core files before updating them.
 
 Backups:
@@ -486,8 +494,24 @@ function hashManagedFile(filePath) {
   };
 }
 
-function installManifestPath(coreHome) {
+function coreManifestPath(coreHome) {
   return path.join(path.resolve(coreHome), ".ncbpower-install.json");
+}
+
+function installManifestPath(coreHome) {
+  return coreManifestPath(coreHome);
+}
+
+function hostManifestDirectory(coreHome) {
+  return path.join(path.resolve(coreHome), HOST_MANIFEST_DIRECTORY);
+}
+
+function hostManifestId(instructionFile) {
+  return `host-${sha256Text(path.resolve(instructionFile)).slice(0, 16)}`;
+}
+
+function hostManifestPath(coreHome, instructionFile) {
+  return path.join(hostManifestDirectory(coreHome), `${hostManifestId(instructionFile)}.json`);
 }
 
 function entryKey(entry) {
@@ -501,18 +525,86 @@ function isSafeManifestRelative(relative) {
   return parts.every((part) => part.length > 0 && part !== "." && part !== "..");
 }
 
-function validateInstallManifest(manifest) {
-  const errors = [];
-  const fail = (message) => errors.push(message);
-  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
-    return ["manifest must be a JSON object"];
+function validateManifestFiles(manifest, allowedComponents, fail) {
+  if (!Array.isArray(manifest.files)) {
+    fail("files must be an array");
+    return;
   }
-  if (manifest.schemaVersion !== INSTALL_MANIFEST_SCHEMA_VERSION) {
-    fail(`unsupported schemaVersion: ${manifest.schemaVersion}`);
+  const seen = new Set();
+  for (const [index, entry] of manifest.files.entries()) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      fail(`files[${index}] must be an object`);
+      continue;
+    }
+    if (!allowedComponents.includes(entry.component)) {
+      fail(`files[${index}].component must be one of ${allowedComponents.join(", ")}`);
+    }
+    if (!isSafeManifestRelative(entry.path)) {
+      fail(`files[${index}].path is not a safe relative path`);
+    }
+    if (typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+      fail(`files[${index}].sha256 must be a 64-character SHA-256 hex string`);
+    }
+    if (entry.bytes !== undefined && (!Number.isInteger(entry.bytes) || entry.bytes < 0)) {
+      fail(`files[${index}].bytes must be a non-negative integer`);
+    }
+    if (entry.protected !== undefined && typeof entry.protected !== "boolean") {
+      fail(`files[${index}].protected must be a boolean`);
+    }
+    if (entry.component === "skills") {
+      const skill = typeof entry.path === "string" ? entry.path.split("/")[0] : "";
+      if (entry.skill !== undefined && entry.skill !== skill) {
+        fail(`files[${index}].skill does not match the path`);
+      }
+    } else if (entry.skill !== undefined) {
+      fail(`files[${index}].skill is only valid for skills`);
+    }
+    const key = `${entry.component}:${entry.path}`;
+    if (seen.has(key)) fail(`duplicate file entry: ${key}`);
+    seen.add(key);
   }
+}
+
+function validateManifestInstruction(manifest, fail) {
+  if (manifest.instruction === null || manifest.instruction === undefined) return;
+  if (typeof manifest.instruction !== "object" || Array.isArray(manifest.instruction)) {
+    fail("instruction must be null or an object");
+    return;
+  }
+  if (typeof manifest.instruction.path !== "string" || !path.isAbsolute(manifest.instruction.path)) {
+    fail("instruction.path must be an absolute path");
+  }
+  if (manifest.instruction.createdFile !== undefined && typeof manifest.instruction.createdFile !== "boolean") {
+    fail("instruction.createdFile must be a boolean");
+  }
+  if (manifest.instruction.blockSha256 !== undefined
+    && (typeof manifest.instruction.blockSha256 !== "string" || !/^[a-f0-9]{64}$/.test(manifest.instruction.blockSha256))) {
+    fail("instruction.blockSha256 must be a 64-character SHA-256 hex string");
+  }
+}
+
+function validateManifestPackageAndTimes(manifest, fail) {
   if (!manifest.package || typeof manifest.package.name !== "string" || typeof manifest.package.version !== "string") {
     fail("package name and version are required");
   }
+  for (const key of ["installedAt", "updatedAt"]) {
+    if (typeof manifest[key] !== "string" || Number.isNaN(Date.parse(manifest[key]))) {
+      fail(`${key} must be an ISO timestamp`);
+    }
+  }
+  if (manifest.registryHash !== undefined
+    && (typeof manifest.registryHash !== "string" || !/^[a-f0-9]{64}$/.test(manifest.registryHash))) {
+    fail("registryHash must be a 64-character SHA-256 hex string");
+  }
+}
+
+function validateLegacyInstallManifest(manifest) {
+  const errors = [];
+  const fail = (message) => errors.push(message);
+  if (manifest.schemaVersion !== LEGACY_MANIFEST_SCHEMA_VERSION) {
+    fail(`unsupported schemaVersion: ${manifest.schemaVersion}`);
+  }
+  validateManifestPackageAndTimes(manifest, fail);
   if (!manifest.roots || typeof manifest.roots !== "object") {
     fail("roots are required");
   } else {
@@ -522,109 +614,147 @@ function validateInstallManifest(manifest) {
       }
     }
   }
-  if (!Array.isArray(manifest.files)) {
-    fail("files must be an array");
-  } else {
-    const seen = new Set();
-    for (const [index, entry] of manifest.files.entries()) {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-        fail(`files[${index}] must be an object`);
-        continue;
-      }
-      if (!["core", "skills"].includes(entry.component)) {
-        fail(`files[${index}].component must be core or skills`);
-      }
-      if (!isSafeManifestRelative(entry.path)) {
-        fail(`files[${index}].path is not a safe relative path`);
-      }
-      if (typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
-        fail(`files[${index}].sha256 must be a 64-character SHA-256 hex string`);
-      }
-      if (entry.bytes !== undefined && (!Number.isInteger(entry.bytes) || entry.bytes < 0)) {
-        fail(`files[${index}].bytes must be a non-negative integer`);
-      }
-      if (entry.protected !== undefined && typeof entry.protected !== "boolean") {
-        fail(`files[${index}].protected must be a boolean`);
-      }
-      if (entry.component === "skills") {
-        const skill = typeof entry.path === "string" ? entry.path.split("/")[0] : "";
-        if (entry.skill !== undefined && entry.skill !== skill) {
-          fail(`files[${index}].skill does not match the path`);
-        }
-      } else if (entry.skill !== undefined) {
-        fail(`files[${index}].skill is only valid for skills`);
-      }
-      const key = `${entry.component}:${entry.path}`;
-      if (seen.has(key)) fail(`duplicate file entry: ${key}`);
-      seen.add(key);
-    }
-  }
+  validateManifestFiles(manifest, ["core", "skills"], fail);
   if (!Array.isArray(manifest.components) || manifest.components.some((component) => !ALL_COMPONENTS.includes(component))) {
     fail("components must be an array of core, skills, instructions");
   }
-  if (manifest.instruction !== null && manifest.instruction !== undefined) {
-    if (typeof manifest.instruction !== "object" || Array.isArray(manifest.instruction)) {
-      fail("instruction must be null or an object");
-    } else {
-      if (typeof manifest.instruction.path !== "string" || !path.isAbsolute(manifest.instruction.path)) {
-        fail("instruction.path must be an absolute path");
-      }
-      if (manifest.instruction.createdFile !== undefined && typeof manifest.instruction.createdFile !== "boolean") {
-        fail("instruction.createdFile must be a boolean");
-      }
-      if (manifest.instruction.blockSha256 !== undefined
-        && (typeof manifest.instruction.blockSha256 !== "string" || !/^[a-f0-9]{64}$/.test(manifest.instruction.blockSha256))) {
-        fail("instruction.blockSha256 must be a 64-character SHA-256 hex string");
-      }
-    }
+  validateManifestInstruction(manifest, fail);
+  return errors;
+}
+
+function validateCoreInstallManifest(manifest) {
+  const errors = [];
+  const fail = (message) => errors.push(message);
+  if (manifest.kind !== "core") fail("kind must be core");
+  if (manifest.schemaVersion !== CORE_MANIFEST_SCHEMA_VERSION) {
+    fail(`unsupported core schemaVersion: ${manifest.schemaVersion}`);
   }
-  if (manifest.registryHash !== undefined
-    && (typeof manifest.registryHash !== "string" || !/^[a-f0-9]{64}$/.test(manifest.registryHash))) {
-    fail("registryHash must be a 64-character SHA-256 hex string");
+  validateManifestPackageAndTimes(manifest, fail);
+  if (!manifest.roots || typeof manifest.roots !== "object") {
+    fail("roots are required");
+  } else if (typeof manifest.roots.coreHome !== "string" || !path.isAbsolute(manifest.roots.coreHome)) {
+    fail("roots.coreHome must be an absolute path");
   }
-  for (const key of ["installedAt", "updatedAt"]) {
-    if (typeof manifest[key] !== "string" || Number.isNaN(Date.parse(manifest[key]))) {
-      fail(`${key} must be an ISO timestamp`);
-    }
+  validateManifestFiles(manifest, ["core"], fail);
+  if (!Array.isArray(manifest.components) || manifest.components.some((component) => component !== "core")) {
+    fail("components must contain only core");
   }
   return errors;
 }
 
-function readInstallManifest(coreHome) {
-  const manifestPath = installManifestPath(coreHome);
+function validateHostInstallManifest(manifest) {
+  const errors = [];
+  const fail = (message) => errors.push(message);
+  if (manifest.kind !== "host") fail("kind must be host");
+  if (manifest.schemaVersion !== HOST_MANIFEST_SCHEMA_VERSION) {
+    fail(`unsupported host schemaVersion: ${manifest.schemaVersion}`);
+  }
+  if (!["dsh", "claude-code", "codex", "generic"].includes(manifest.agent)) {
+    fail("agent must be dsh, claude-code, codex, or generic");
+  }
+  validateManifestPackageAndTimes(manifest, fail);
+  if (!manifest.roots || typeof manifest.roots !== "object") {
+    fail("roots are required");
+  } else {
+    for (const key of ["coreHome", "skillsDir", "instructionFile"]) {
+      if (typeof manifest.roots[key] !== "string" || !path.isAbsolute(manifest.roots[key])) {
+        fail(`roots.${key} must be an absolute path`);
+      }
+    }
+  }
+  validateManifestFiles(manifest, ["skills"], fail);
+  if (!Array.isArray(manifest.components)
+    || manifest.components.some((component) => !["skills", "instructions"].includes(component))) {
+    fail("host components must be skills and/or instructions");
+  }
+  validateManifestInstruction(manifest, fail);
+  return errors;
+}
+
+function validateInstallManifest(manifest) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    return ["manifest must be a JSON object"];
+  }
+  if (manifest.kind === "core") return validateCoreInstallManifest(manifest);
+  if (manifest.kind === "host") return validateHostInstallManifest(manifest);
+  return validateLegacyInstallManifest(manifest);
+}
+
+function readManifestFile(manifestPath, label = "installation manifest") {
   const stat = lstatOrNull(manifestPath);
   if (!stat) return { path: manifestPath, exists: false, manifest: null };
   if (stat.isSymbolicLink()) {
-    throw new Error(`Installation manifest is a symbolic link: ${manifestPath}`);
+    throw new Error(`${label} is a symbolic link: ${manifestPath}`);
   }
   if (!stat.isFile()) {
-    throw new Error(`Installation manifest is not a file: ${manifestPath}`);
+    throw new Error(`${label} is not a file: ${manifestPath}`);
   }
   let manifest;
   try {
     manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8").replace(/^\uFEFF/, ""));
   } catch (error) {
-    throw new Error(`Installation manifest is not valid JSON: ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`${label} is not valid JSON: ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`);
   }
   const errors = validateInstallManifest(manifest);
   if (errors.length > 0) {
-    throw new Error(`Installation manifest is invalid (${manifestPath}): ${errors[0]}`);
+    throw new Error(`${label} is invalid (${manifestPath}): ${errors[0]}`);
   }
   return { path: manifestPath, exists: true, manifest };
+}
+
+function readPrimaryManifest(coreHome) {
+  const record = readManifestFile(coreManifestPath(coreHome), "installation manifest");
+  if (!record.exists) return { ...record, kind: "none" };
+  if (record.manifest.kind === "host") {
+    throw new Error(`Host manifest found at the core manifest path: ${record.path}`);
+  }
+  return { ...record, kind: record.manifest.kind === "core" ? "core" : "legacy" };
+}
+
+function readHostManifest(coreHome, instructionFile) {
+  const manifestPath = hostManifestPath(coreHome, instructionFile);
+  const record = readManifestFile(manifestPath, "host installation manifest");
+  if (record.exists && record.manifest.kind !== "host") {
+    throw new Error(`Host manifest is not a host manifest: ${manifestPath}`);
+  }
+  return record;
+}
+
+function listHostManifests(coreHome) {
+  const directory = hostManifestDirectory(coreHome);
+  const stat = lstatOrNull(directory);
+  if (!stat) return [];
+  if (stat.isSymbolicLink() || !stat.isDirectory()) {
+    throw new Error(`Host manifest directory is not a regular directory: ${directory}`);
+  }
+  const records = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+    const record = readManifestFile(path.join(directory, entry.name), "host installation manifest");
+    if (record.exists && record.manifest.kind !== "host") {
+      throw new Error(`Host manifest is not a host manifest: ${record.path}`);
+    }
+    if (record.exists) records.push(record);
+  }
+  return records;
 }
 
 function writeInstallManifest(manifestPath, manifest) {
   writeJsonAtomic(manifestPath, manifest);
 }
 
-function assertManifestTargets(manifest, targets) {
-  for (const key of ["coreHome", "skillsDir", "instructionFile"]) {
-    if (!samePath(manifest.roots[key], targets[key])) {
-      throw new Error(
-        `Installation manifest root ${key} does not match this command (${manifest.roots[key]} != ${targets[key]}). `
-        + "Use the same target paths or a different core home.",
-      );
-    }
+function assertHostTargets(manifest, targets) {
+  if (!samePath(manifest.roots.coreHome, targets.coreHome)) {
+    throw new Error("Host manifest belongs to a different core home.");
+  }
+  if (!samePath(manifest.roots.skillsDir, targets.skillsDir)) {
+    throw new Error(
+      `Host manifest skills directory does not match this command (${manifest.roots.skillsDir} != ${targets.skillsDir}). `
+      + "Use the same target paths or a different instruction file.",
+    );
+  }
+  if (!samePath(manifest.roots.instructionFile, targets.instructionFile)) {
+    throw new Error("Host manifest instruction file does not match this command.");
   }
 }
 
@@ -636,6 +766,144 @@ function resolveManagedTarget(roots, entry) {
     throw new Error(`Refusing a manifest path outside its root: ${entry.component}:${entry.path}`);
   }
   return target;
+}
+
+function inferAgentFromLegacyManifest(manifest) {
+  const instruction = toPosix(path.resolve(manifest.roots.instructionFile)).toLowerCase();
+  const skills = toPosix(path.resolve(manifest.roots.skillsDir)).toLowerCase();
+  if (instruction.endsWith("/.claude/claude.md") || instruction.endsWith("/claude.md")) return "claude-code";
+  if (instruction.endsWith("/.codex/agents.md")) return "codex";
+  if (instruction.endsWith("/.dsh/agents.md")
+    || (instruction.endsWith("/agents.md")
+      && samePath(manifest.roots.skillsDir, path.join(manifest.roots.coreHome, "skills")))) {
+    return "dsh";
+  }
+  return "generic";
+}
+
+function legacyCoreManifest(legacy, now) {
+  return {
+    schemaVersion: CORE_MANIFEST_SCHEMA_VERSION,
+    kind: "core",
+    package: legacy.package,
+    installedAt: legacy.installedAt,
+    updatedAt: now,
+    roots: { coreHome: legacy.roots.coreHome },
+    components: ["core"],
+    files: legacy.files.filter((entry) => entry.component === "core"),
+    registryHash: legacy.registryHash,
+  };
+}
+
+function legacyHostManifest(legacy, now) {
+  const files = legacy.files.filter((entry) => entry.component === "skills");
+  const instruction = legacy.instruction ?? null;
+  const components = [];
+  if (files.length > 0) components.push("skills");
+  if (instruction) components.push("instructions");
+  if (components.length === 0) return null;
+  return {
+    schemaVersion: HOST_MANIFEST_SCHEMA_VERSION,
+    kind: "host",
+    agent: inferAgentFromLegacyManifest(legacy),
+    package: legacy.package,
+    installedAt: legacy.installedAt,
+    updatedAt: now,
+    roots: legacy.roots,
+    components,
+    instruction,
+    files,
+    registryHash: legacy.registryHash,
+  };
+}
+
+/**
+ * A v2.2.0 installation stored core and one host in the same schema-1 manifest.
+ * On the first mutating operation, split that manifest into the shared core
+ * manifest and one host manifest. The original file is kept as a recovery
+ * backup. The operation is idempotent: a crash before the core manifest is
+ * written leaves the legacy manifest in place for the next attempt.
+ */
+function splitStateFromLegacy(coreHome, legacy, now) {
+  const coreManifest = legacyCoreManifest(legacy, now);
+  const hostManifest = legacyHostManifest(legacy, now);
+  const hostPath = hostManifestPath(coreHome, legacy.roots.instructionFile);
+  return {
+    core: { path: coreManifestPath(coreHome), exists: true, manifest: coreManifest },
+    host: hostManifest ? { path: hostPath, exists: true, manifest: hostManifest } : { path: hostPath, exists: false, manifest: null },
+    hosts: hostManifest ? [{ path: hostPath, exists: true, manifest: hostManifest }] : [],
+    primary: { path: coreManifestPath(coreHome), exists: true, manifest: coreManifest },
+  };
+}
+
+/**
+ * A v2.2.0 installation stored core and one host in the same schema-1 manifest.
+ * On the first mutating operation, split that manifest into the shared core
+ * manifest and one host manifest. The original file is kept as a recovery
+ * backup. The operation is idempotent: a crash before the core manifest is
+ * written leaves the legacy manifest in place for the next attempt.
+ */
+function ensureSplitInstallState(coreHome, targets, { dryRun = false } = {}) {
+  const primary = readPrimaryManifest(coreHome);
+  if (primary.kind !== "legacy") {
+    return { migrated: false, state: readSplitInstallState(coreHome, targets) };
+  }
+  const legacy = primary.manifest;
+  if (!samePath(legacy.roots.coreHome, coreHome)) {
+    throw new Error("Legacy installation manifest belongs to a different core home.");
+  }
+  const now = new Date().toISOString();
+  const state = splitStateFromLegacy(coreHome, legacy, now);
+  if (dryRun) {
+    const currentHostPath = hostManifestPath(coreHome, targets.instructionFile);
+    const hostsByPath = new Map(listHostManifests(coreHome).map((record) => [path.resolve(record.path), record]));
+    if (state.host.exists) hostsByPath.set(path.resolve(state.host.path), state.host);
+    const host = hostsByPath.get(path.resolve(currentHostPath)) ?? {
+      path: currentHostPath,
+      exists: false,
+      manifest: null,
+    };
+    return {
+      migrated: false,
+      dryRun: true,
+      state: {
+        core: state.core,
+        host,
+        hosts: [...hostsByPath.values()],
+        primary: state.primary,
+      },
+    };
+  }
+  const hostManifest = state.host.manifest;
+  const backupPath = path.join(path.resolve(coreHome), ".ncbpower-install.legacy-v1.json");
+  if (!lstatOrNull(backupPath)) {
+    assertNoSymlinkWithin(coreHome, backupPath, "legacy manifest backup");
+    writeFileAtomic(backupPath, fs.readFileSync(primary.path));
+  }
+  if (hostManifest) {
+    assertNoSymlinkWithin(coreHome, state.host.path, "host manifest");
+    writeInstallManifest(state.host.path, hostManifest);
+  }
+  writeInstallManifest(primary.path, state.core.manifest);
+  // The legacy host belongs to the old combined manifest. Re-read the split
+  // state for the current command targets so installing a different agent
+  // does not adopt the migrated host as its own manifest.
+  return { migrated: true, state: readSplitInstallState(coreHome, targets), backupPath };
+}
+
+function readSplitInstallState(coreHome, targets) {
+  const primary = readPrimaryManifest(coreHome);
+  if (primary.kind === "legacy") return { core: null, host: null, hosts: [], primary };
+  const core = primary.kind === "core" ? primary : null;
+  const hosts = listHostManifests(coreHome);
+  const host = readHostManifest(coreHome, targets.instructionFile);
+  if (host.exists) assertHostTargets(host.manifest, targets);
+  return {
+    core,
+    host,
+    hosts,
+    primary,
+  };
 }
 
 function transactionRoot(coreHome) {
@@ -708,14 +976,28 @@ function appendTransactionEvent(transactionDir, event) {
   fs.appendFileSync(path.join(transactionDir, "events.jsonl"), `${JSON.stringify(event)}\n`, "utf8");
 }
 
+function collectJournalDirectories(root) {
+  const found = [];
+  const walk = (directory) => {
+    const stat = lstatOrNull(directory);
+    if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) return;
+    if (lstatOrNull(path.join(directory, "journal.json"))) {
+      found.push(directory);
+      return;
+    }
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(path.join(directory, entry.name));
+    }
+  };
+  walk(root);
+  return found;
+}
+
 function listTransactions(coreHome) {
   const root = transactionRoot(coreHome);
   if (!lstatOrNull(root)) return [];
   const records = [];
-  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const dir = path.join(root, entry.name);
-    if (!lstatOrNull(path.join(dir, "journal.json"))) continue;
+  for (const dir of collectJournalDirectories(root)) {
     const journal = readJournal(dir);
     records.push({ id: journal.transactionId, dir, journal });
   }
@@ -783,9 +1065,25 @@ function assertNoSymlinkParents(root, target, label) {
 function restoreTransaction(journal, transactionDir, { dryRun = false } = {}) {
   if (!journal.roots) throw new Error("Transaction has no roots.");
   const roots = journal.roots;
-  const manifestPath = installManifestPath(roots.coreHome);
-  if (journal.manifest?.path && !samePath(journal.manifest.path, manifestPath)) {
-    throw new Error(`Refusing a transaction manifest path outside the expected manifest: ${journal.manifest.path}`);
+  const expectedCoreManifest = coreManifestPath(roots.coreHome);
+  const manifestPath = journal.manifest?.path ? path.resolve(journal.manifest.path) : expectedCoreManifest;
+  if (!isWithin(roots.coreHome, manifestPath)) {
+    throw new Error(`Refusing a transaction manifest path outside the core home: ${manifestPath}`);
+  }
+  if (journal.scope === "core" && !samePath(manifestPath, expectedCoreManifest)) {
+    throw new Error(`Refusing a core transaction manifest outside the core manifest: ${manifestPath}`);
+  }
+  if (journal.scope === "host") {
+    if (!isWithin(hostManifestDirectory(roots.coreHome), manifestPath)) {
+      throw new Error(`Refusing a host transaction manifest outside the host manifest directory: ${manifestPath}`);
+    }
+    const expectedHostManifest = hostManifestPath(roots.coreHome, roots.instructionFile);
+    if (!samePath(manifestPath, expectedHostManifest)) {
+      throw new Error(`Refusing a host transaction manifest for a different instruction file: ${manifestPath}`);
+    }
+    if (journal.hostId && journal.hostId !== hostManifestId(roots.instructionFile)) {
+      throw new Error(`Host transaction host id does not match its instruction file: ${journal.hostId}`);
+    }
   }
   const operations = [...journal.operations].reverse();
   for (const operation of operations) {
@@ -852,13 +1150,32 @@ function parseTestFaultAfter() {
 }
 
 class InstallTransaction {
-  constructor({ coreHome, roots, manifestPath, action, packageVersion, dryRun = false }) {
+  constructor({
+    coreHome,
+    roots,
+    manifestPath,
+    action,
+    packageVersion,
+    dryRun = false,
+    transactionRoot: rootOverride = null,
+    scope = "core",
+    operationId = null,
+    agent = null,
+    hostId = null,
+  }) {
     this.coreHome = path.resolve(coreHome);
     this.roots = roots;
     this.manifestPath = manifestPath;
     this.action = action;
     this.packageVersion = packageVersion;
     this.dryRun = dryRun;
+    this.transactionRoot = rootOverride
+      ? path.resolve(rootOverride)
+      : path.join(this.coreHome, ".ncbpower-transactions");
+    this.scope = scope;
+    this.operationId = operationId;
+    this.agent = agent;
+    this.hostId = hostId;
     this.started = false;
     this.id = null;
     this.dir = null;
@@ -878,7 +1195,7 @@ class InstallTransaction {
 
   start() {
     if (this.started || this.dryRun) return;
-    const root = path.join(this.coreHome, ".ncbpower-transactions");
+    const root = this.transactionRoot;
     assertNoSymlinkWithin(this.coreHome, root, "transaction directory");
     const rootStat = lstatOrNull(root);
     if (rootStat && !rootStat.isDirectory()) {
@@ -913,6 +1230,10 @@ class InstallTransaction {
       transactionId: id,
       action: this.action,
       status: "in-progress",
+      scope: this.scope,
+      operationId: this.operationId,
+      agent: this.agent,
+      hostId: this.hostId,
       startedAt: now.toISOString(),
       endedAt: null,
       packageVersion: this.packageVersion,
@@ -1036,6 +1357,77 @@ class InstallTransaction {
       this.save();
       throw rollbackError;
     }
+  }
+}
+
+class InstallTransactionGroup {
+  constructor({
+    coreHome,
+    roots,
+    coreManifestPath: corePath,
+    hostManifestPath: hostPath,
+    hostId,
+    action,
+    packageVersion,
+    dryRun = false,
+    operationId = crypto.randomUUID(),
+    agent = null,
+  }) {
+    this.operationId = operationId;
+    this.core = new InstallTransaction({
+      coreHome,
+      roots: {
+        coreHome,
+        skillsDir: path.join(coreHome, "skills"),
+        instructionFile: path.join(coreHome, "AGENTS.md"),
+      },
+      manifestPath: corePath,
+      action,
+      packageVersion,
+      dryRun,
+      transactionRoot: path.join(coreHome, ".ncbpower-transactions", "core"),
+      scope: "core",
+      operationId,
+    });
+    this.host = new InstallTransaction({
+      coreHome,
+      roots,
+      manifestPath: hostPath,
+      action,
+      packageVersion,
+      dryRun,
+      transactionRoot: path.join(coreHome, ".ncbpower-transactions", "hosts", hostId),
+      scope: "host",
+      operationId,
+      agent,
+      hostId,
+    });
+  }
+
+  forComponent(component) {
+    return component === "core" ? this.core : this.host;
+  }
+
+  existingBefore(target) {
+    return this.core.existingBefore(target) ?? this.host.existingBefore(target);
+  }
+
+  commitAll() {
+    this.core.commit();
+    this.host.commit();
+  }
+
+  rollbackAll(error) {
+    let firstError = null;
+    for (const transaction of [this.host, this.core]) {
+      if (!transaction.started) continue;
+      try {
+        transaction.rollback(error);
+      } catch (rollbackError) {
+        firstError ??= rollbackError;
+      }
+    }
+    if (firstError) throw firstError;
   }
 }
 
@@ -1244,13 +1636,16 @@ function isLegacyTokenDefinition(targetPath) {
   return toPosix(targetPath).endsWith("lib/memory/migrate.mjs");
 }
 
-function resolveComponentsForInstall(options, useDirectCore, priorManifest) {
+function resolveComponentsForInstall(options, useDirectCore, priorCore, priorHost) {
   const explicit = options.components.length > 0;
   let components;
   if (explicit) components = [...options.components];
   else if (options.skills.length > 0) components = ["skills"];
-  else if (options.upgrade && priorManifest?.components?.length > 0) {
-    components = [...priorManifest.components];
+  else if (options.upgrade && (priorCore || priorHost)) {
+    components = [];
+    if (priorCore) components.push("core");
+    if (priorHost) components.push(...(priorHost.components?.length ? priorHost.components : ["skills", "instructions"]));
+    if (components.length === 0) components = [...ALL_COMPONENTS];
   } else components = [...ALL_COMPONENTS];
 
   if (useDirectCore && components.includes("instructions")) {
@@ -1265,10 +1660,10 @@ function resolveComponentsForInstall(options, useDirectCore, priorManifest) {
   return new Set(components);
 }
 
-function resolveComponentsForUninstall(options, manifest) {
-  const available = Array.isArray(manifest.components) && manifest.components.length > 0
-    ? manifest.components
-    : ALL_COMPONENTS;
+function resolveComponentsForUninstall(options, coreManifest, hostManifest) {
+  const available = [];
+  if (coreManifest) available.push("core");
+  if (hostManifest) available.push(...(hostManifest.components ?? []));
   if (options.components.length > 0) return new Set(options.components);
   if (options.skills.length > 0) return new Set(["skills"]);
   return new Set(available);
@@ -1318,7 +1713,8 @@ function runListTransactions(options) {
   }
   for (const record of records) {
     const { journal } = record;
-    console.log(`${journal.transactionId}  ${journal.status}  ${journal.action}  ${journal.startedAt}  ops=${journal.operations.length}  v${journal.packageVersion}`);
+    const scope = `${journal.scope ?? "legacy"}${journal.agent ? `:${journal.agent}` : ""}`;
+    console.log(`${journal.transactionId}  ${journal.status}  ${journal.action}  ${scope}  ${journal.startedAt}  ops=${journal.operations.length}  v${journal.packageVersion}`);
   }
 }
 
@@ -1369,25 +1765,59 @@ function validateRollbackRecord(record, base) {
 
 function runRollback(options) {
   const base = resolveBase(options);
+  const targets = resolveTargets(options);
+  const primary = readPrimaryManifest(base.coreHome);
   const { record, records } = findTransaction(base.coreHome, options.transactionId);
-  const candidates = records.filter((item) => item.journal.status !== "rolled-back");
-  const target = record || candidates[0];
+  const active = records.filter((item) => item.journal.status !== "rolled-back");
+  let target = record;
+  if (record) {
+    if (record.journal.status === "rolled-back") {
+      throw new Error(`Transaction is already rolled back: ${record.id}`);
+    }
+    const latest = active[0];
+    if (latest && latest.id !== record.id && !options.force) {
+      throw new Error(
+        `Transaction ${record.id} is not the latest active transaction (${latest.id}). Use --transaction-id ${latest.id} or --force.`,
+      );
+    }
+  } else if (primary.kind === "legacy") {
+    target = active[0];
+  } else {
+    const hostId = hostManifestId(targets.instructionFile);
+    target = active.find((item) => item.journal.scope === "host" && item.journal.hostId === hostId)
+      ?? active.find((item) => item.journal.scope === "core")
+      ?? active[0];
+  }
   if (!target) {
     throw new Error("No transaction is available to roll back.");
   }
-  if (target.journal.status === "rolled-back") {
-    throw new Error(`Transaction is already rolled back: ${target.id}`);
-  }
   validateRollbackRecord(target, base);
-  const latest = candidates[0];
-  if (latest && latest.id !== target.id && !options.force) {
-    throw new Error(
-      `Transaction ${target.id} is not the latest active transaction (${latest.id}). Use --transaction-id ${latest.id} or --force.`,
-    );
+
+  const rollbackTargets = [target];
+  if (!record && target.journal.operationId) {
+    const state = readSplitInstallState(base.coreHome, targets);
+    const currentHostPath = hostManifestPath(base.coreHome, targets.instructionFile);
+    const otherHosts = state.hosts.filter((item) => !samePath(item.path, currentHostPath));
+    if (otherHosts.length > 0 && target.journal.scope === "core") {
+      throw new Error(
+        `Transaction ${target.id} changes the shared core, which is still used by ${otherHosts.length} other host installation(s).`,
+      );
+    }
+    if (otherHosts.length === 0) {
+      for (const sibling of active) {
+        if (sibling.journal.operationId === target.journal.operationId && sibling.id !== target.id) {
+          rollbackTargets.push(sibling);
+        }
+      }
+    }
   }
-  applyRollbackRecord(target, { dryRun: options.dryRun });
-  if (!options.dryRun) console.log(`Rolled back transaction ${target.id}.`);
-  else console.log(`Dry run: no files were written.`);
+
+  for (const item of rollbackTargets) {
+    validateRollbackRecord(item, base);
+    applyRollbackRecord(item, { dryRun: options.dryRun });
+    if (!options.dryRun) console.log(`Rolled back transaction ${item.id} (${item.journal.scope ?? "legacy"}${item.journal.agent ? `:${item.journal.agent}` : ""}).`);
+  }
+  if (options.dryRun) console.log("Dry run: no files were written.");
 }
 
 function runRecover(options) {
@@ -1398,33 +1828,17 @@ function runRecover(options) {
     console.log("No interrupted or failed-rollback transaction was found.");
     return;
   }
-  const target = records[0];
-  validateRollbackRecord(target, base);
-  applyRollbackRecord(target, { dryRun: options.dryRun });
-  if (!options.dryRun) console.log(`Recovered transaction ${target.id}.`);
-  else console.log("Dry run: no files were written.");
+  for (const target of records) {
+    validateRollbackRecord(target, base);
+    applyRollbackRecord(target, { dryRun: options.dryRun });
+    if (!options.dryRun) console.log(`Recovered transaction ${target.id} (${target.journal.scope ?? "legacy"}${target.journal.agent ? `:${target.journal.agent}` : ""}).`);
+  }
+  if (options.dryRun) console.log("Dry run: no files were written.");
 }
 
-function runVerify(options) {
-  const base = resolveBase(options);
-  const manifestState = readInstallManifest(base.coreHome);
-  if (!manifestState.exists) {
-    throw new Error(`No installation manifest found at ${manifestState.path}.`);
-  }
-  const manifest = manifestState.manifest;
-  if (!samePath(manifest.roots.coreHome, base.coreHome)) {
-    throw new Error("The installation manifest belongs to a different core home.");
-  }
-  if (options.skillsDir && !samePath(path.resolve(options.skillsDir), manifest.roots.skillsDir)) {
-    throw new Error("--skills-dir does not match the installation manifest.");
-  }
-  if (options.instructionsFile && !samePath(path.resolve(options.instructionsFile), manifest.roots.instructionFile)) {
-    throw new Error("--instructions-file does not match the installation manifest.");
-  }
-  const issues = [];
+function verifyManagedEntries(manifest, issues) {
   let checked = 0;
   let protectedCount = 0;
-
   for (const entry of manifest.files) {
     if (entry.protected || PROTECTED_PAYLOAD_PATHS.has(entry.path)) {
       protectedCount += 1;
@@ -1446,7 +1860,6 @@ function runVerify(options) {
       issues.push({ kind: "changed", target, expected: entry.sha256, actual });
     }
   }
-
   if (manifest.instruction) {
     const instructionFile = manifest.instruction.path;
     const stat = lstatOrNull(instructionFile);
@@ -1465,9 +1878,67 @@ function runVerify(options) {
       }
     }
   }
+  return { checked, protectedCount };
+}
+
+function runVerify(options) {
+  const base = resolveBase(options);
+  const targets = resolveTargets(options);
+  const primary = readPrimaryManifest(base.coreHome);
+  const splitState = primary.kind === "legacy" ? null : readSplitInstallState(base.coreHome, targets);
+  if (primary.kind === "none" && !splitState.host.exists) {
+    throw new Error(`No installation manifest found at ${coreManifestPath(base.coreHome)} or for ${targets.instructionFile}.`);
+  }
+  const issues = [];
+  let checked = 0;
+  let protectedCount = 0;
+  const manifests = [];
+
+  if (primary.kind === "legacy") {
+    const manifest = primary.manifest;
+    if (!samePath(manifest.roots.coreHome, base.coreHome)) {
+      throw new Error("The installation manifest belongs to a different core home.");
+    }
+    if (options.skillsDir && !samePath(path.resolve(options.skillsDir), manifest.roots.skillsDir)) {
+      throw new Error("--skills-dir does not match the installation manifest.");
+    }
+    if (options.instructionsFile && !samePath(path.resolve(options.instructionsFile), manifest.roots.instructionFile)) {
+      throw new Error("--instructions-file does not match the installation manifest.");
+    }
+    manifests.push({ label: "Manifest", path: primary.path, result: verifyManagedEntries(manifest, issues) });
+  } else {
+    if (!splitState.core && !splitState.host.exists) {
+      throw new Error(`No installation manifest found at ${coreManifestPath(base.coreHome)} or for ${targets.instructionFile}.`);
+    }
+    if (splitState.core) {
+      if (!samePath(splitState.core.manifest.roots.coreHome, base.coreHome)) {
+        throw new Error("The core installation manifest belongs to a different core home.");
+      }
+      manifests.push({
+        label: "Core manifest",
+        path: splitState.core.path,
+        result: verifyManagedEntries(splitState.core.manifest, issues),
+      });
+    }
+    if (splitState.host.exists) {
+      manifests.push({
+        label: "Host manifest",
+        path: splitState.host.path,
+        result: verifyManagedEntries(splitState.host.manifest, issues),
+      });
+    }
+  }
+
+  for (const manifest of manifests) {
+    checked += manifest.result.checked;
+    protectedCount += manifest.result.protectedCount;
+  }
 
   console.log("NCBPOWER AI SKILLS verification");
-  console.log(`Manifest: ${manifestState.path}`);
+  for (const manifest of manifests) console.log(`${manifest.label}: ${manifest.path}`);
+  if (primary.kind !== "legacy" && !splitState.host.exists) {
+    console.log(`Host manifest: none for ${targets.instructionFile}`);
+  }
   console.log(`Checked managed files: ${checked}; protected entries skipped: ${protectedCount}; issues: ${issues.length}`);
   for (const issue of issues) {
     console.log(`${issue.kind.toUpperCase()} ${issue.target}`);
@@ -1482,194 +1953,256 @@ function runVerify(options) {
 
 function runUninstall(options) {
   const base = resolveBase(options);
-  const manifestState = readInstallManifest(base.coreHome);
-  if (!manifestState.exists) {
-    throw new Error(`No installation manifest found at ${manifestState.path}.`);
-  }
-  const manifest = manifestState.manifest;
-  const roots = manifest.roots;
-  if (!samePath(roots.coreHome, base.coreHome)) {
-    throw new Error("The installation manifest belongs to a different core home.");
-  }
-  if (options.skillsDir && !samePath(path.resolve(options.skillsDir), roots.skillsDir)) {
-    throw new Error("--skills-dir does not match the installation manifest.");
-  }
-  if (options.instructionsFile && !samePath(path.resolve(options.instructionsFile), roots.instructionFile)) {
-    throw new Error("--instructions-file does not match the installation manifest.");
-  }
+  const targets = resolveTargets(options);
+  const { coreHome, skillsDir, instructionFile, agent, home } = targets;
+  const roots = { coreHome, skillsDir, instructionFile };
   for (const [target, label] of [
-    [roots.coreHome, "core home"],
-    [roots.skillsDir, "skills directory"],
-    [roots.instructionFile, "instruction file"],
+    [coreHome, "core home"],
+    [skillsDir, "skills directory"],
+    [instructionFile, "instruction file"],
   ]) {
-    assertSafeWrite(target, label, base.home);
+    assertSafeWrite(target, label, home);
   }
-  if (!options.dryRun) assertNoUnresolvedTransactions(base.coreHome);
+  if (!options.dryRun) assertNoUnresolvedTransactions(coreHome);
+  const split = ensureSplitInstallState(coreHome, targets, { dryRun: options.dryRun });
+  if (split.migrated) console.log("Migrated legacy installation manifest to split core and host manifests.");
+  const state = split.state;
+  const coreManifest = state.core?.manifest ?? null;
+  const hostManifest = state.host?.manifest ?? null;
+  if (!coreManifest && !hostManifest) {
+    throw new Error(`No installation manifest found for ${coreHome} and ${instructionFile}.`);
+  }
+  if (hostManifest) assertHostTargets(hostManifest, targets);
+  const hostPath = hostManifestPath(coreHome, instructionFile);
+  const hostId = hostManifestId(instructionFile);
+  const otherHosts = state.hosts.filter((record) => !samePath(record.path, hostPath));
 
-  const components = resolveComponentsForUninstall(options, manifest);
+  const components = resolveComponentsForUninstall(options, coreManifest, hostManifest);
+  const explicitCore = options.components.includes("core");
+  if (components.has("core") && otherHosts.length > 0) {
+    if (explicitCore) {
+      throw new Error(
+        `The shared core is still used by ${otherHosts.length} other host installation(s). `
+        + "Uninstall those hosts first; removing the core would break them.",
+      );
+    }
+    components.delete("core");
+    console.log(`KEEP ${coreHome} (shared core used by ${otherHosts.length} other host installation(s))`);
+  }
   const selectedSkills = new Set(options.skills);
   if (selectedSkills.size > 0) {
     if (!components.has("skills")) throw new Error("--skill requires the skills component.");
     const installedSkills = new Set(
-      manifest.files.filter((entry) => entry.component === "skills").map((entry) => entry.path.split("/")[0]),
+      (hostManifest?.files ?? []).filter((entry) => entry.component === "skills").map((entry) => entry.path.split("/")[0]),
     );
     for (const skill of selectedSkills) {
       if (!installedSkills.has(skill)) throw new Error(`Skill is not managed by this installation: ${skill}`);
     }
   }
 
-  const manifestPath = manifestState.path;
-  const transaction = new InstallTransaction({
-    coreHome: roots.coreHome,
+  const transaction = new InstallTransactionGroup({
+    coreHome,
     roots,
-    manifestPath,
+    coreManifestPath: coreManifestPath(coreHome),
+    hostManifestPath: hostPath,
+    hostId,
     action: "uninstall",
     packageVersion: packageJson.version,
     dryRun: options.dryRun,
+    agent,
   });
 
   try {
-  const remaining = new Map(manifest.files.map((entry) => [entryKey(entry), { ...entry }]));
-  const removedTargets = [];
-  let removed = 0;
-  let preserved = 0;
-  let missing = 0;
-  let instructionRemoved = false;
-  let instruction = manifest.instruction ? { ...manifest.instruction } : null;
-  const selectedComponents = components;
+    const removedTargets = [];
+    let removed = 0;
+    let preserved = 0;
+    let missing = 0;
+    let instructionRemoved = false;
+    let instruction = hostManifest?.instruction ? { ...hostManifest.instruction } : null;
+    const remainingHost = new Map((hostManifest?.files ?? []).map((entry) => [entryKey(entry), { ...entry }]));
+    const remainingCore = new Map((coreManifest?.files ?? []).map((entry) => [entryKey(entry), { ...entry }]));
 
-  function selectedEntry(entry) {
-    if (!selectedComponents.has(entry.component)) return false;
-    if (entry.component === "skills" && selectedSkills.size > 0 && !selectedSkills.has(entry.path.split("/")[0])) {
-      return false;
-    }
-    return true;
-  }
-
-  for (const entry of [...manifest.files]) {
-    if (!selectedEntry(entry)) continue;
-    const key = entryKey(entry);
-    const isProtected = entry.protected || PROTECTED_PAYLOAD_PATHS.has(entry.path);
-    remaining.delete(key);
-    const target = resolveManagedTarget(roots, entry);
-    const root = entry.component === "core" ? roots.coreHome : roots.skillsDir;
-    const stat = lstatOrNull(target);
-    if (isProtected) {
-      preserved += 1;
-      console.log(`PRESERVE ${target} (protected user data)`);
-      continue;
-    }
-    if (!stat) {
-      missing += 1;
-      console.log(`MISSING ${target}`);
-      continue;
-    }
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error(`Refusing to uninstall a non-regular managed file: ${target}`);
-    }
-    assertNoSymlinkWithin(root, target, "managed file");
-    const current = sha256File(target);
-    if (current !== entry.sha256 && !options.force) {
-      preserved += 1;
-      console.log(`PRESERVE-MODIFIED ${target}`);
-      continue;
-    }
-    const before = transaction.snapshot(target, "managed file");
-    transaction.recordOperation({ kind: "remove", target, before, label: "uninstall" });
-    if (!options.dryRun) {
-      removePath(target);
-      removedTargets.push({ target, root });
-    }
-    removed += 1;
-    console.log(`REMOVE ${target}`);
-  }
-
-  if (!instruction) {
-    // Nothing to remove.
-  } else if (!selectedComponents.has("instructions")) {
-    // The instruction file remains managed.
-  } else {
-    const instructionFile = instruction.path;
-    const stat = lstatOrNull(instructionFile);
-    if (!stat) {
-      console.log(`MISSING ${instructionFile}`);
-      instruction = null;
-    } else if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error(`Refusing to uninstall a non-regular instruction file: ${instructionFile}`);
-    } else {
-      assertNoSymlinkWithin(path.dirname(instructionFile), instructionFile, "instruction file");
-      const original = fs.readFileSync(instructionFile, "utf8");
-      const result = removeInstructionBlock(original);
-      if (!result.found) {
-        console.log(`NO-BLOCK ${instructionFile}`);
-        instruction = null;
-      } else {
-        const before = transaction.snapshot(instructionFile, "instruction file");
-        const removeFile = instruction.createdFile && result.content.trim() === "";
-        transaction.recordOperation({
-          kind: removeFile ? "remove" : "write",
-          target: instructionFile,
-          before,
-          label: "uninstall instruction",
-        });
-        if (!options.dryRun) {
-          if (removeFile) removePath(instructionFile);
-          else writeFileAtomic(instructionFile, result.content);
+    function removeManagedEntries(manifest, remaining, selectedComponent, component) {
+      if (!manifest || !components.has(selectedComponent)) return;
+      for (const entry of [...manifest.files]) {
+        if (entry.component !== component) continue;
+        if (component === "skills" && selectedSkills.size > 0 && !selectedSkills.has(entry.path.split("/")[0])) continue;
+        const key = entryKey(entry);
+        remaining.delete(key);
+        const target = resolveManagedTarget(manifest.roots, entry);
+        const root = component === "core" ? manifest.roots.coreHome : manifest.roots.skillsDir;
+        if (entry.protected || PROTECTED_PAYLOAD_PATHS.has(entry.path)) {
+          preserved += 1;
+          console.log(`PRESERVE ${target} (protected user data)`);
+          continue;
         }
-        removedTargets.push({ target: instructionFile, root: path.dirname(instructionFile) });
+        const stat = lstatOrNull(target);
+        if (!stat) {
+          missing += 1;
+          console.log(`MISSING ${target}`);
+          continue;
+        }
+        if (stat.isSymbolicLink() || !stat.isFile()) {
+          throw new Error(`Refusing to uninstall a non-regular managed file: ${target}`);
+        }
+        assertNoSymlinkWithin(root, target, "managed file");
+        const current = sha256File(target);
+        if (current !== entry.sha256 && !options.force) {
+          preserved += 1;
+          console.log(`PRESERVE-MODIFIED ${target}`);
+          continue;
+        }
+        const tx = transaction.forComponent(component);
+        const before = tx.snapshot(target, "managed file");
+        tx.recordOperation({ kind: "remove", target, before, label: "uninstall" });
+        if (!options.dryRun) {
+          removePath(target);
+          removedTargets.push({ target, root });
+        }
         removed += 1;
-        instructionRemoved = true;
-        instruction = null;
-        console.log(`${removeFile ? "REMOVE" : "REMOVE-INSTRUCTION-BLOCK"} ${instructionFile}`);
+        console.log(`REMOVE ${target}`);
       }
     }
-  }
 
-  if (!options.dryRun) {
-    for (const { target, root } of removedTargets) pruneEmptyParents(target, root);
-  }
+    removeManagedEntries(coreManifest, remainingCore, "core", "core");
+    removeManagedEntries(hostManifest, remainingHost, "skills", "skills");
 
-  const remainingFiles = [...remaining.values()].sort((left, right) => entryKey(left).localeCompare(entryKey(right)));
-  const remainingComponents = new Set(remainingFiles.map((entry) => entry.component));
-  if (instruction) remainingComponents.add("instructions");
-  const hasManifestTargets = remainingFiles.length > 0 || instruction !== null;
-  const finalComponents = ALL_COMPONENTS.filter((component) => remainingComponents.has(component));
-
-  if (hasManifestTargets) {
-    const updated = {
-      schemaVersion: INSTALL_MANIFEST_SCHEMA_VERSION,
-      package: manifest.package,
-      installedAt: manifest.installedAt,
-      updatedAt: new Date().toISOString(),
-      roots,
-      components: finalComponents,
-      instruction,
-      files: remainingFiles,
-      registryHash: manifest.registryHash,
-    };
-    if (!options.dryRun) {
-      transaction.start();
-      writeInstallManifest(manifestPath, updated);
+    if (!instruction) {
+      // Nothing to remove.
+    } else if (!components.has("instructions")) {
+      // The instruction file remains managed.
+    } else {
+      const targetFile = instruction.path;
+      const stat = lstatOrNull(targetFile);
+      if (!stat) {
+        console.log(`MISSING ${targetFile}`);
+        instruction = null;
+      } else if (stat.isSymbolicLink() || !stat.isFile()) {
+        throw new Error(`Refusing to uninstall a non-regular instruction file: ${targetFile}`);
+      } else {
+        assertNoSymlinkWithin(path.dirname(targetFile), targetFile, "instruction file");
+        const original = fs.readFileSync(targetFile, "utf8");
+        const result = removeInstructionBlock(original);
+        if (!result.found) {
+          console.log(`NO-BLOCK ${targetFile}`);
+          instruction = null;
+        } else {
+          const before = transaction.host.snapshot(targetFile, "instruction file");
+          const removeFile = instruction.createdFile && result.content.trim() === "";
+          transaction.host.recordOperation({
+            kind: removeFile ? "remove" : "write",
+            target: targetFile,
+            before,
+            label: "uninstall instruction",
+          });
+          if (!options.dryRun) {
+            if (removeFile) removePath(targetFile);
+            else writeFileAtomic(targetFile, result.content);
+          }
+          removedTargets.push({ target: targetFile, root: path.dirname(targetFile) });
+          removed += 1;
+          instructionRemoved = true;
+          instruction = null;
+          console.log(`${removeFile ? "REMOVE" : "REMOVE-INSTRUCTION-BLOCK"} ${targetFile}`);
+        }
+      }
     }
-  } else if (!options.dryRun) {
-    transaction.start();
-    removePath(manifestPath);
-  }
 
-  if (!options.dryRun) transaction.commit();
+    if (!options.dryRun) {
+      for (const { target, root } of removedTargets) pruneEmptyParents(target, root);
+    }
 
-  console.log("NCBPOWER AI SKILLS uninstall");
-  console.log(`Core: ${roots.coreHome}`);
-  console.log(`Skills: ${roots.skillsDir}`);
-  console.log(`Instructions: ${roots.instructionFile}`);
-  console.log(`Mode: ${options.dryRun ? "dry-run" : options.force ? "force" : "safe"}`);
-  console.log(`Removed: ${removed}; preserved: ${preserved}; missing: ${missing}; instruction block removed: ${instructionRemoved}`);
-  if (options.dryRun) console.log("Dry run: no files were written.");
-  else console.log("Uninstall complete. Backups and transaction journals were retained.");
+    const finalCoreFiles = [...remainingCore.values()].sort((left, right) => entryKey(left).localeCompare(entryKey(right)));
+    const finalHostFiles = [...remainingHost.values()].sort((left, right) => entryKey(left).localeCompare(entryKey(right)));
+    const finalHostComponents = [
+      ...(finalHostFiles.length > 0 ? ["skills"] : []),
+      ...(instruction !== null ? ["instructions"] : []),
+    ];
+    const hostWouldRemain = finalHostFiles.length > 0 || instruction !== null;
+    if (coreManifest && components.has("core") && hostWouldRemain) {
+      throw new Error(
+        "Refusing to remove the shared core while this host or another host still has a host manifest. "
+        + "Uninstall the host components first.",
+      );
+    }
+
+    const now = new Date().toISOString();
+    if (hostManifest) {
+      const nextHost = {
+        schemaVersion: HOST_MANIFEST_SCHEMA_VERSION,
+        kind: "host",
+        agent,
+        package: hostManifest.package,
+        installedAt: hostManifest.installedAt,
+        updatedAt: now,
+        roots: hostManifest.roots,
+        components: finalHostComponents,
+        instruction,
+        files: finalHostFiles,
+        registryHash: hostManifest.registryHash,
+      };
+      const comparable = (manifest) => {
+        const { updatedAt: _updatedAt, ...rest } = manifest;
+        return JSON.stringify(rest);
+      };
+      if (!hostWouldRemain) {
+        if (!options.dryRun) {
+          transaction.host.start();
+          removePath(hostPath);
+        }
+      } else if (comparable(hostManifest) !== comparable(nextHost)) {
+        if (!options.dryRun) {
+          transaction.host.start();
+          writeInstallManifest(hostPath, nextHost);
+        }
+      }
+    }
+
+    if (coreManifest && components.has("core")) {
+      if (finalCoreFiles.length === 0) {
+        if (!options.dryRun) {
+          transaction.core.start();
+          removePath(coreManifestPath(coreHome));
+        }
+      } else {
+        const nextCore = {
+          schemaVersion: CORE_MANIFEST_SCHEMA_VERSION,
+          kind: "core",
+          package: coreManifest.package,
+          installedAt: coreManifest.installedAt,
+          updatedAt: now,
+          roots: { coreHome },
+          components: ["core"],
+          files: finalCoreFiles,
+          registryHash: coreManifest.registryHash,
+        };
+        const comparable = (manifest) => {
+          const { updatedAt: _updatedAt, ...rest } = manifest;
+          return JSON.stringify(rest);
+        };
+        if (comparable(coreManifest) !== comparable(nextCore)) {
+          if (!options.dryRun) {
+            transaction.core.start();
+            writeInstallManifest(coreManifestPath(coreHome), nextCore);
+          }
+        }
+      }
+    }
+
+    transaction.commitAll();
+
+    console.log("NCBPOWER AI SKILLS uninstall");
+    console.log(`Core: ${coreHome}`);
+    console.log(`Skills: ${skillsDir}`);
+    console.log(`Instructions: ${instructionFile}`);
+    console.log(`Mode: ${options.dryRun ? "dry-run" : options.force ? "force" : "safe"}`);
+    console.log(`Removed: ${removed}; preserved: ${preserved}; missing: ${missing}; instruction block removed: ${instructionRemoved}`);
+    if (options.dryRun) console.log("Dry run: no files were written.");
+    else console.log("Uninstall complete. Backups and transaction journals were retained.");
   } catch (error) {
-    if (transaction.started) {
+    if (transaction.core.started || transaction.host.started) {
       try {
-        transaction.rollback(error);
+        transaction.rollbackAll(error);
       } catch (rollbackError) {
         throw new Error(`${error instanceof Error ? error.message : String(error)}; rollback failed: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
       }
@@ -1718,14 +2251,32 @@ function runInstall(options) {
     throw new Error("Instruction file must not be inside the core home unless it is the core AGENTS.md.");
   }
 
-  const manifestState = readInstallManifest(coreHome);
-  const priorManifest = manifestState.manifest;
-  if (priorManifest) {
-    assertManifestTargets(priorManifest, { coreHome, skillsDir, instructionFile });
-  }
   if (!options.dryRun) assertNoUnresolvedTransactions(coreHome);
+  const split = ensureSplitInstallState(coreHome, targets, { dryRun: options.dryRun });
+  if (split.migrated) console.log("Migrated legacy installation manifest to split core and host manifests.");
+  const state = split.state;
+  const priorCoreManifest = state.core?.manifest ?? null;
+  const priorHostManifest = state.host?.manifest ?? null;
+  const managedRoots = { coreHome, skillsDir, instructionFile };
+  const hostPath = hostManifestPath(coreHome, instructionFile);
+  const hostId = hostManifestId(instructionFile);
+  if (priorHostManifest) assertHostTargets(priorHostManifest, targets);
+  for (const other of state.hosts) {
+    if (!samePath(other.path, hostPath) && samePath(other.manifest.roots.skillsDir, skillsDir)) {
+      throw new Error(`Skills directory is already managed by another host manifest (${other.manifest.roots.instructionFile}).`);
+    }
+  }
+  const priorManifest = priorCoreManifest || priorHostManifest ? {
+    roots: managedRoots,
+    files: [...(priorCoreManifest?.files ?? []), ...(priorHostManifest?.files ?? [])],
+    components: [
+      ...(priorCoreManifest ? ["core"] : []),
+      ...(priorHostManifest?.components ?? []),
+    ],
+    instruction: priorHostManifest?.instruction ?? null,
+  } : null;
 
-  let components = resolveComponentsForInstall(options, useDirectCore, priorManifest);
+  let components = resolveComponentsForInstall(options, useDirectCore, priorCoreManifest, priorHostManifest);
   if (components.size === 0) throw new Error("At least one component must be selected.");
 
   const allSourceSkills = sourceSkillIds();
@@ -1748,16 +2299,18 @@ function runInstall(options) {
   }
   const nextEntries = new Map(priorEntries);
 
-  const managedRoots = { coreHome, skillsDir, instructionFile };
-  const manifestPath = manifestState.path;
-  const transaction = new InstallTransaction({
+  const transaction = new InstallTransactionGroup({
     coreHome,
     roots: managedRoots,
-    manifestPath,
-    action: options.upgrade && priorManifest ? "upgrade" : options.upgrade ? "adopt" : "install",
+    coreManifestPath: coreManifestPath(coreHome),
+    hostManifestPath: hostPath,
+    hostId,
+    action: options.upgrade && (priorCoreManifest || priorHostManifest) ? "upgrade" : options.upgrade ? "adopt" : "install",
     packageVersion: packageJson.version,
     dryRun: options.dryRun,
+    agent,
   });
+  const txFor = (component) => transaction.forComponent(component);
 
   const protectedPayloadTargets = new Set(
     [...PROTECTED_PAYLOAD_PATHS].map((relative) => path.resolve(coreHome, relative.split("/").join(path.sep))),
@@ -1775,8 +2328,9 @@ function runInstall(options) {
   };
   const changed = [];
   let payloadBackups = 0;
-  let manifestChanged = false;
-  let instructionMetadata = priorManifest?.instruction ? { ...priorManifest.instruction } : null;
+  let coreManifestChanged = false;
+  let hostManifestChanged = false;
+  let instructionMetadata = priorHostManifest?.instruction ? { ...priorHostManifest.instruction } : null;
   let sourceCorePlan = [];
   let skillPlan = [];
   const migrationReport = { changed: [], files: 0 };
@@ -1935,14 +2489,15 @@ function runInstall(options) {
       stats.copied += 1;
       record("copy", target);
     }
-    transaction.recordOperation({
-      kind: decision === "overwrite" ? "write" : "write",
+    const tx = txFor(component);
+    tx.recordOperation({
+      kind: "write",
       target,
       before: backupPath,
       label: "install file",
     });
     if (!options.dryRun) {
-      transaction.ensureDirectory(path.dirname(target));
+      tx.ensureDirectory(path.dirname(target));
       if (renderTokens) writeFileAtomic(target, descriptor.text);
       else copyFileAtomic(source, target);
     }
@@ -1987,10 +2542,10 @@ function runInstall(options) {
     const targetDir = path.join(skillsDir, skillId);
     const targetStat = lstatOrNull(targetDir);
     if (!targetStat) {
-      transaction.ensureDirectory(skillsDir);
-      transaction.recordOperation({ kind: "create-tree", target: targetDir, before: null, label: "skill directory" });
+      transaction.host.ensureDirectory(skillsDir);
+      transaction.host.recordOperation({ kind: "create-tree", target: targetDir, before: null, label: "skill directory" });
       if (!options.dryRun) {
-        transaction.ensureDirectory(path.dirname(targetDir));
+        transaction.host.ensureDirectory(path.dirname(targetDir));
         fs.cpSync(sourceDir, targetDir, { recursive: true, force: true, dereference: false });
       }
       stats.copied += 1;
@@ -2001,7 +2556,7 @@ function runInstall(options) {
     const backupPath = backupPayload(targetDir);
     stats.overwritten += 1;
     record("overwrite", targetDir, backupPath);
-    transaction.recordOperation({
+    transaction.host.recordOperation({
       kind: "replace-tree",
       target: targetDir,
       before: backupPath,
@@ -2021,7 +2576,7 @@ function runInstall(options) {
       if (!planGroups.has(entry.skill)) planGroups.set(entry.skill, []);
       planGroups.get(entry.skill).push(entry);
     }
-    transaction.ensureDirectory(skillsDir);
+    transaction.host.ensureDirectory(skillsDir);
     for (const skillId of selectedSkills) {
       const targetDir = path.join(skillsDir, skillId);
       const targetStat = lstatOrNull(targetDir);
@@ -2099,14 +2654,14 @@ function runInstall(options) {
       }
       if (replacements === 0) continue;
       const backupPath = backupPayload(target);
-      transaction.recordOperation({
+      transaction.core.recordOperation({
         kind: "write",
         target,
         before: backupPath,
         label: "upgrade migration",
       });
       if (!options.dryRun) {
-        transaction.ensureDirectory(path.dirname(target));
+        transaction.core.ensureDirectory(path.dirname(target));
         writeFileAtomic(target, next);
       }
       const updated = {
@@ -2161,8 +2716,9 @@ function runInstall(options) {
         nextEntries.delete(key);
         continue;
       }
-      const before = transaction.snapshot(target, "stale managed file");
-      transaction.recordOperation({ kind: "remove", target, before, label: "stale managed file" });
+      const tx = txFor(entry.component);
+      const before = tx.snapshot(target, "stale managed file");
+      tx.recordOperation({ kind: "remove", target, before, label: "stale managed file" });
       if (!options.dryRun) {
         removePath(target);
         pruneEmptyParents(target, entry.component === "core" ? coreHome : skillsDir);
@@ -2321,7 +2877,7 @@ function runInstall(options) {
           ...(block ? { blockSha256: sha256Text(block) } : {}),
         };
       } else {
-        const before = instructionPlan.exists ? transaction.snapshot(instructionFile, "instruction file") : null;
+        const before = instructionPlan.exists ? transaction.host.snapshot(instructionFile, "instruction file") : null;
         let instructionBackup = null;
         if (instructionPlan.exists) instructionBackup = backupInstructionFile();
         if (instructionPlan.action === "append") {
@@ -2336,14 +2892,14 @@ function runInstall(options) {
           stats.overwritten += 1;
           record("update-instruction", instructionFile, instructionBackup);
         }
-        transaction.recordOperation({
+        transaction.host.recordOperation({
           kind: "write",
           target: instructionFile,
           before,
           label: "instruction file",
         });
         if (!options.dryRun) {
-          transaction.ensureDirectory(path.dirname(instructionFile));
+          transaction.host.ensureDirectory(path.dirname(instructionFile));
           writeFileAtomic(instructionFile, instructionPlan.content);
         }
         const block = managedInstructionBlock(instructionPlan.content);
@@ -2358,39 +2914,65 @@ function runInstall(options) {
 
     cleanupStaleUpgradeEntries();
 
-    const finalFiles = [...nextEntries.values()].sort((left, right) => entryKey(left).localeCompare(entryKey(right)));
-    const finalComponents = ALL_COMPONENTS.filter((component) => {
-      if (component === "instructions") return instructionMetadata !== null;
-      return finalFiles.some((entry) => entry.component === component);
-    });
+    const sortEntries = (entries) => entries.sort((left, right) => entryKey(left).localeCompare(entryKey(right)));
+    const finalCoreFiles = sortEntries([...nextEntries.values()].filter((entry) => entry.component === "core"));
+    const finalHostFiles = sortEntries([...nextEntries.values()].filter((entry) => entry.component === "skills"));
+    const finalHostComponents = [
+      ...(finalHostFiles.length > 0 ? ["skills"] : []),
+      ...(instructionMetadata !== null ? ["instructions"] : []),
+    ];
     const now = new Date().toISOString();
-    const nextManifest = {
-      schemaVersion: INSTALL_MANIFEST_SCHEMA_VERSION,
+    const registryHash = sha256File(path.join(payloadRoot, "skills-registry.json"));
+    const nextCoreManifest = {
+      schemaVersion: CORE_MANIFEST_SCHEMA_VERSION,
+      kind: "core",
       package: { name: packageJson.name, version: packageJson.version },
-      installedAt: priorManifest?.installedAt ?? now,
+      installedAt: priorCoreManifest?.installedAt ?? now,
+      updatedAt: now,
+      roots: { coreHome },
+      components: ["core"],
+      files: finalCoreFiles,
+      registryHash,
+    };
+    const nextHostManifest = {
+      schemaVersion: HOST_MANIFEST_SCHEMA_VERSION,
+      kind: "host",
+      agent,
+      package: { name: packageJson.name, version: packageJson.version },
+      installedAt: priorHostManifest?.installedAt ?? now,
       updatedAt: now,
       roots: managedRoots,
-      components: finalComponents,
+      components: finalHostComponents,
       instruction: instructionMetadata,
-      files: finalFiles,
-      registryHash: sha256File(path.join(payloadRoot, "skills-registry.json")),
+      files: finalHostFiles,
+      registryHash,
+    };
+    const comparable = (manifest) => {
+      const { updatedAt: _updatedAt, ...rest } = manifest;
+      return JSON.stringify(rest);
     };
 
-    const priorComparable = priorManifest
-      ? JSON.stringify({ ...priorManifest, updatedAt: priorManifest.updatedAt })
-      : null;
-    const nextComparable = JSON.stringify({ ...nextManifest, updatedAt: priorManifest?.updatedAt ?? nextManifest.updatedAt });
-    const shouldWriteManifest = !priorManifest || priorComparable !== nextComparable;
-    if (shouldWriteManifest) {
-      manifestChanged = true;
+    const shouldWriteCore = finalCoreFiles.length > 0
+      && (!priorCoreManifest || comparable(priorCoreManifest) !== comparable(nextCoreManifest));
+    if (shouldWriteCore) {
+      coreManifestChanged = true;
       if (!options.dryRun) {
-        transaction.start();
-        writeInstallManifest(manifestPath, nextManifest);
+        transaction.core.start();
+        writeInstallManifest(coreManifestPath(coreHome), nextCoreManifest);
+      }
+    }
+    const shouldWriteHost = finalHostFiles.length > 0 || instructionMetadata !== null;
+    const hostChanged = shouldWriteHost
+      && (!priorHostManifest || comparable(priorHostManifest) !== comparable(nextHostManifest));
+    if (hostChanged) {
+      hostManifestChanged = true;
+      if (!options.dryRun) {
+        transaction.host.start();
+        writeInstallManifest(hostPath, nextHostManifest);
       }
     }
 
-    if (options.dryRun) transaction.start();
-    transaction.commit();
+    transaction.commitAll();
 
     console.log("NCBPOWER AI SKILLS installer");
     console.log(`Source: ${repoRoot}`);
@@ -2433,18 +3015,22 @@ function runInstall(options) {
         ? "Existing payload and skill files are preserved unless --force or --upgrade is used."
         : "Existing payload and skill files are preserved unless --force or --upgrade is used. Host instruction files receive only the managed block.");
     }
-    console.log(`Manifest: ${manifestPath}${manifestChanged ? " (updated)" : " (unchanged)"}`);
+    console.log(`Manifest: ${coreManifestPath(coreHome)}${coreManifestChanged ? " (updated)" : " (unchanged)"}`);
+    if (priorHostManifest || hostChanged) {
+      console.log(`Host manifest: ${hostPath}${hostManifestChanged ? " (updated)" : " (unchanged)"}`);
+    }
     if (options.dryRun) {
       console.log("Dry run: no files were written.");
     } else {
       console.log("Installation complete. Start a new agent session so the instruction file is reloaded.");
       if (payloadBackups > 0) console.log(`Backups: ${backupRoot}`);
-      if (transaction.started) console.log(`Transaction: ${transaction.id}`);
+      if (transaction.core.started) console.log(`Transaction: ${transaction.core.id} (core)`);
+      if (transaction.host.started) console.log(`Transaction: ${transaction.host.id} (host ${agent})`);
     }
   } catch (error) {
-    if (transaction.started) {
+    if (transaction.core.started || transaction.host.started) {
       try {
-        transaction.rollback(error);
+        transaction.rollbackAll(error);
       } catch (rollbackError) {
         throw new Error(`${error instanceof Error ? error.message : String(error)}; rollback failed: ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
       }

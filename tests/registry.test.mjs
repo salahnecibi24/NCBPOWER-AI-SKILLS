@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -12,6 +13,10 @@ import {
   validateRegistry,
   verifyRegistryHash,
 } from "../core/lib/registry/registry.mjs";
+import {
+  listUnregisteredSkillDirectories,
+  verifyRegistryIntegrity,
+} from "../core/lib/registry/integrity.mjs";
 import { buildRegistry } from "../scripts/build-registry.mjs";
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -136,6 +141,89 @@ test("the registry records provenance, retired aliases, and high-risk script ski
   assert.deepEqual(highRisk, ["rust-java-migration", "rust-java-migration-testing", "security-audit"]);
   assert.equal(registry.skills.find((skill) => skill.id === "design-taste-frontend").risk.classification, "medium");
   assert.equal(registry.skills.find((skill) => skill.id === "tdd").risk.classification, "low");
+});
+
+test("registry integrity verification matches every bundled skill tree", () => {
+  const { registry } = loadRegistry({ coreHome });
+  const result = verifyRegistryIntegrity(registry, { skillsDir: path.join(repoRoot, "skills") });
+  assert.equal(result.total, 87);
+  assert.equal(result.verified, 87);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.failures, []);
+  assert.deepEqual(listUnregisteredSkillDirectories(registry, path.join(repoRoot, "skills")), []);
+});
+
+test("registry integrity verification detects changed, added, and missing skill files", () => {
+  const { registry } = loadRegistry({ coreHome });
+  const tdd = registry.skills.find((skill) => skill.id === "tdd");
+  const miniRegistry = { ...registry, skills: [tdd] };
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "ncbpower-integrity-"));
+  try {
+    const copySkill = (name) => {
+      const skillsDir = path.join(workspace, name);
+      fs.cpSync(path.join(repoRoot, "skills", "tdd"), path.join(skillsDir, "tdd"), { recursive: true });
+      return skillsDir;
+    };
+
+    const intact = copySkill("intact");
+    assert.equal(verifyRegistryIntegrity(miniRegistry, { skillsDir: intact }).ok, true);
+
+    const changed = copySkill("changed");
+    fs.appendFileSync(path.join(changed, "tdd", "SKILL.md"), "\nTAMPERED\n", "utf8");
+    const changedResult = verifyRegistryIntegrity(miniRegistry, { skillsDir: changed });
+    assert.equal(changedResult.ok, false);
+    assert.deepEqual(
+      changedResult.failures[0].issues.map((issue) => issue.kind).sort(),
+      ["skill-md-changed", "tree-changed"],
+    );
+
+    const added = copySkill("added");
+    fs.writeFileSync(path.join(added, "tdd", "unexpected.txt"), "unexpected", "utf8");
+    const addedResult = verifyRegistryIntegrity(miniRegistry, { skillsDir: added });
+    assert.equal(addedResult.ok, false);
+    assert.deepEqual(
+      addedResult.failures[0].issues.map((issue) => issue.kind).sort(),
+      ["file-count-changed", "tree-changed"],
+    );
+
+    const removed = copySkill("removed");
+    fs.rmSync(path.join(removed, "tdd", "mocking.md"));
+    const removedResult = verifyRegistryIntegrity(miniRegistry, { skillsDir: removed });
+    assert.equal(removedResult.ok, false);
+    assert.deepEqual(
+      removedResult.failures[0].issues.map((issue) => issue.kind).sort(),
+      ["file-count-changed", "tree-changed"],
+    );
+
+    const missing = path.join(workspace, "missing");
+    fs.mkdirSync(missing, { recursive: true });
+    const missingResult = verifyRegistryIntegrity(miniRegistry, { skillsDir: missing });
+    assert.equal(missingResult.ok, false);
+    assert.equal(missingResult.failures[0].issues.some((issue) => issue.kind === "missing-skill"), true);
+
+    fs.mkdirSync(path.join(missing, "third-party-extra"), { recursive: true });
+    assert.deepEqual(listUnregisteredSkillDirectories(miniRegistry, missing), ["third-party-extra"]);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("the registry verify CLI reports the integrity result", () => {
+  const command = path.join(repoRoot, "core", "scripts", "ncbpower.mjs");
+  const result = spawnSync(process.execPath, [
+    command,
+    "registry",
+    "verify",
+    "--skills-dir",
+    path.join(repoRoot, "skills"),
+    "--json",
+  ], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.total, 87);
+  assert.equal(payload.verified, 87);
+  assert.match(payload.registryHash, /^[0-9a-f]{64}$/);
 });
 
 test("registry validation rejects structural corruption and a missing hash", () => {

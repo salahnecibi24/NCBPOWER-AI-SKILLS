@@ -53,12 +53,29 @@ test("the checked-in default policy matches the code defaults and validates", ()
   assert.deepEqual(validatePolicy(DEFAULT_POLICY), []);
   const loaded = loadPolicy({ coreHome: path.join(repoRoot, "core") });
   assert.equal(loaded.source, "file");
-  assert.equal(loaded.policy.mode, "strict");
+  assert.equal(loaded.policy.mode, "balanced");
   assert.match(loaded.hash, /^[0-9a-f]{64}$/);
+});
+
+test("the default balanced policy allows ordinary low-risk work and still asks for sensitive and destructive operations", () => {
+  const workspace = makeWorkspace();
+  try {
+    const context = workspace.context();
+    assert.equal(workspace.governance.evaluate({ kind: "file.read", tool: "read", path: "src/a.js" }, context).decision, "allow");
+    assert.equal(workspace.governance.evaluate({ kind: "file.write", tool: "write", path: "src/a.js" }, context).decision, "allow");
+    assert.equal(workspace.governance.evaluate({ kind: "shell.exec", tool: "pwsh", command: "git status" }, context).decision, "allow");
+    assert.equal(workspace.governance.evaluate({ kind: "file.read", tool: "read", path: ".env" }, context).decision, "ask");
+    assert.equal(workspace.governance.evaluate({ kind: "shell.exec", tool: "pwsh", command: "rm -rf build" }, context).decision, "ask");
+    assert.equal(workspace.governance.evaluate({ kind: "shell.exec", tool: "pwsh", command: "git push --force" }, context).decision, "ask");
+    assert.equal(workspace.governance.evaluate({ kind: "plugin.manage", tool: "plugin_manager" }, context).decision, "ask");
+  } finally {
+    workspace.cleanup();
+  }
 });
 
 test("strict mode allows read-only low-risk operations and asks for mutations and sensitive work", () => {
   const workspace = makeWorkspace((policy) => {
+    policy.mode = "strict";
     policy.permissions.skills.allow = ["code-review"];
   });
   try {

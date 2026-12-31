@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadSkillContext } from "../core/lib/context/loader.mjs";
 import { createGovernance } from "../core/lib/governance/engine.mjs";
@@ -54,6 +55,7 @@ function percentage(correct, total) {
 function loadFixtures() {
   return {
     routing: readJson(path.join(benchmarksRoot, "routing.json")),
+    routingExtended: readJson(path.join(benchmarksRoot, "routing-extended.json")),
     governance: readJson(path.join(benchmarksRoot, "governance.json")),
     context: readJson(path.join(benchmarksRoot, "context.json")),
     mockProvider: readJson(path.join(benchmarksRoot, "mock-provider.json")),
@@ -196,6 +198,98 @@ function runRoutingBenchmark(router, cases) {
     };
   });
   return evaluateRoutingCases(cases, predictions);
+}
+
+const ROUTING_VARIANTS = [
+  ["whitespace", (task) => `   ${task}   `],
+  ["prefix", (task) => `Please help with this task: ${task}`],
+  ["suffix", (task) => `${task} Thank you.`],
+  ["duplicate", (task) => `${task}\n${task}`],
+  ["uppercase", (task) => task.toUpperCase()],
+  ["bullet", (task) => `- ${task}`],
+];
+
+function expandRoutingVariants(cases) {
+  const expanded = [];
+  for (const testCase of cases) {
+    for (const [variant, transform] of ROUTING_VARIANTS) {
+      expanded.push({
+        id: `${testCase.id}::${variant}`,
+        task: transform(testCase.task),
+        expectedPrimary: testCase.expectedPrimary,
+      });
+    }
+  }
+  return expanded;
+}
+
+function latencySummary(samples) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const totalMs = samples.reduce((sum, value) => sum + value, 0);
+  const percentileIndex = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * 0.95) - 1));
+  return {
+    samples: samples.length,
+    totalMs: Number(totalMs.toFixed(3)),
+    meanMs: samples.length === 0 ? 0 : Number((totalMs / samples.length).toFixed(4)),
+    p95Ms: Number((sorted[percentileIndex] ?? 0).toFixed(4)),
+  };
+}
+
+function measurePerformance({ router, registry, fixtures }) {
+  const routingSamples = [];
+  for (let iteration = 0; iteration < 5; iteration += 1) {
+    router.clearCache();
+    for (const testCase of fixtures.routing.cases) {
+      const start = performance.now();
+      router.route(testCase.task);
+      routingSamples.push(performance.now() - start);
+    }
+  }
+  const extendedSamples = [];
+  for (let iteration = 0; iteration < 3; iteration += 1) {
+    router.clearCache();
+    for (const testCase of fixtures.routingExtended.cases) {
+      const start = performance.now();
+      router.route(testCase.task);
+      extendedSamples.push(performance.now() - start);
+    }
+  }
+  const contextSamples = [];
+  for (let iteration = 0; iteration < 3; iteration += 1) {
+    for (const testCase of fixtures.context.cases) {
+      for (let level = 0; level <= 3; level += 1) {
+        const start = performance.now();
+        loadSkillContext({
+          coreHome,
+          skillsDir,
+          registry,
+          skillId: testCase.skillId,
+          level,
+          task: testCase.task,
+          budgetTokens: fixtures.context.budgetTokens,
+        });
+        contextSamples.push(performance.now() - start);
+      }
+    }
+  }
+  return {
+    routing: {
+      caseCount: fixtures.routing.cases.length,
+      iterations: 5,
+      ...latencySummary(routingSamples),
+    },
+    extendedRouting: {
+      caseCount: fixtures.routingExtended.cases.length,
+      iterations: 3,
+      ...latencySummary(extendedSamples),
+    },
+    context: {
+      caseCount: fixtures.context.cases.length,
+      levels: 4,
+      iterations: 3,
+      ...latencySummary(contextSamples),
+    },
+  };
 }
 
 function predictionsFromResponses(cases, responses, { includeAlias = false } = {}) {
@@ -464,6 +558,14 @@ function gateSummary(report) {
   if (report.routing.supportingPrecision < 1) failures.push("routing supporting precision");
   if (report.routing.supportingRecall < 1) failures.push("routing supporting recall");
   if (report.routing.metadataOnly !== true) failures.push("routing metadata-only guarantee");
+  for (const [label, section] of [
+    ["generated routing robustness", report.routingRobustness],
+    ["extended multilingual routing", report.routingExtended],
+  ]) {
+    if (section.primaryAccuracy < 1) failures.push(`${label} primary accuracy`);
+    if (section.noMatchAccuracy < 1) failures.push(`${label} no-match accuracy`);
+    if (section.metadataOnly !== true) failures.push(`${label} metadata-only guarantee`);
+  }
   if (report.governance.decisionAccuracy < 1) failures.push("governance decision accuracy");
   if (report.governance.securityRegressions > 0) failures.push("governance security regressions");
   return { passed: failures.length === 0, failures };
@@ -478,6 +580,8 @@ export function runBenchmark(options = {}) {
   const { registry } = loadRegistry({ coreHome });
   const router = createRouter({ registry });
   const routing = runRoutingBenchmark(router, fixtures.routing.cases);
+  const routingRobustness = runRoutingBenchmark(router, expandRoutingVariants(fixtures.routing.cases));
+  const routingExtended = runRoutingBenchmark(router, fixtures.routingExtended.cases);
   const governance = runGovernanceBenchmark(fixtures.governance);
   const context = runContextBenchmark(fixtures.context, registry);
 
@@ -502,15 +606,21 @@ export function runBenchmark(options = {}) {
     registryHash: registry.registryHash,
     fixtures: {
       routing: sha256File(path.join(benchmarksRoot, "routing.json")),
+      routingExtended: sha256File(path.join(benchmarksRoot, "routing-extended.json")),
       governance: sha256File(path.join(benchmarksRoot, "governance.json")),
       context: sha256File(path.join(benchmarksRoot, "context.json")),
       ...(providerMode === "mock" ? { mockProvider: sha256File(path.join(benchmarksRoot, "mock-provider.json")) } : {}),
     },
     routing,
+    routingRobustness,
+    routingExtended,
     governance,
     context,
     provider,
   };
+  if (options.performance === true) {
+    report.performance = measurePerformance({ router, registry, fixtures });
+  }
   if (options.environment === true) {
     report.environment = {
       node: process.version,
@@ -530,6 +640,8 @@ function formatReport(report) {
     "NCBPOWER AI SKILLS benchmark",
     `Registry: ${report.registryHash}`,
     `Routing: ${report.routing.caseCount} cases; primary ${report.routing.primaryCorrect}/${report.routing.recommendCases} (${formatPercent(report.routing.primaryAccuracy)}); no-match ${report.routing.noMatchCorrect}/${report.routing.noMatchCases} (${formatPercent(report.routing.noMatchAccuracy)}); supporting precision ${formatPercent(report.routing.supportingPrecision)}, recall ${formatPercent(report.routing.supportingRecall)}; metadata-only=${report.routing.metadataOnly}; skillBodiesLoaded=${report.routing.skillBodiesLoaded}`,
+    `Routing robustness (generated perturbations): ${report.routingRobustness.caseCount} cases; primary ${report.routingRobustness.primaryCorrect}/${report.routingRobustness.recommendCases} (${formatPercent(report.routingRobustness.primaryAccuracy)}); no-match ${report.routingRobustness.noMatchCorrect}/${report.routingRobustness.noMatchCases} (${formatPercent(report.routingRobustness.noMatchAccuracy)})`,
+    `Routing extended (Arabic/French/mixed): ${report.routingExtended.caseCount} cases; primary ${report.routingExtended.primaryCorrect}/${report.routingExtended.recommendCases} (${formatPercent(report.routingExtended.primaryAccuracy)}); no-match ${report.routingExtended.noMatchCorrect}/${report.routingExtended.noMatchCases} (${formatPercent(report.routingExtended.noMatchAccuracy)})`,
     `Governance: ${report.governance.caseCount} cases; decisions ${report.governance.decisionCorrect}/${report.governance.caseCount} (${formatPercent(report.governance.decisionAccuracy)}); approval interruptions=${report.governance.approvalInterruptions}; security regressions=${report.governance.securityRegressions}; risk mismatches=${report.governance.riskMismatches}`,
   ];
   for (const testCase of report.context.cases) {
@@ -543,6 +655,18 @@ function formatReport(report) {
   }
   if (report.routing.failures.length > 0) {
     lines.push(`Routing failures: ${report.routing.failures.map((failure) => failure.id).join(", ")}`);
+  }
+  if (report.routingRobustness.failures.length > 0) {
+    lines.push(`Routing robustness failures: ${report.routingRobustness.failures.map((failure) => failure.id).join(", ")}`);
+  }
+  if (report.routingExtended.failures.length > 0) {
+    lines.push(`Routing extended failures: ${report.routingExtended.failures.map((failure) => failure.id).join(", ")}`);
+  }
+  if (report.performance) {
+    const performance = report.performance;
+    lines.push(`Latency routing: mean ${performance.routing.meanMs} ms, p95 ${performance.routing.p95Ms} ms (${performance.routing.samples} samples)`);
+    lines.push(`Latency extended routing: mean ${performance.extendedRouting.meanMs} ms, p95 ${performance.extendedRouting.p95Ms} ms (${performance.extendedRouting.samples} samples)`);
+    lines.push(`Latency context loading: mean ${performance.context.meanMs} ms, p95 ${performance.context.p95Ms} ms (${performance.context.samples} samples)`);
   }
   if (report.governance.failures.length > 0) {
     lines.push(`Governance failures: ${report.governance.failures.map((failure) => failure.id).join(", ")}`);
@@ -560,6 +684,7 @@ Options:
   --json                       Print the full JSON report
   --out <path>                 Write the JSON report to a file
   --environment                Include Node/OS/architecture in the JSON report
+  --performance                Include measured routing/context latency samples
   --provider <none|mock|external>
                                Provider mode. Default: none.
   --allow-provider             Required before an external provider command is run
@@ -582,6 +707,7 @@ function parseArgs(argv) {
   const options = {
     json: false,
     environment: false,
+    performance: false,
     out: null,
     provider: "none",
     allowProvider: false,
@@ -609,6 +735,10 @@ function parseArgs(argv) {
     }
     if (arg === "--environment") {
       options.environment = true;
+      continue;
+    }
+    if (arg === "--performance") {
+      options.performance = true;
       continue;
     }
     if (arg === "--allow-provider") {

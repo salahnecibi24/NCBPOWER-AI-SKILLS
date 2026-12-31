@@ -1,6 +1,7 @@
 import { sha256 } from "../governance/util.mjs";
 import {
   BASE_STOPWORDS,
+  conceptText,
   normalizeText,
   stem,
   tokensFor as tokenize,
@@ -82,7 +83,11 @@ function escapeRegExp(text) {
 
 function containsPhrase(normalized, phrase) {
   if (!phrase) return false;
-  return new RegExp(`(^|[^a-z0-9])${escapeRegExp(phrase)}([^a-z0-9]|$)`).test(normalized);
+  return ` ${normalized} `.includes(` ${phrase} `);
+}
+
+function unicodeBoundary() {
+  return "[^\\p{L}\\p{N}]";
 }
 
 function matchedPatterns(normalized, patterns) {
@@ -135,10 +140,11 @@ function detailDomains(taskTypes, stacks) {
 function analyzeTask(text, hints = {}) {
   const raw = String(text ?? "");
   const normalized = normalizeText(raw);
+  const searchText = conceptText(raw);
   const rawTokens = tokensFor(raw);
   const stems = new Set(rawTokens.map(stem));
-  const taskTypes = detectFromRules(normalized, TASK_RULES, "type");
-  const stacks = detectFromRules(normalized, STACK_RULES, "stack");
+  const taskTypes = detectFromRules(searchText, TASK_RULES, "type");
+  const stacks = detectFromRules(searchText, STACK_RULES, "stack");
   for (const value of hints.taskTypes ?? []) taskTypes.add(String(value));
   for (const value of hints.stack ?? []) stacks.add(String(value));
   const domains = detailDomains(taskTypes, stacks);
@@ -150,6 +156,7 @@ function analyzeTask(text, hints = {}) {
   return {
     raw,
     normalized,
+    searchText,
     tokens: rawTokens,
     stems,
     taskTypes,
@@ -160,12 +167,20 @@ function analyzeTask(text, hints = {}) {
   };
 }
 
+const EXPLICIT_REFERENCE_IDS = new Set(["pr"]);
+
+function hasExactSkillMention(skillId, searchText) {
+  const idPhrase = normalizeText(skillId);
+  if (!EXPLICIT_REFERENCE_IDS.has(skillId)) return containsPhrase(searchText, idPhrase);
+  return new RegExp(`(?:^|\\s)(?:/|skill\\s+)${escapeRegExp(idPhrase)}(?=\\s|$)`).test(searchText)
+    || new RegExp(`(?:^|\\s)${escapeRegExp(idPhrase)}\\s+skill(?=\\s|$)`).test(searchText);
+}
+
 function scoreSkill(skill, analysis) {
   const reasons = [];
   const idTokens = skill.id.split("-").filter((token) => token.length > 1).map(stem);
   const idTokenHits = [...new Set(idTokens)].filter((token) => analysis.stems.has(token));
-  const idPhrase = normalizeText(skill.id);
-  const exactMention = containsPhrase(analysis.normalized, idPhrase);
+  const exactMention = hasExactSkillMention(skill.id, analysis.searchText);
   let score = 0;
 
   if (exactMention) {
@@ -202,7 +217,7 @@ function scoreSkill(skill, analysis) {
     const phrase = normalizeText(keyword);
     if (!phrase) continue;
     const phraseTokens = phrase.split(" ").map(stem);
-    const hit = containsPhrase(analysis.normalized, phrase)
+    const hit = containsPhrase(analysis.searchText, phrase)
       || (phraseTokens.length >= 2 && phraseTokens.every((token) => analysis.stems.has(token)));
     if (!hit) continue;
     keywordScore = Math.min(18, keywordScore + (phraseTokens.length > 1 ? 8 + Math.min(3, phraseTokens.length) : 8));
@@ -248,9 +263,10 @@ function detectAlias(registry, rawLower, normalized) {
   for (const skill of registry.skills) {
     if (skill.status !== "retired") continue;
     const spaced = skill.id.replace(/-/g, " ");
-    const slashPattern = new RegExp(`(^|[^a-z0-9])/${escapeRegExp(skill.id)}($|[^a-z0-9])`);
-    const skillMention = new RegExp(`(^|[^a-z0-9])${escapeRegExp(skill.id)}([^a-z0-9]+)skill([^a-z0-9]|$)`);
-    const spacedMention = new RegExp(`(^|[^a-z0-9])${escapeRegExp(spaced)}([^a-z0-9]+)skill([^a-z0-9]|$)`);
+    const boundary = unicodeBoundary();
+    const slashPattern = new RegExp(`(^|${boundary})/${escapeRegExp(skill.id)}($|${boundary})`, "u");
+    const skillMention = new RegExp(`(^|${boundary})${escapeRegExp(skill.id)}(${boundary}+)skill($|${boundary})`, "u");
+    const spacedMention = new RegExp(`(^|${boundary})${escapeRegExp(spaced)}(${boundary}+)skill($|${boundary})`, "u");
     if (slashPattern.test(rawLower) || skillMention.test(rawLower) || spacedMention.test(normalized)) {
       return { id: skill.id, replacement: skill.replacement, mode: skill.mode ?? null };
     }
@@ -306,7 +322,7 @@ function createRouter(options = {}) {
       return finish(cached);
     }
 
-    const alias = detectAlias(registry, text.toLowerCase(), analysis.normalized);
+    const alias = detectAlias(registry, text.toLowerCase(), analysis.searchText);
     const scored = [];
     for (const skill of registry.skills) {
       if (skill.status !== "active" || !skill.routingEligible) continue;
