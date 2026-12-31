@@ -173,6 +173,7 @@ Severity reflects impact on the repository's stated goals. "Resolved" means the 
 - `--component core|skills|instructions`, `--skill`, `--uninstall`, and `--verify` provide selective and atomic maintenance. Uninstall preserves protected data and modified managed files unless `--force`; it removes the managed instruction block and deletes an installer-created instruction file only when it becomes empty.
 - The installer tests expand from 13 to 21 cases, covering manifest contents, verification, upgrade replacement/adoption, migration, selective operations, rollback, injected-failure rollback, interrupted-journal recovery, uninstall preservation, and instruction-only installs. The full suite is **71 passing tests**.
 - CI now runs Node 18/20/22/24 on Linux, Node 24 on Windows, and Node 24 on macOS.
+- `.gitattributes` standardizes text line endings to LF (CRLF for Windows command scripts, binary for assets), and the registry is rebuilt from the normalized working tree so integrity hashes and context-cost measurements agree across checkouts. The normalized registry hash is `759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8`.
 - Documentation: [INSTALL.md](INSTALL.md), [SECURITY.md](SECURITY.md), [ARCHITECTURE.md](ARCHITECTURE.md), [COMPATIBILITY.md](COMPATIBILITY.md), [USAGE.md](USAGE.md), README, CONTRIBUTING, and this audit.
 
 ## Phase acceptance criteria

@@ -35,6 +35,12 @@ Thanks for improving NCBPOWER AI SKILLS.
 
 Do not add a retired name as a new skill. Use the active skill and keep compatibility aliases in the alias table.
 
+## Line endings and registry integrity
+
+- Text files are checked out as LF through [.gitattributes](.gitattributes). `*.cmd`, `*.bat`, and `*.ps1` are the deliberate CRLF exceptions; binary assets are marked `binary`.
+- The registry hashes file bytes. Do not regenerate [core/skills-registry.json](core/skills-registry.json) from a working tree with different line endings; align the checkout with `.gitattributes` first, then run `node scripts/build-registry.mjs`.
+- The test suite recomputes the registry from the working tree, so a line-ending mismatch appears as `core/skills-registry.json is stale`. Update the file with the generator instead of editing hashes by hand.
+
 ## Modifying the installer or bootstrap
 
 - Use only Node.js built-in modules. Do not add runtime dependencies for the core scripts.

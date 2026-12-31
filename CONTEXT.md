@@ -73,14 +73,14 @@ Do not include raw task text in exports. The result contains `taskHash`, not the
 
 ## Recorded measurements
 
-The following estimates were recorded with the registry at hash `0359cd996d8c1f57446f4eab6762ca20fdfa480f120f900510a6194cd4f5f2eb`, using the default 12,000-token budget:
+The following estimates were recorded with the registry at hash `759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8`, using the default 12,000-token budget:
 
 | Skill | Task | Level 0 | Level 1 | Level 2 | Level 3 |
 |---|---|---:|---:|---:|---:|
-| `tdd` | write tests first | 222 | 1,213 | 2,171 | 2,171 |
-| `improve-animations` | animation stutters and drops frames | 329 | 1,509 | 10,053 | 11,899 |
+| `tdd` | write tests first | 222 | 1,204 | 2,129 | 2,129 |
+| `improve-animations` | animation stutters and drops frames | 329 | 1,493 | 9,917 | 11,860 |
 
-At level 3 for `improve-animations`, five references fit and three were omitted by the budget. These are byte-derived estimates from this repository's files, not benchmark timings or tokenizer counts. Re-run the CLI to measure a changed registry or skill.
+At level 3 for `improve-animations`, four references fit and four were omitted by the budget. These are byte-derived estimates from this repository's files, not benchmark timings or tokenizer counts. Re-run the CLI to measure a changed registry or skill.
 
 ## Verification and limits
 

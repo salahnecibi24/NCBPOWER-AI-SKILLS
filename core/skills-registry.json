@@ -373,9 +373,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 480,
+        "skillMdBytes": 479,
         "estimatedTokens": 120,
-        "totalBytes": 480,
+        "totalBytes": 479,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -383,8 +383,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "d88051dc37ce6548b792c865e0ac99d1a38d8ed81e000063a99a853b97981dac",
-        "treeSha256": "9baf6d86110eb54c4fc8533e08a57eb30038adf42ead7f9b7dbb9702648b4ab8",
+        "skillMdSha256": "0d52eb21e5cf6d845f05e8a5e13c58cfa007be752e017e88ddc403be7321ee9b",
+        "treeSha256": "84d2134d3568f8720b42769e9583554b9afda08dd397b02c39474960e4908a66",
         "fileCount": 1
       },
       "references": [],
@@ -438,24 +438,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 18354,
-        "estimatedTokens": 4589,
-        "totalBytes": 36891,
+        "skillMdBytes": 18091,
+        "estimatedTokens": 4523,
+        "totalBytes": 36228,
         "fileCount": 2,
         "referenceCount": 1,
-        "referenceBytes": 18537,
+        "referenceBytes": 18137,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "01ab6ec5141df5ca8b7d3678059bd47cf0f4bf93a90a12c6004a6fe4ff8a0902",
-        "treeSha256": "4df0122421b2e312433db0ca2bcbf8503914e24fc0ebbb5e51277225444a496c",
+        "skillMdSha256": "01f8560334c7d21e6886873ed576006fba10d099ebba31b4cbf3707bc39e57dc",
+        "treeSha256": "7fe365be28f1b90069c691694ee5b7d038f054ecaf846cea403faaef639e7011",
         "fileCount": 2
       },
       "references": [
         {
           "path": "RECIPES.md",
-          "bytes": 18537
+          "bytes": 18137
         }
       ],
       "scripts": []
@@ -495,9 +495,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 531,
+        "skillMdBytes": 530,
         "estimatedTokens": 133,
-        "totalBytes": 531,
+        "totalBytes": 530,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -505,8 +505,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "44853bf44fbc74ce649bf70aeb0ef5eec1c8dbc22e0db2b2203b2ce74e4114e0",
-        "treeSha256": "230432af741a9a920b49de1a185a4f282e4a0c9fc38852293242abeef02dfb0c",
+        "skillMdSha256": "aa88b9908a4d4cc02fafaede1eb9b7dd4e15a352d5187c6264badb9deda59c6e",
+        "treeSha256": "a4b93086db6134b3191a5f3f20ff2409d194369dded2da9f05a62d23b7ed45b1",
         "fileCount": 1
       },
       "references": [],
@@ -550,9 +550,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 14028,
-        "estimatedTokens": 3507,
-        "totalBytes": 14028,
+        "skillMdBytes": 13847,
+        "estimatedTokens": 3462,
+        "totalBytes": 13847,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -560,8 +560,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "00e26fd92a222230f359c931511dd757728d0738680787bf962892df026aee32",
-        "treeSha256": "76cf231996bdd956f0b3be05a526a19cba656406d8073c96406e0f59b65d9db7",
+        "skillMdSha256": "51a47fedfe83469809417531ec62e492e3c13761688804d5e7a96d40e0cdc3e9",
+        "treeSha256": "6849cc5d82b7146a19ec6ca5de971a9fd8623d7c806f5cdb98fcbbe1ccc5b2a2",
         "fileCount": 1
       },
       "references": [],
@@ -613,9 +613,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 23746,
-        "estimatedTokens": 5937,
-        "totalBytes": 23746,
+        "skillMdBytes": 23453,
+        "estimatedTokens": 5864,
+        "totalBytes": 23453,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -623,8 +623,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "60e7785b637e253cb07522a7a853d9bc4d9f37c410145ea26a7faf7f691ea59b",
-        "treeSha256": "3923c68f2ad7ffc21a67da8576e55e3a0006103e85f46232c8d66866d4615b30",
+        "skillMdSha256": "1e24c9e028398f5c387f677482b90e876cc8e3e667482e5ea97b48f5bbd90de5",
+        "treeSha256": "7b9a6effb5cd100c3d98fc7148678fe95673ebd6d0abe4a3acf3f0a0f9b3502d",
         "fileCount": 1
       },
       "references": [],
@@ -665,9 +665,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 6079,
-        "estimatedTokens": 1520,
-        "totalBytes": 6079,
+        "skillMdBytes": 6004,
+        "estimatedTokens": 1501,
+        "totalBytes": 6004,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -675,8 +675,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "ce1b3c69d2002f3b5f558d55ca7e23bfcae64474218e8a6960e903ac7b6c320d",
-        "treeSha256": "33ddc30571734c858aa616f76dd12955bcfc30af4e0755ed0fb2c2a3b514c507",
+        "skillMdSha256": "ad8caa144ae7986107343156d082ca5f03cc30f687dc5c7f900c4837a8f1e3e4",
+        "treeSha256": "40e22f7745f0504ea2930ddd4da8235d86d5012db988292a272cb8fd6284fc6f",
         "fileCount": 1
       },
       "references": [],
@@ -717,24 +717,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 12684,
-        "estimatedTokens": 3171,
-        "totalBytes": 17130,
+        "skillMdBytes": 12592,
+        "estimatedTokens": 3148,
+        "totalBytes": 16978,
         "fileCount": 3,
         "referenceCount": 1,
-        "referenceBytes": 4304,
+        "referenceBytes": 4249,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "5d024ad22362e4bae57c330b6aea0c8ec4189cb9ee4efd0c24c2dd2093204d94",
-        "treeSha256": "da6db17813e1a3cb11981b0a33cc12618f30e5c49f8bd11a8ab9e2b08075af79",
+        "skillMdSha256": "9a09d9820b3c758ae687cd938d20358a106169144def985c850d51e0bc403319",
+        "treeSha256": "8dbe867a9f3ad620896a4af8468c5b954716f000c1405f23e0b76ccb7d0c23e2",
         "fileCount": 3
       },
       "references": [
         {
           "path": "PHASE-BOUNDARIES.md",
-          "bytes": 4304
+          "bytes": 4249
         }
       ],
       "scripts": []
@@ -783,24 +783,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 7471,
-        "estimatedTokens": 1868,
-        "totalBytes": 12198,
+        "skillMdBytes": 7383,
+        "estimatedTokens": 1846,
+        "totalBytes": 12046,
         "fileCount": 2,
         "referenceCount": 1,
-        "referenceBytes": 4727,
+        "referenceBytes": 4663,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "4aa983b02e5621a6cf0f93058bf9743e3e938045535f15b2782e5aa684104d1b",
-        "treeSha256": "b5caac5b392b80e95774720448713d207aa7b7da8c91b8871c8854c0ecb17019",
+        "skillMdSha256": "3663d2c7c47eb51c324cc95e5e842a26d954b8cf646f373afabb6f87cb3abcfb",
+        "treeSha256": "9bbfca99e2aadcb922b2ee0b09cd026f13322b75e408be0d2d0f3e6cde730a7f",
         "fileCount": 2
       },
       "references": [
         {
           "path": "API.md",
-          "bytes": 4727
+          "bytes": 4663
         }
       ],
       "scripts": []
@@ -851,24 +851,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 14894,
-        "estimatedTokens": 3724,
-        "totalBytes": 23303,
+        "skillMdBytes": 14717,
+        "estimatedTokens": 3680,
+        "totalBytes": 22991,
         "fileCount": 2,
         "referenceCount": 1,
-        "referenceBytes": 8409,
+        "referenceBytes": 8274,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "8c3ac780e97fc4d29af33754860fcb6c9f8a71811bd6e95ae042f5b486e1a1f0",
-        "treeSha256": "aaf41397e3bca93619bfdc7b498c1a9a31c9532e55d95d050999ec91b4fbbf49",
+        "skillMdSha256": "7281833801f56bd58ce01eac6558e672da9a37d9a0f4bc08e30085a6c518142d",
+        "treeSha256": "ed76fcc246ac8820d5a1ee08da047a4cef143b2dbf5881a3d2c90169b3c1309a",
         "fileCount": 2
       },
       "references": [
         {
           "path": "CATALOG.md",
-          "bytes": 8409
+          "bytes": 8274
         }
       ],
       "scripts": []
@@ -917,24 +917,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 15902,
-        "estimatedTokens": 3976,
-        "totalBytes": 26268,
+        "skillMdBytes": 15732,
+        "estimatedTokens": 3933,
+        "totalBytes": 25811,
         "fileCount": 2,
         "referenceCount": 1,
-        "referenceBytes": 10366,
+        "referenceBytes": 10079,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "3f1e4e424a1842580754ecc45af13617bf5cd189c814839c165608c79c222154",
-        "treeSha256": "ee465477b89f8652249362bd2c8e93a0d612e680f2772dc9ecd8728bcb6a4d7e",
+        "skillMdSha256": "7090eec6c3fa52c1675a39fc8234d516dc14afac5ae907c2e7b30aa340917d5d",
+        "treeSha256": "1b4898950cbf628a77b709838a77f43b65f77c4e2cf28ec4915906e438a9dbdd",
         "fileCount": 2
       },
       "references": [
         {
           "path": "RECIPES.md",
-          "bytes": 10366
+          "bytes": 10079
         }
       ],
       "scripts": []
@@ -979,9 +979,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 6757,
-        "estimatedTokens": 1690,
-        "totalBytes": 6860,
+        "skillMdBytes": 6672,
+        "estimatedTokens": 1668,
+        "totalBytes": 6772,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -989,8 +989,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "1237aedd73c903a66280c43e66bfc580464c95c8a7c26577a4fbc6690a44ea2a",
-        "treeSha256": "3876ce927e4a50c5815dd871c3d45b075da3218962643771e7ca61881ecf70c6",
+        "skillMdSha256": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+        "treeSha256": "d5b587677ab8169b67612b9d00e04fd31987a329c94ca6bf6830ecbb2c9b5726",
         "fileCount": 2
       },
       "references": [],
@@ -1037,28 +1037,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 6556,
-        "estimatedTokens": 1639,
-        "totalBytes": 11994,
+        "skillMdBytes": 6446,
+        "estimatedTokens": 1612,
+        "totalBytes": 11800,
         "fileCount": 4,
         "referenceCount": 2,
-        "referenceBytes": 5333,
+        "referenceBytes": 5252,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "8d775326544d0a8394fc0df7d5447698749d5b09b92634e2d4abaecd808ed503",
-        "treeSha256": "6d4abad8b76795cdc7fec909480e8b5934dd8c9bc5dd71ded664afd9601a8fce",
+        "skillMdSha256": "2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2",
+        "treeSha256": "b2893106f5f5c22ecf99d00db3b834f2c34da7607dac13ac979aa8297889b22e",
         "fileCount": 4
       },
       "references": [
         {
           "path": "DEEPENING.md",
-          "bytes": 2590
+          "bytes": 2553
         },
         {
           "path": "DESIGN-IT-TWICE.md",
-          "bytes": 2743
+          "bytes": 2699
         }
       ],
       "scripts": []
@@ -1344,18 +1344,18 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 8798,
-        "estimatedTokens": 2200,
-        "totalBytes": 10264,
+        "skillMdBytes": 8664,
+        "estimatedTokens": 2166,
+        "totalBytes": 10083,
         "fileCount": 3,
         "referenceCount": 0,
         "referenceBytes": 0,
         "scriptCount": 1,
-        "scriptBytes": 1360
+        "scriptBytes": 1316
       },
       "integrity": {
-        "skillMdSha256": "6c418f7e7b7bb753920ae54f9d061bf6ce3fcbee4ad87c5871e4bd85777ff06a",
-        "treeSha256": "57d91fe3cc82157368655e8ffc0fe20365b00f40f5f313d4105ce29e2f68e201",
+        "skillMdSha256": "849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d",
+        "treeSha256": "e29cfd15c8bb03b5676d8ae9f7d5700915eebdc6cd930b140fb0d483a6408961",
         "fileCount": 3
       },
       "references": [],
@@ -1403,28 +1403,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 3768,
-        "estimatedTokens": 942,
-        "totalBytes": 9468,
+        "skillMdBytes": 3694,
+        "estimatedTokens": 924,
+        "totalBytes": 9280,
         "fileCount": 4,
         "referenceCount": 2,
-        "referenceBytes": 5596,
+        "referenceBytes": 5485,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "8d5cfe7d59eefad9688bba9d78a76d2a3123da92c78e3ff971eb1264238f6012",
-        "treeSha256": "56cfa8cb5f2faa9e25374114d65324fe70db76cdcbf97300923fc3eefdc43892",
+        "skillMdSha256": "52fa37ac49e192742ebb8b58fae5cc32d06f6a634b02ea6ea546afbd704778a3",
+        "treeSha256": "0892a28d8939f744fd369718b4b6afa555ddd43d730d0064393c7922ca5878a8",
         "fileCount": 4
       },
       "references": [
         {
           "path": "ADR-FORMAT.md",
-          "bytes": 3031
+          "bytes": 2981
         },
         {
           "path": "GLOSSARY-FORMAT.md",
-          "bytes": 2565
+          "bytes": 2504
         }
       ],
       "scripts": []
@@ -1476,28 +1476,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 14461,
-        "estimatedTokens": 3616,
-        "totalBytes": 30865,
+        "skillMdBytes": 14242,
+        "estimatedTokens": 3561,
+        "totalBytes": 30175,
         "fileCount": 3,
         "referenceCount": 2,
-        "referenceBytes": 16404,
+        "referenceBytes": 15933,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "7c8a715086367abaf039134da0dbc81a30b88b7376f106e328b86eb343dfed94",
-        "treeSha256": "e69911c4fa422763ea908f7b4e25e97ff27355dbdb7932f2d0dbd6126fc3917e",
+        "skillMdSha256": "b610a2eb62875aecd5197d32b4922c80117b8ea9d4dc0a0291314a67d9ce8ebb",
+        "treeSha256": "408b6627d71ef43a7de8b64e17f26603d9a45116595ddda8539d271a26592804",
         "fileCount": 3
       },
       "references": [
         {
           "path": "RECIPES.md",
-          "bytes": 10261
+          "bytes": 9904
         },
         {
           "path": "TECHNIQUES.md",
-          "bytes": 6143
+          "bytes": 6029
         }
       ],
       "scripts": []
@@ -1537,9 +1537,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 517,
-        "estimatedTokens": 130,
-        "totalBytes": 517,
+        "skillMdBytes": 516,
+        "estimatedTokens": 129,
+        "totalBytes": 516,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -1547,8 +1547,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "7cc4a384b6c2bff5c913d3a9dd2e5a083bc3ab8e4407bf0dc7b8064c10355cf5",
-        "treeSha256": "226c3a83f591dc6914e6eb0ad45b33485dae8fcea86ba426f8a1666df6c424ed",
+        "skillMdSha256": "d549e2fafe3904a44861c1133891be3cd08204b40b686efa28362cad0ee84c59",
+        "treeSha256": "aecde6bc24482d7735e2d3ad99a30b7f2943671052b9b49dec9e94d126e69cfb",
         "fileCount": 1
       },
       "references": [],
@@ -1599,24 +1599,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 15309,
-        "estimatedTokens": 3828,
-        "totalBytes": 30442,
+        "skillMdBytes": 15129,
+        "estimatedTokens": 3783,
+        "totalBytes": 30071,
         "fileCount": 2,
         "referenceCount": 1,
-        "referenceBytes": 15133,
+        "referenceBytes": 14942,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "efdbdc890580aa610d4c1f4e94d51b21c3c8a2094078774bc52594138875009f",
-        "treeSha256": "c21b318ccab083e29dba62228e5d0e5112dc95cc3770f52245b808f76debed24",
+        "skillMdSha256": "4267e39d004200e33ab2dca11faa5ee5c467ed1588d29fcc57db812ad1319e79",
+        "treeSha256": "e8e47fb2ff231a37601f9df266ceacacb07648a4e8117773ed1e43b7c350b8da",
         "fileCount": 2
       },
       "references": [
         {
           "path": "CATALOG.md",
-          "bytes": 15133
+          "bytes": 14942
         }
       ],
       "scripts": []
@@ -1667,9 +1667,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 12064,
-        "estimatedTokens": 3016,
-        "totalBytes": 12064,
+        "skillMdBytes": 11933,
+        "estimatedTokens": 2984,
+        "totalBytes": 11933,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -1677,8 +1677,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "3ac6f928f38fdd3370be70b961ec8e312218cb1344c2740a0b2e06d18965a4a4",
-        "treeSha256": "aa33645ad12c41b82d3eaf01c0271d3a93e8f219bbf11dbe35f299c48750624e",
+        "skillMdSha256": "d665df23f1b3e3d3452e3ac3fc87054b867b3872cc78c6bc66da58124feef7bb",
+        "treeSha256": "23a9204ed0edce2ec569f70520ce054eb5a781d009dbf2346439d14ff8fd528a",
         "fileCount": 1
       },
       "references": [],
@@ -1723,9 +1723,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 128,
+        "skillMdBytes": 126,
         "estimatedTokens": 32,
-        "totalBytes": 270,
+        "totalBytes": 263,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -1733,8 +1733,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "432388976a335e2aade29e77e6f8eb87f9692a2a351cb01331eb228e25fb2d57",
-        "treeSha256": "5d2e16b3a915003a211b1b2c099ebea80f3131fec03a63ea1483c7d2d504573a",
+        "skillMdSha256": "e0a2070992b1ed7f4d4d8504e0fae0cf9c96c8bab4dd50c37989b0f4c7ff1010",
+        "treeSha256": "b4ac48d58a7484fdfff7b02b2121c8f8db89c73316fc365876e4c12df873e84b",
         "fileCount": 2
       },
       "references": [],
@@ -1779,9 +1779,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 218,
-        "estimatedTokens": 55,
-        "totalBytes": 368,
+        "skillMdBytes": 216,
+        "estimatedTokens": 54,
+        "totalBytes": 361,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -1789,8 +1789,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "779457cbf4e155de317308455d7fd067932e5a541e1fc402ad54c8658fa3c13f",
-        "treeSha256": "69362958037428deceb15899c43e2fbecd12a6d29e0b97241a22ce4b25ad56d6",
+        "skillMdSha256": "fc6401cbf34f1f3b6cb5e97253e25671d822733fc3f985117fe0d162639abf61",
+        "treeSha256": "9a284d9928b7e39cb32cdfb7d502215451c2e0cd7bdee9623adab0e5220b349e",
         "fileCount": 2
       },
       "references": [],
@@ -1833,9 +1833,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 1947,
-        "estimatedTokens": 487,
-        "totalBytes": 2063,
+        "skillMdBytes": 1921,
+        "estimatedTokens": 481,
+        "totalBytes": 2034,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -1843,8 +1843,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "662f406ccbdb691c287bdd6ec08517794f851817361b3236d1178aed684e9dca",
-        "treeSha256": "4d2409cb2e2642a1aa92f6ffd0ef5f152b0a00c444f2d01359123e7f99f86590",
+        "skillMdSha256": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb",
+        "treeSha256": "6db7d931183b33758c315ee768a2bb61220d11caddc9f017f08be2e9fa495750",
         "fileCount": 2
       },
       "references": [],
@@ -1889,9 +1889,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 1117,
-        "estimatedTokens": 280,
-        "totalBytes": 1263,
+        "skillMdBytes": 1105,
+        "estimatedTokens": 277,
+        "totalBytes": 1246,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -1899,8 +1899,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "fe54a62d17cfa258dd87b7be2a06fcf3803ead5321e493b56e3052a14c195519",
-        "treeSha256": "4c7ac577b0337e8147cd11af6efce64d42998c55d1e12c5e51ea6f7c886abbcc",
+        "skillMdSha256": "5d0af9309804e753ae075789837158a579201a028cafcfd9e9dfd477031d9537",
+        "treeSha256": "2cf6edf58bd69a0292e9e599539f74ab66559795aab428eee432954de3847ac1",
         "fileCount": 2
       },
       "references": [],
@@ -1958,220 +1958,220 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 8397,
-        "estimatedTokens": 2100,
-        "totalBytes": 2260825,
+        "skillMdBytes": 8336,
+        "estimatedTokens": 2084,
+        "totalBytes": 2240290,
         "fileCount": 68,
         "referenceCount": 50,
-        "referenceBytes": 417061,
+        "referenceBytes": 411968,
         "scriptCount": 12,
-        "scriptBytes": 1819679
+        "scriptBytes": 1804726
       },
       "integrity": {
-        "skillMdSha256": "b23125faa060bb1c2a17f0bc0dd0972ed4577189dbfcacb063652bc8a031e140",
-        "treeSha256": "a32e6f9bd327be28fe305f8ce4a1833400b52fd44759d404900859c32d58974a",
+        "skillMdSha256": "3cd31e9180001a1deaaaf542b5cd396538d7d97794a6b635f65a13622303ca42",
+        "treeSha256": "042584589cb3b426c6cfae821c6e079606e02a9065519f3823ea8dc8a42c2adb",
         "fileCount": 68
       },
       "references": [
         {
           "path": "dsh-plugin/README.md",
-          "bytes": 3860
+          "bytes": 3785
         },
         {
           "path": "reference/adapt.md",
-          "bytes": 11693
+          "bytes": 11375
         },
         {
           "path": "reference/adapt.native.md",
-          "bytes": 3968
+          "bytes": 3910
         },
         {
           "path": "reference/android.md",
-          "bytes": 4249
+          "bytes": 4203
         },
         {
           "path": "reference/animate.md",
-          "bytes": 8849
+          "bytes": 8743
         },
         {
           "path": "reference/audit.md",
-          "bytes": 12850
+          "bytes": 12690
         },
         {
           "path": "reference/audit.native.md",
-          "bytes": 9423
+          "bytes": 9270
         },
         {
           "path": "reference/bolder.md",
-          "bytes": 3521
+          "bytes": 3488
         },
         {
           "path": "reference/clarify.md",
-          "bytes": 4684
+          "bytes": 4590
         },
         {
           "path": "reference/colorize.md",
-          "bytes": 4623
+          "bytes": 4537
         },
         {
           "path": "reference/component-review.md",
-          "bytes": 7999
+          "bytes": 7936
         },
         {
           "path": "reference/craft-floor.md",
-          "bytes": 4054
+          "bytes": 4009
         },
         {
           "path": "reference/craft.md",
-          "bytes": 560
+          "bytes": 555
         },
         {
           "path": "reference/critique-rubric.md",
-          "bytes": 20433
+          "bytes": 19937
         },
         {
           "path": "reference/critique.md",
-          "bytes": 20267
+          "bytes": 20063
         },
         {
           "path": "reference/degraded/asset-producer.md",
-          "bytes": 8483
+          "bytes": 8442
         },
         {
           "path": "reference/degraded/documenter.md",
-          "bytes": 3857
+          "bytes": 3834
         },
         {
           "path": "reference/degraded/finish-reviewer.md",
-          "bytes": 16788
+          "bytes": 16751
         },
         {
           "path": "reference/degraded/manual-edit-applier.md",
-          "bytes": 6788
+          "bytes": 6730
         },
         {
           "path": "reference/degraded/motion-reviewer.md",
-          "bytes": 6694
+          "bytes": 6666
         },
         {
           "path": "reference/delight.md",
-          "bytes": 3786
+          "bytes": 3716
         },
         {
           "path": "reference/distill.md",
-          "bytes": 5739
+          "bytes": 5628
         },
         {
           "path": "reference/doctor.md",
-          "bytes": 3881
+          "bytes": 3843
         },
         {
           "path": "reference/document.md",
-          "bytes": 14056
+          "bytes": 13857
         },
         {
           "path": "reference/extract.md",
-          "bytes": 3408
+          "bytes": 3339
         },
         {
           "path": "reference/generate.md",
-          "bytes": 8188
+          "bytes": 8105
         },
         {
           "path": "reference/harden.md",
-          "bytes": 11708
+          "bytes": 11336
         },
         {
           "path": "reference/hooks.md",
-          "bytes": 10572
+          "bytes": 10493
         },
         {
           "path": "reference/init.md",
-          "bytes": 8877
+          "bytes": 8764
         },
         {
           "path": "reference/ios.md",
-          "bytes": 3863
+          "bytes": 3812
         },
         {
           "path": "reference/layout.md",
-          "bytes": 5256
+          "bytes": 5172
         },
         {
           "path": "reference/live-setup.md",
-          "bytes": 6009
+          "bytes": 5912
         },
         {
           "path": "reference/live.md",
-          "bytes": 24150
+          "bytes": 23892
         },
         {
           "path": "reference/mode-operate.md",
-          "bytes": 4737
+          "bytes": 4716
         },
         {
           "path": "reference/mode-persuade.md",
-          "bytes": 3657
+          "bytes": 3638
         },
         {
           "path": "reference/mode-read.md",
-          "bytes": 4417
+          "bytes": 4396
         },
         {
           "path": "reference/new-work-comp.md",
-          "bytes": 14587
+          "bytes": 14563
         },
         {
           "path": "reference/new-work-world.md",
-          "bytes": 20920
+          "bytes": 20900
         },
         {
           "path": "reference/new-work.md",
-          "bytes": 23088
+          "bytes": 22933
         },
         {
           "path": "reference/onboard.md",
-          "bytes": 8201
+          "bytes": 7966
         },
         {
           "path": "reference/operate.md",
-          "bytes": 4368
+          "bytes": 4307
         },
         {
           "path": "reference/optimize.md",
-          "bytes": 7834
+          "bytes": 7577
         },
         {
           "path": "reference/overdrive.md",
-          "bytes": 9321
+          "bytes": 9194
         },
         {
           "path": "reference/polish.md",
-          "bytes": 5844
+          "bytes": 5795
         },
         {
           "path": "reference/quieter.md",
-          "bytes": 5097
+          "bytes": 4998
         },
         {
           "path": "reference/region-map.md",
-          "bytes": 3360
+          "bytes": 3334
         },
         {
           "path": "reference/routing.md",
-          "bytes": 3475
+          "bytes": 3451
         },
         {
           "path": "reference/shape.md",
-          "bytes": 3743
+          "bytes": 3684
         },
         {
           "path": "reference/typeset.md",
-          "bytes": 7142
+          "bytes": 7046
         },
         {
           "path": "reference/visualize.md",
-          "bytes": 14134
+          "bytes": 14087
         }
       ],
       "scripts": [
@@ -2226,9 +2226,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 673,
-        "estimatedTokens": 169,
-        "totalBytes": 817,
+        "skillMdBytes": 661,
+        "estimatedTokens": 166,
+        "totalBytes": 800,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2236,8 +2236,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "0acde74cea5e664bdb6705eaee0debf7efd3eeeb55bf1d6feb14a63126ef1c71",
-        "treeSha256": "f56dff69ea884b04e273685ee52674f5a706dbae48c13517202cbf5a74900fb2",
+        "skillMdSha256": "418819c0218f6fb7e188b5f21b246d214844b7a30d511b63c2e6c0a149945ea1",
+        "treeSha256": "c1caf0531cd07654dd0245d58543904c184adc76dd2a482a2f97003d8bdf72d8",
         "fileCount": 2
       },
       "references": [],
@@ -2279,9 +2279,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 2991,
-        "estimatedTokens": 748,
-        "totalBytes": 3164,
+        "skillMdBytes": 2954,
+        "estimatedTokens": 739,
+        "totalBytes": 3122,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2289,8 +2289,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "b9edff0c23a533a30df9db9da31ff62f829741d9d4dac698f84aa4a3ddfc74f5",
-        "treeSha256": "2063b0a789d3d0a654385f9a1db644de31507cef8f768921a25cdcdb69e45d1c",
+        "skillMdSha256": "6d848a65fb9a8abdb80d28ce8f075fa550048e4f04e0dde2eabda463c9193bc1",
+        "treeSha256": "1ffcf2b69a68bc097fd3ca9d5959ff6970bf4269fb2409a8b112fb8006a8e0f7",
         "fileCount": 2
       },
       "references": [],
@@ -2343,52 +2343,52 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 4717,
-        "estimatedTokens": 1180,
-        "totalBytes": 73634,
+        "skillMdBytes": 4655,
+        "estimatedTokens": 1164,
+        "totalBytes": 72583,
         "fileCount": 9,
         "referenceCount": 8,
-        "referenceBytes": 68917,
+        "referenceBytes": 67928,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "f8b1fc61d34d486e176242580fc892babbcbca202ecf36158835c9c536ca83dc",
-        "treeSha256": "c34d182242cbe5c2093659eafb66083ca1d90a9feadf665711be2adaf5b7480b",
+        "skillMdSha256": "1c309fd599718e051e81649e497fbea8101bdb0b3cbdd76db8ad637d9005d73c",
+        "treeSha256": "805ed128b1efef63714ecb5bed1c5f35d52fbba4f2d3f6dee9da0576683d5875",
         "fileCount": 9
       },
       "references": [
         {
           "path": "AUDIT.md",
-          "bytes": 7874
+          "bytes": 7772
         },
         {
           "path": "FIND.md",
-          "bytes": 9038
+          "bytes": 8913
         },
         {
           "path": "INTERRUPT.md",
-          "bytes": 4399
+          "bytes": 4340
         },
         {
           "path": "PERFORMANCE.md",
-          "bytes": 13402
+          "bytes": 13191
         },
         {
           "path": "PLAN-TEMPLATE.md",
-          "bytes": 2984
+          "bytes": 2912
         },
         {
           "path": "REMOVE.md",
-          "bytes": 10449
+          "bytes": 10296
         },
         {
           "path": "REVIEW.md",
-          "bytes": 8731
+          "bytes": 8620
         },
         {
           "path": "RULES.md",
-          "bytes": 12040
+          "bytes": 11884
         }
       ],
       "scripts": []
@@ -2432,24 +2432,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 6009,
-        "estimatedTokens": 1503,
-        "totalBytes": 12917,
+        "skillMdBytes": 5943,
+        "estimatedTokens": 1486,
+        "totalBytes": 12723,
         "fileCount": 3,
         "referenceCount": 1,
-        "referenceBytes": 6737,
+        "referenceBytes": 6614,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "687360363cbabcc542e9f0969734840a3a56e229629c93220dae735963b2e93b",
-        "treeSha256": "4e0a0cdacbecd7e94034fbb51d444615405c97fa6dac6d62055f02eb29b7751a",
+        "skillMdSha256": "e6316c97b9a984ea0ab7ac0aff035d42804f769cdb1784344d830b4fe7fc421f",
+        "treeSha256": "63c8698bcab37bae7c1e34eab6cd715186732ba53d8078b2d069309956628ab9",
         "fileCount": 3
       },
       "references": [
         {
           "path": "HTML-REPORT.md",
-          "bytes": 6737
+          "bytes": 6614
         }
       ],
       "scripts": []
@@ -2488,9 +2488,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 522,
+        "skillMdBytes": 521,
         "estimatedTokens": 131,
-        "totalBytes": 522,
+        "totalBytes": 521,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2498,8 +2498,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "2c38234238e3c6128bf3558e042c1f23635ad77c8965eeb0e4ed730bf2f5f8ee",
-        "treeSha256": "8e6ea14360376e18bb5663a2aa788a1a07ef5c0b25ca1039ce700b11cd98022b",
+        "skillMdSha256": "7197bf0a2a03b7572be2f84dcd554d2169a65cb345de3d49864b4ed2e5dcf487",
+        "treeSha256": "8c19a51f9d35fbb014df21b02a48ece86b8ee8d19655f8d1cedc4a385893c492",
         "fileCount": 1
       },
       "references": [],
@@ -2547,9 +2547,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9468,
-        "estimatedTokens": 2367,
-        "totalBytes": 9468,
+        "skillMdBytes": 9312,
+        "estimatedTokens": 2328,
+        "totalBytes": 9312,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2557,8 +2557,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "44cce730fbcdcc4a26668ca29bb8318120b8cae4f874a12519ead654abfb42d2",
-        "treeSha256": "7931464c0b27fb08ec2558b28efabfab7a2d911d8b6262e5e7fb9df1ce5a4522",
+        "skillMdSha256": "9005085b36f01ad8c9c72544c56ea702f991afbe368b3b3985daeed1cf12cf50",
+        "treeSha256": "3721df977bd2691ca40c4a61a1fd6806cb253f2c241c1ea949740e46edb4e792",
         "fileCount": 1
       },
       "references": [],
@@ -2612,9 +2612,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 18021,
-        "estimatedTokens": 4506,
-        "totalBytes": 18021,
+        "skillMdBytes": 17704,
+        "estimatedTokens": 4426,
+        "totalBytes": 17704,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2622,8 +2622,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "fc0dc687e8223249c66210a3487cda851ee72b7884884fc48db271e9a1ce3ef6",
-        "treeSha256": "e75f34cadc0b6dd1b43bd24563a1ef84af6f6254e4a0d410b3dfb70909c3505c",
+        "skillMdSha256": "eae237a933b6d8e7675603c93f352e61375f00d2eadf53a7c02733a9f8417a7e",
+        "treeSha256": "a33907fcd813ea8bb724b756cb021f77333b7823973c4a0272fe97b3067c76c5",
         "fileCount": 1
       },
       "references": [],
@@ -2669,9 +2669,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 8090,
-        "estimatedTokens": 2023,
-        "totalBytes": 8090,
+        "skillMdBytes": 7905,
+        "estimatedTokens": 1977,
+        "totalBytes": 7905,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2679,8 +2679,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "9ae9c85e68e33cc9aa59f71b5b6e9ffd0134f82804b067c5867561f9c1760730",
-        "treeSha256": "6b8496f7e5bf3f61afb658f7115d8205fda182ce48aedb9c8f2ad04f0911d5da",
+        "skillMdSha256": "ae3b251de65122649f57b9188187e250980395e33971516736004f7befd82402",
+        "treeSha256": "35572b847db053fa3388bbc35790803d74600b34001697a500cd6d43ab492633",
         "fileCount": 1
       },
       "references": [],
@@ -2726,9 +2726,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 10901,
-        "estimatedTokens": 2726,
-        "totalBytes": 10901,
+        "skillMdBytes": 10719,
+        "estimatedTokens": 2680,
+        "totalBytes": 10719,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2736,8 +2736,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "9fe05bfec23f165323dce8faa18242da13f1f88aa83b149262787188fb74c33f",
-        "treeSha256": "79b7195e01e806e7a1f11b882b9c80d8e476eba732b5d636b9faa161e11cfa01",
+        "skillMdSha256": "1b4da7d7deb69f617200b529ab1d1c461de6a2f9b3c8b49dee888535ad81940e",
+        "treeSha256": "372ee5991f73902dff3c8b5e093db32d499d035b01f8b219b73d10d69e80f45c",
         "fileCount": 1
       },
       "references": [],
@@ -2785,9 +2785,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 16577,
-        "estimatedTokens": 4145,
-        "totalBytes": 16577,
+        "skillMdBytes": 16269,
+        "estimatedTokens": 4068,
+        "totalBytes": 16269,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2795,8 +2795,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "0baf91421644fb7bfa1698e5d88a6c445e13f81aa0629e96c3202a4e076e9273",
-        "treeSha256": "d756608ddbd10ade0762242eab205bd73e3e64ac044530f7ccb547dd98f72da1",
+        "skillMdSha256": "9ff60a8abd817fc4a1a4cb226e5ab1d6a81ffb7a90dd1b6d4f165cf8ee81fc60",
+        "treeSha256": "cbe0d427dbb1b7d1c28ac2d15fc66b6984308262888c5d4e3f9c8f00efd7907c",
         "fileCount": 1
       },
       "references": [],
@@ -2844,9 +2844,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 11402,
-        "estimatedTokens": 2851,
-        "totalBytes": 11402,
+        "skillMdBytes": 11253,
+        "estimatedTokens": 2814,
+        "totalBytes": 11253,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2854,8 +2854,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "b576db190c2cebf261e270f8fe8333882ca7ea6116ca4114757b38f1c22782f0",
-        "treeSha256": "3b125a1a86d356862aeb251e09eb5bb23fa379f0887be22e904135e49a543f7e",
+        "skillMdSha256": "4d16ae81bb9e7e6ce7a0b5f067a07fd225e1249ec7ef2c992e19a26dfaa86e89",
+        "treeSha256": "0b5d6078480319cca5f4d679b4bf2fb6537d186435fa5d55ef2ebc17604ea8c9",
         "fileCount": 1
       },
       "references": [],
@@ -2906,9 +2906,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 4842,
-        "estimatedTokens": 1211,
-        "totalBytes": 4842,
+        "skillMdBytes": 4757,
+        "estimatedTokens": 1190,
+        "totalBytes": 4757,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -2916,8 +2916,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "5443cd3a0ef66b98b5a9908f4d796b40dd0335417c34909a0a56e825dc204620",
-        "treeSha256": "2b24e57e7dcaea1fe57766a50381c4512f24f13e3cff507472f97208c746caba",
+        "skillMdSha256": "d26cfb48271c455d8cb354e21ed2ef7801b34fd024ce40d73f0c055f45d05f5c",
+        "treeSha256": "b0c70d502a5c2b8ee9c0a8d54ee9d09f62e20ac8088bbe078957a69745d9935c",
         "fileCount": 1
       },
       "references": [],
@@ -2962,24 +2962,24 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 4329,
-        "estimatedTokens": 1083,
-        "totalBytes": 5032,
+        "skillMdBytes": 4169,
+        "estimatedTokens": 1043,
+        "totalBytes": 4866,
         "fileCount": 3,
         "referenceCount": 1,
-        "referenceBytes": 607,
+        "referenceBytes": 604,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "0eedaacb0a00f9508c3a182c0379174ed0a8fdf09f896eeefa0ed385d60a7fb7",
-        "treeSha256": "cca626b3de4389d119c6fa255def24029b5fd3b04df979fdfbd03b1024fee900",
+        "skillMdSha256": "ab63f1cf78647389edcd386c9427c5dfca27ed2836930c24773ffee834c19bcd",
+        "treeSha256": "4e2f616335636ee8c058cf30367fb687e2c4dd77b9d65cc60cd519bd17ed6d32",
         "fileCount": 3
       },
       "references": [
         {
           "path": "CREDITS.md",
-          "bytes": 607
+          "bytes": 604
         }
       ],
       "scripts": []
@@ -3023,28 +3023,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 2625,
-        "estimatedTokens": 657,
-        "totalBytes": 15856,
+        "skillMdBytes": 2603,
+        "estimatedTokens": 651,
+        "totalBytes": 15652,
         "fileCount": 4,
         "referenceCount": 2,
-        "referenceBytes": 13128,
+        "referenceBytes": 12949,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "396aef6df09bd9b80e113212cbf38cc57407a41d326dddfdc3e88de082735d92",
-        "treeSha256": "baff02fdae51a5e60dfb04e6bb096a320fdd209e2f05075e1eb33c1ac86a2c5d",
+        "skillMdSha256": "04a5df3294f0af9d45607555c356cb80853ae13c6e93cfa5eb7eb8f8e22aff7a",
+        "treeSha256": "97a76d2bcd130fa13728768bce7d731294841f1fbf528d21fc3a06f012586650",
         "fileCount": 4
       },
       "references": [
         {
           "path": "LOGIC.md",
-          "bytes": 6103
+          "bytes": 6036
         },
         {
           "path": "UI.md",
-          "bytes": 7025
+          "bytes": 6913
         }
       ],
       "scripts": []
@@ -3083,9 +3083,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 524,
+        "skillMdBytes": 523,
         "estimatedTokens": 131,
-        "totalBytes": 524,
+        "totalBytes": 523,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -3093,8 +3093,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "4512eb1873b9569ee0745220ce7d0d3a17d82472aaedad4f795359716d8a0938",
-        "treeSha256": "2353c2bf6b70a4e1972ebb24a05381280c841c080ec8df6c15491e8646067bdd",
+        "skillMdSha256": "8403d8015a8cb4d7aab471d551c422b0a93493728c43c7181bdd48eb59fdffb3",
+        "treeSha256": "b9ab734480c7c93e190a2db040185cbce88ca338d6589ec35523b1762607755a",
         "fileCount": 1
       },
       "references": [],
@@ -3139,9 +3139,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 840,
-        "estimatedTokens": 210,
-        "totalBytes": 937,
+        "skillMdBytes": 832,
+        "estimatedTokens": 208,
+        "totalBytes": 926,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -3149,8 +3149,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "3a82b1a9ab11a0aa7b12643f7db62ee3f87eeb87b19441a64aba84ebbc925ff6",
-        "treeSha256": "ef5b4b5e145826e75ddb5ce27e71d3f0069c3a14b233799725fbfa20cf6f5be8",
+        "skillMdSha256": "1f629e18ab899412683bc6a1c4efb4339999e27c2fdac328f26ee10a8c031d33",
+        "treeSha256": "c1bb7910476290f56f667bd232cbe7ecaaac60282d18a643c1e8588dd34df3d5",
         "fileCount": 2
       },
       "references": [],
@@ -3192,9 +3192,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 4387,
-        "estimatedTokens": 1097,
-        "totalBytes": 4538,
+        "skillMdBytes": 4348,
+        "estimatedTokens": 1087,
+        "totalBytes": 4494,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -3202,8 +3202,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "9d58ac1340fd570db47927c926dd8af7585f9b3cde7feb35d5381a6f2403f041",
-        "treeSha256": "23adc688d0084ea95911816676ceb60a1ec1591fb27c670e2efbd733d59d53a0",
+        "skillMdSha256": "e0d326bca5949ebf7a519a251f532c77263efe17ab4f2d05d24b62a438fce3fe",
+        "treeSha256": "3bd6102b1d930ab5e8a2a3db5f275da76f2f2ae65e8d1aef3f06170d1128dd24",
         "fileCount": 2
       },
       "references": [],
@@ -3244,9 +3244,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 520,
+        "skillMdBytes": 519,
         "estimatedTokens": 130,
-        "totalBytes": 520,
+        "totalBytes": 519,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -3254,8 +3254,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "002bb08a296b9a09a760fd111196b01060b08597295af54d4ddcb72bb356eb27",
-        "treeSha256": "c8be213d6b0180be420df0aff417b6e9b8fe8dec248cf7e4f875ad0d317af1ec",
+        "skillMdSha256": "1f78a379501c432c59172d9d49c99d779c4c2a7905f4c18021d0d04c2b030842",
+        "treeSha256": "0da678e0ec0a1ef913ce5ec0b6249320be39a229e3f978bd30daad190e7bb44b",
         "fileCount": 1
       },
       "references": [],
@@ -3305,36 +3305,36 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 21087,
-        "estimatedTokens": 5272,
-        "totalBytes": 67813,
+        "skillMdBytes": 20586,
+        "estimatedTokens": 5147,
+        "totalBytes": 65710,
         "fileCount": 9,
         "referenceCount": 4,
-        "referenceBytes": 36495,
+        "referenceBytes": 35233,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "b975006bebda54f6a1f0c461134b9066fb7f23294d62cc2ff5159c3906a398a9",
-        "treeSha256": "008dc487bf31aa6b4e4640c955b8536638c3fb752380f67513da3f1e804dd7f7",
+        "skillMdSha256": "bdde7f458861e31a752b9432ef3b9381b59a2cf232a77644f50584073fc7af36",
+        "treeSha256": "65157272850274875a14d2e0a3460f4963d701d86f69c02e440d2c06b30d3b0a",
         "fileCount": 9
       },
       "references": [
         {
           "path": "examples/anti-patterns.md",
-          "bytes": 7089
+          "bytes": 6832
         },
         {
           "path": "references/api-guidelines-checklist.md",
-          "bytes": 14906
+          "bytes": 14379
         },
         {
           "path": "references/future-proofing.md",
-          "bytes": 7824
+          "bytes": 7560
         },
         {
           "path": "references/naming-and-conversions.md",
-          "bytes": 6676
+          "bytes": 6462
         }
       ],
       "scripts": []
@@ -3380,64 +3380,64 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 12681,
-        "estimatedTokens": 3171,
-        "totalBytes": 81246,
+        "skillMdBytes": 12330,
+        "estimatedTokens": 3083,
+        "totalBytes": 78748,
         "fileCount": 16,
         "referenceCount": 11,
-        "referenceBytes": 62273,
+        "referenceBytes": 60380,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "79dc07b2f82bc92ab45d9ec6e3a9e134b8dcfba33ba980699e5181302fbfc5da",
-        "treeSha256": "2237d8f2a7cdf0c0eabc7ccdb7efd61257b3d6e0b3f8ef08fe0bd0b97e0a54b5",
+        "skillMdSha256": "4cd4418e27b6341b24d584f9bcd06a7686378c18c561d64f4681565ce5078130",
+        "treeSha256": "2b04713a2ad8e77ff0b6d0e51316dbc72c5322d39a2964b48bfd520facd74eac",
         "fileCount": 16
       },
       "references": [
         {
           "path": "references/attributes.md",
-          "bytes": 6308
+          "bytes": 6111
         },
         {
           "path": "references/closures.md",
-          "bytes": 5528
+          "bytes": 5367
         },
         {
           "path": "references/conversions.md",
-          "bytes": 4826
+          "bytes": 4655
         },
         {
           "path": "references/error-handling.md",
-          "bytes": 6235
+          "bytes": 6038
         },
         {
           "path": "references/flow-control.md",
-          "bytes": 4646
+          "bytes": 4490
         },
         {
           "path": "references/generics-traits.md",
-          "bytes": 5824
+          "bytes": 5640
         },
         {
           "path": "references/inline-asm.md",
-          "bytes": 6454
+          "bytes": 6258
         },
         {
           "path": "references/migrating-from-other-languages.md",
-          "bytes": 6366
+          "bytes": 6186
         },
         {
           "path": "references/modules.md",
-          "bytes": 5027
+          "bytes": 4873
         },
         {
           "path": "references/procedural-macros-overview.md",
-          "bytes": 5810
+          "bytes": 5669
         },
         {
           "path": "references/unsafe.md",
-          "bytes": 5249
+          "bytes": 5093
         }
       ],
       "scripts": []
@@ -3487,84 +3487,84 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 10120,
-        "estimatedTokens": 2530,
-        "totalBytes": 81681,
+        "skillMdBytes": 9960,
+        "estimatedTokens": 2490,
+        "totalBytes": 80183,
         "fileCount": 20,
         "referenceCount": 16,
-        "referenceBytes": 70751,
+        "referenceBytes": 69451,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "978b7e2c7468d17971dcedf55bc8b7602a07bf5da0698aa2261ad32ee2a658ad",
-        "treeSha256": "6cba4ce52d1971fbdba836686580c5c1e48265338a897048770089bcf8a41dfe",
+        "skillMdSha256": "9d85380f9cba010bccf3000e154ac82a8bd49e51b9819524d3d541f0fed71c2f",
+        "treeSha256": "14ad4b868307be0b2793e8a054a3e5cd7851365771b5d42fb0a55cceb1473259",
         "fileCount": 20
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 530
+          "bytes": 503
         },
         {
           "path": "references/build-cache-diagnostics.md",
-          "bytes": 3549
+          "bytes": 3482
         },
         {
           "path": "references/build-scripts.md",
-          "bytes": 2681
+          "bytes": 2630
         },
         {
           "path": "references/cargo-command-map.md",
-          "bytes": 8598
+          "bytes": 8528
         },
         {
           "path": "references/cargo-guide-workflow.md",
-          "bytes": 19612
+          "bytes": 19254
         },
         {
           "path": "references/configuration-environment.md",
-          "bytes": 4756
+          "bytes": 4644
         },
         {
           "path": "references/cross-compilation.md",
-          "bytes": 904
+          "bytes": 878
         },
         {
           "path": "references/dependencies-features-resolver.md",
-          "bytes": 3599
+          "bytes": 3522
         },
         {
           "path": "references/manifest-targets.md",
-          "bytes": 2709
+          "bytes": 2629
         },
         {
           "path": "references/metadata-automation.md",
-          "bytes": 2831
+          "bytes": 2770
         },
         {
           "path": "references/official-doc-map.md",
-          "bytes": 9026
+          "bytes": 8940
         },
         {
           "path": "references/profiles.md",
-          "bytes": 2089
+          "bytes": 2031
         },
         {
           "path": "references/publishing.md",
-          "bytes": 2639
+          "bytes": 2585
         },
         {
           "path": "references/registries-authentication.md",
-          "bytes": 3581
+          "bytes": 3505
         },
         {
           "path": "references/unstable-features.md",
-          "bytes": 2702
+          "bytes": 2629
         },
         {
           "path": "references/workspaces.md",
-          "bytes": 945
+          "bytes": 921
         }
       ],
       "scripts": []
@@ -3614,36 +3614,36 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 8318,
-        "estimatedTokens": 2080,
-        "totalBytes": 24136,
+        "skillMdBytes": 8167,
+        "estimatedTokens": 2042,
+        "totalBytes": 23633,
         "fileCount": 10,
         "referenceCount": 4,
-        "referenceBytes": 12160,
+        "referenceBytes": 11940,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "03fa56d778d8596862e8cae7fe53bb4ac3bbdd92c133514dc8cb42118deab32e",
-        "treeSha256": "5b6a545545bbcec95c20c5a5424e83cb4f5537f7a1faebbbd9c9167b29e7d70b",
+        "skillMdSha256": "7a16672009ec9be8d3c617c0b0d4e3213f94d69061c3cff6017e8cf33ff5bd19",
+        "treeSha256": "34929d9288ef42450e87a5f4ca88d6ddeb5396c1e100b42a499c295c435ba081",
         "fileCount": 10
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1793
+          "bytes": 1747
         },
         {
           "path": "references/contract-and-io.md",
-          "bytes": 2978
+          "bytes": 2921
         },
         {
           "path": "references/daemon-ipc-terminal-toolkit.md",
-          "bytes": 5265
+          "bytes": 5184
         },
         {
           "path": "references/testing-and-release.md",
-          "bytes": 2124
+          "bytes": 2088
         }
       ],
       "scripts": []
@@ -3688,32 +3688,32 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 8633,
-        "estimatedTokens": 2159,
-        "totalBytes": 22981,
+        "skillMdBytes": 8500,
+        "estimatedTokens": 2125,
+        "totalBytes": 22600,
         "fileCount": 7,
         "referenceCount": 3,
-        "referenceBytes": 13390,
+        "referenceBytes": 13181,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "1f5cde0f28f833de74b95316c81612de017f64c43b615835b0f4885015db6884",
-        "treeSha256": "ded36dc7d1e1bbe9493518f3d95bff0f2dac9d971ed6ba8ba24418b561941f4c",
+        "skillMdSha256": "0479b5cb3ea561145a348d778e0559f33cb3261d8705adb9eb950723d07b8449",
+        "treeSha256": "3a9bca31f40661dc81ca96006c177a866cb4561bc49e535a20c444071e8ed522",
         "fileCount": 7
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 417
+          "bytes": 399
         },
         {
           "path": "references/api-guidelines-checklist.md",
-          "bytes": 12557
+          "bytes": 12379
         },
         {
           "path": "references/references.md",
-          "bytes": 416
+          "bytes": 403
         }
       ],
       "scripts": []
@@ -3763,40 +3763,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 11733,
-        "estimatedTokens": 2934,
-        "totalBytes": 30379,
+        "skillMdBytes": 11481,
+        "estimatedTokens": 2871,
+        "totalBytes": 29737,
         "fileCount": 10,
         "referenceCount": 5,
-        "referenceBytes": 15814,
+        "referenceBytes": 15535,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "34b498665b606c08ee3b1d9a91a66c835119960868bd2e8a5917c0853ec9ac64",
-        "treeSha256": "185c52c74485c37a43d39297bf4be8653bfcab3c0d2508bea5ad4f210aa543a5",
+        "skillMdSha256": "5d6101faf3e9b84d6a9bc9ed36bdd96fd2a82e4c6a82189fdd28c10c2c088525",
+        "treeSha256": "08fdf877b925cc484f0026160316f39ec9244812480cab6a2725fe07f44d1bf2",
         "fileCount": 10
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 958
+          "bytes": 910
         },
         {
           "path": "references/concurrency-testing-and-diagnostics.md",
-          "bytes": 3371
+          "bytes": 3310
         },
         {
           "path": "references/concurrency-tool-selection.md",
-          "bytes": 3887
+          "bytes": 3831
         },
         {
           "path": "references/production-async-services.md",
-          "bytes": 6700
+          "bytes": 6608
         },
         {
           "path": "references/references.md",
-          "bytes": 898
+          "bytes": 876
         }
       ],
       "scripts": []
@@ -3847,36 +3847,36 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9585,
-        "estimatedTokens": 2397,
-        "totalBytes": 103206,
+        "skillMdBytes": 9414,
+        "estimatedTokens": 2354,
+        "totalBytes": 100906,
         "fileCount": 10,
         "referenceCount": 4,
-        "referenceBytes": 57789,
+        "referenceBytes": 56628,
         "scriptCount": 1,
-        "scriptBytes": 28158
+        "scriptBytes": 27434
       },
       "integrity": {
-        "skillMdSha256": "7ef00f097f9636c7bd15773aedf5358a4cfc286ba41ac91d3714306b7da2f00f",
-        "treeSha256": "bfdfaadcef1e09ebbac69c64dfffda8135a7a4721f252420b32801fa5ce49728",
+        "skillMdSha256": "6ee41cd1d49cca0d5f00fe98e753ea5ec82fb82681c0535ee94ae43d29218847",
+        "treeSha256": "e583763f27f033fdfd4ca524d5ec8ca26a104f94efa01e6472faa86d4edabbad",
         "fileCount": 10
       },
       "references": [
         {
           "path": "examples/evaluation-examples.md",
-          "bytes": 15322
+          "bytes": 15023
         },
         {
           "path": "references/api-endpoints.md",
-          "bytes": 12486
+          "bytes": 12199
         },
         {
           "path": "references/red-flags.md",
-          "bytes": 15815
+          "bytes": 15539
         },
         {
           "path": "references/scoring-rubric.md",
-          "bytes": 14166
+          "bytes": 13867
         }
       ],
       "scripts": [
@@ -3928,40 +3928,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 10525,
-        "estimatedTokens": 2632,
-        "totalBytes": 28334,
+        "skillMdBytes": 10380,
+        "estimatedTokens": 2595,
+        "totalBytes": 27827,
         "fileCount": 9,
         "referenceCount": 5,
-        "referenceBytes": 14519,
+        "referenceBytes": 14281,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "8c882d389793f92c6ae167ffb8e1f7b10e95b2e23e353abf2cbccd8b83c05c7a",
-        "treeSha256": "bafb722d521f0bfb4a0fdbf47c3744b31b39c52fd88eee0ef6a87651fe8d9fd0",
+        "skillMdSha256": "eb1e8440f916a78967b1703a33bd6fe3822e2f480ca9cabd614e6d2745102792",
+        "treeSha256": "00bdd01b239210681cc03b10bedc8004df52f237abdc8b99b517d1b0f4a5e21a",
         "fileCount": 9
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1836
+          "bytes": 1802
         },
         {
           "path": "references/access-stack-and-types.md",
-          "bytes": 3548
+          "bytes": 3497
         },
         {
           "path": "references/migrations-and-schema.md",
-          "bytes": 3215
+          "bytes": 3168
         },
         {
           "path": "references/testing-and-operations.md",
-          "bytes": 3198
+          "bytes": 3143
         },
         {
           "path": "references/transactions-and-pooling.md",
-          "bytes": 2722
+          "bytes": 2671
         }
       ],
       "scripts": []
@@ -4012,32 +4012,32 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 16202,
-        "estimatedTokens": 4051,
-        "totalBytes": 37334,
+        "skillMdBytes": 15709,
+        "estimatedTokens": 3928,
+        "totalBytes": 35977,
         "fileCount": 8,
         "referenceCount": 3,
-        "referenceBytes": 15858,
+        "referenceBytes": 15181,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "40fc7e949f08e5daba50d5102351db052f705cddccb7de5fd27883bf38583f73",
-        "treeSha256": "6fcd6611f43e0bfabeed7002d40e63652c878a6f866ea3efd5ccf876646fc152",
+        "skillMdSha256": "67e4e119daf531dc546684178b040fac4bc7470279b5d0fc48e5729de630f886",
+        "treeSha256": "8fc6a2ab79c25a7d8a31e8043ee72623414cb40816b10a61f2062c9e8e2b3e74",
         "fileCount": 8
       },
       "references": [
         {
           "path": "examples/private-registry.md",
-          "bytes": 6313
+          "bytes": 6049
         },
         {
           "path": "references/cargo-deny-cookbook.md",
-          "bytes": 5203
+          "bytes": 4934
         },
         {
           "path": "references/version-requirements.md",
-          "bytes": 4342
+          "bytes": 4198
         }
       ],
       "scripts": []
@@ -4084,40 +4084,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9660,
-        "estimatedTokens": 2415,
-        "totalBytes": 31440,
+        "skillMdBytes": 9480,
+        "estimatedTokens": 2370,
+        "totalBytes": 30678,
         "fileCount": 10,
         "referenceCount": 5,
-        "referenceBytes": 20043,
+        "referenceBytes": 19529,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "f485295e9c15978a51426f3b9388fccbf4b29f86034b925624320683219df326",
-        "treeSha256": "98ab92b4ea728660bfc93c0a8a657c2eba7e8ba5a253d178775759fac597f501",
+        "skillMdSha256": "1c698d3de887ff600758c052578cb6da47bf8cec98c7d44d6c5ace822bb2e978",
+        "treeSha256": "4a99949e6e747a2314f1a3354d5a51163035cf242670e74738f3c438d0ee6a0b",
         "fileCount": 10
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1138
+          "bytes": 1113
         },
         {
           "path": "references/api-guidelines-documentation.md",
-          "bytes": 12944
+          "bytes": 12586
         },
         {
           "path": "references/documentation-release-quality.md",
-          "bytes": 1953
+          "bytes": 1911
         },
         {
           "path": "references/mdbook-and-guides.md",
-          "bytes": 1629
+          "bytes": 1587
         },
         {
           "path": "references/rustdoc-and-doctests.md",
-          "bytes": 2379
+          "bytes": 2332
         }
       ],
       "scripts": []
@@ -4168,36 +4168,36 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9282,
-        "estimatedTokens": 2321,
-        "totalBytes": 19975,
+        "skillMdBytes": 9113,
+        "estimatedTokens": 2279,
+        "totalBytes": 19578,
         "fileCount": 8,
         "referenceCount": 4,
-        "referenceBytes": 8935,
+        "referenceBytes": 8781,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "8f1c71cc2c1417b2c4aad2d2313f53aed5800ec2119b64d9071ba3e5f8190553",
-        "treeSha256": "49a416b4e8ffdb274f570075bf4b0daa026f9e0bd18347df474d10fc3816ed1d",
+        "skillMdSha256": "73f805658c54f9f9f769f772be949f14cb8927b5855822fff5355317b2a88326",
+        "treeSha256": "2ebd991cce05606bfb45d7735075661b6f2a80d624ceafe848f301f0fd720b79",
         "fileCount": 8
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1701
+          "bytes": 1668
         },
         {
           "path": "references/hal-and-concurrency.md",
-          "bytes": 2787
+          "bytes": 2743
         },
         {
           "path": "references/hardware-validation.md",
-          "bytes": 2100
+          "bytes": 2060
         },
         {
           "path": "references/target-and-runtime.md",
-          "bytes": 2347
+          "bytes": 2310
         }
       ],
       "scripts": []
@@ -4248,36 +4248,36 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 5879,
-        "estimatedTokens": 1470,
-        "totalBytes": 55724,
+        "skillMdBytes": 5781,
+        "estimatedTokens": 1446,
+        "totalBytes": 53868,
         "fileCount": 9,
         "referenceCount": 4,
-        "referenceBytes": 6471,
+        "referenceBytes": 6344,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "6bb808a88d5c5ed8fa7a2589b65571faa239a3147d0c6ac7cbb5c1c0eabfcbf2",
-        "treeSha256": "f823ea35872dd5015ee87d5bc388b25410337cb47337f67bad49785bb15dfa51",
+        "skillMdSha256": "526b25e669dd03fc11eb87ea6734a5f2146fe4ee7723dc161d3c2095c75f0f27",
+        "treeSha256": "b26ce9edfedc567927c8ad64014d8dd1b95bd94fbdeb036c85c948e3be7180a5",
         "fileCount": 9
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1208
+          "bytes": 1183
         },
         {
           "path": "references/client-configuration-and-transport.md",
-          "bytes": 1975
+          "bytes": 1940
         },
         {
           "path": "references/resilience-and-backpressure.md",
-          "bytes": 1913
+          "bytes": 1879
         },
         {
           "path": "references/testing-http-clients.md",
-          "bytes": 1375
+          "bytes": 1342
         }
       ],
       "scripts": []
@@ -4332,18 +4332,18 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 41392,
-        "estimatedTokens": 10348,
-        "totalBytes": 249378,
+        "skillMdBytes": 40904,
+        "estimatedTokens": 10226,
+        "totalBytes": 245864,
         "fileCount": 31,
         "referenceCount": 17,
-        "referenceBytes": 160131,
+        "referenceBytes": 158423,
         "scriptCount": 4,
-        "scriptBytes": 40971
+        "scriptBytes": 39877
       },
       "integrity": {
-        "skillMdSha256": "3c2d5abdc95e587a6104776abe06195d75f3d6dce13262310db850facc2aba8f",
-        "treeSha256": "e32f0b505170666e3d33ab183d681b0d0c97cccd9dd3c0d80c8a04569b38a6ef",
+        "skillMdSha256": "effc530ac87b7fe8aa47f5057f0a7622a1d882d72910767b3229fc5464f2263b",
+        "treeSha256": "1604eae9ca5c6acb93cd9cac41f99da8662687fe0b60728935d7540cfb81bf68",
         "fileCount": 31
       },
       "references": [
@@ -4365,11 +4365,11 @@
         },
         {
           "path": "references/case-study-lessons.md",
-          "bytes": 5863
+          "bytes": 5773
         },
         {
           "path": "references/codegraph-parity-audit.md",
-          "bytes": 4593
+          "bytes": 4494
         },
         {
           "path": "references/comment-migration.md",
@@ -4377,23 +4377,23 @@
         },
         {
           "path": "references/compile-drift-and-cleanup.md",
-          "bytes": 9874
+          "bytes": 9693
         },
         {
           "path": "references/component-candidate-catalog.md",
-          "bytes": 15510
+          "bytes": 15345
         },
         {
           "path": "references/component-replacement-sop.md",
-          "bytes": 10689
+          "bytes": 10484
         },
         {
           "path": "references/crate-replacement-discovery.md",
-          "bytes": 12190
+          "bytes": 11914
         },
         {
           "path": "references/cross-language-migration-profile.md",
-          "bytes": 2824
+          "bytes": 2764
         },
         {
           "path": "references/directory-path-alignment.md",
@@ -4401,19 +4401,19 @@
         },
         {
           "path": "references/layout-and-governance.md",
-          "bytes": 12292
+          "bytes": 12056
         },
         {
           "path": "references/rust-api-adaptation.md",
-          "bytes": 4656
+          "bytes": 4547
         },
         {
           "path": "references/semantic-mappings.md",
-          "bytes": 5346
+          "bytes": 5252
         },
         {
           "path": "references/verification-and-acceptance.md",
-          "bytes": 10989
+          "bytes": 10796
         }
       ],
       "scripts": [
@@ -4471,18 +4471,18 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 29212,
-        "estimatedTokens": 7303,
-        "totalBytes": 152314,
+        "skillMdBytes": 28727,
+        "estimatedTokens": 7182,
+        "totalBytes": 149251,
         "fileCount": 17,
         "referenceCount": 8,
-        "referenceBytes": 57457,
+        "referenceBytes": 56529,
         "scriptCount": 3,
-        "scriptBytes": 61213
+        "scriptBytes": 59711
       },
       "integrity": {
-        "skillMdSha256": "f9c41fb5929832566d2afa19cbceb24709591cfc1c0240bb5ca4fe3d28527412",
-        "treeSha256": "50407dec8cf81fadf5e69e655538af163b7652a2b18c30109cd2ebd256a2fd14",
+        "skillMdSha256": "340b21584b372db0b68fa6e8113da096e5797d8fa36e9d6047532d32cd2e6b7e",
+        "treeSha256": "dc36b297cd4ba836404882b8a0911b9bcb0b1ef06319b4e78fa54998dc7387a4",
         "fileCount": 17
       },
       "references": [
@@ -4492,11 +4492,11 @@
         },
         {
           "path": "examples/audit-report.md",
-          "bytes": 4689
+          "bytes": 4571
         },
         {
           "path": "references/cross-language-migration-profile.md",
-          "bytes": 1507
+          "bytes": 1480
         },
         {
           "path": "references/directory-parity-verification.md",
@@ -4504,19 +4504,19 @@
         },
         {
           "path": "references/migration-verification-sop.md",
-          "bytes": 16512
+          "bytes": 16126
         },
         {
           "path": "references/test-categories.md",
-          "bytes": 6720
+          "bytes": 6526
         },
         {
           "path": "references/test-value-rubric.md",
-          "bytes": 4727
+          "bytes": 4637
         },
         {
           "path": "references/vernal-testing-case-study.md",
-          "bytes": 5959
+          "bytes": 5846
         }
       ],
       "scripts": [
@@ -4567,32 +4567,32 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9518,
-        "estimatedTokens": 2380,
-        "totalBytes": 25988,
+        "skillMdBytes": 9363,
+        "estimatedTokens": 2341,
+        "totalBytes": 25438,
         "fileCount": 8,
         "referenceCount": 3,
-        "referenceBytes": 12517,
+        "referenceBytes": 12276,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "37972dcbada79941947cc3a925c14698fcf8a7a502b55c8ff359defc29a8abf7",
-        "treeSha256": "af897617ed652904715e4a6e7d055ba8511704798af8cb6a81e8381fe2b9733f",
+        "skillMdSha256": "c82a4190e3cb5bbf1b6e52550783c227081ae76fb77d2398a4d4c1cabcd0f0b4",
+        "treeSha256": "6c23577e70d14e402a2ff7e1300c1622a904e0fd0799cd841cb134b33ec74639",
         "fileCount": 8
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 2178
+          "bytes": 2139
         },
         {
           "path": "references/adoption-and-review.md",
-          "bytes": 3734
+          "bytes": 3655
         },
         {
           "path": "references/macro-reference.md",
-          "bytes": 6605
+          "bytes": 6482
         }
       ],
       "scripts": []
@@ -4640,28 +4640,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 8847,
-        "estimatedTokens": 2212,
-        "totalBytes": 11060,
+        "skillMdBytes": 8683,
+        "estimatedTokens": 2171,
+        "totalBytes": 10807,
         "fileCount": 6,
         "referenceCount": 2,
-        "referenceBytes": 1511,
+        "referenceBytes": 1454,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "9efffef406428df4d890e239e138e8e863537b884c527579e00dccbdb1c3cb1c",
-        "treeSha256": "2277aebdc6b7b95ba1096c6379730e80fa2380747361cc49ffabdd347d59b096",
+        "skillMdSha256": "453f591bd07108e9987f6ad53deae3db6b504980ae9641957609dd62fff2f911",
+        "treeSha256": "e7f5f1356116ee92e8f9f4e4bd5cc4131bbb6390104c1f6269d21a4067e0cc23",
         "fileCount": 6
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 990
+          "bytes": 949
         },
         {
           "path": "references/references.md",
-          "bytes": 521
+          "bytes": 505
         }
       ],
       "scripts": []
@@ -4707,76 +4707,76 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 17487,
-        "estimatedTokens": 4372,
-        "totalBytes": 118744,
+        "skillMdBytes": 17158,
+        "estimatedTokens": 4290,
+        "totalBytes": 114931,
         "fileCount": 25,
         "referenceCount": 14,
-        "referenceBytes": 95684,
+        "referenceBytes": 92405,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "8891a0318aecb9a87b7caeab270191c90849ee87161bb15041ea9af97fa0d4eb",
-        "treeSha256": "5597550942279d3a80acdb1e900e548604dafe0652a9cb2bcb7987b83777f788",
+        "skillMdSha256": "b4fa69bb68243f97f9733c3ea748fc615e983ec63665272a067aeaa04dde5985",
+        "treeSha256": "c5f45b246ab27cbce77c2204a528326e533fe9b9e71aded81e1f12e0271f2026",
         "fileCount": 25
       },
       "references": [
         {
           "path": "examples/README.md",
-          "bytes": 1265
+          "bytes": 1244
         },
         {
           "path": "examples/refactoring-anti-patterns.md",
-          "bytes": 9153
+          "bytes": 8769
         },
         {
           "path": "examples/splitting-files.md",
-          "bytes": 4780
+          "bytes": 4581
         },
         {
           "path": "examples/templates.md",
-          "bytes": 7189
+          "bytes": 6879
         },
         {
           "path": "examples/visibility-decisions.md",
-          "bytes": 4519
+          "bytes": 4362
         },
         {
           "path": "references/coming-from-java-python.md",
-          "bytes": 11265
+          "bytes": 10954
         },
         {
           "path": "references/facade-design.md",
-          "bytes": 9707
+          "bytes": 9391
         },
         {
           "path": "references/large-crate-layout.md",
-          "bytes": 9379
+          "bytes": 9057
         },
         {
           "path": "references/modernizing-mod-rs.md",
-          "bytes": 5183
+          "bytes": 4956
         },
         {
           "path": "references/module-resolution.md",
-          "bytes": 7159
+          "bytes": 6880
         },
         {
           "path": "references/naming.md",
-          "bytes": 6675
+          "bytes": 6487
         },
         {
           "path": "references/README.md",
-          "bytes": 1503
+          "bytes": 1478
         },
         {
           "path": "references/refactoring-flat-lib-rs.md",
-          "bytes": 8531
+          "bytes": 8285
         },
         {
           "path": "references/visibility-and-privacy.md",
-          "bytes": 9376
+          "bytes": 9082
         }
       ],
       "scripts": []
@@ -4824,40 +4824,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 6097,
-        "estimatedTokens": 1525,
-        "totalBytes": 19274,
+        "skillMdBytes": 5998,
+        "estimatedTokens": 1500,
+        "totalBytes": 18837,
         "fileCount": 10,
         "referenceCount": 5,
-        "referenceBytes": 8016,
+        "referenceBytes": 7863,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "c0739b271af41f546026bf9a2091570edcccf70d9eb1c190d1e71a85c85d0066",
-        "treeSha256": "07c41121db104fbf0889c1e204481c13b7a8afe84fddb42483a56c27020652d7",
+        "skillMdSha256": "f2cbef34dc6a5743352f8d15090eee8d168dcfc8277da99f5a4ef2d39c9a5b4d",
+        "treeSha256": "638299bee4aea129b50bed2b72a1a9392cc45d69c2db53cda5c2dd86db4fb576",
         "fileCount": 10
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1144
+          "bytes": 1119
         },
         {
           "path": "references/metrics-and-cardinality.md",
-          "bytes": 1556
+          "bytes": 1523
         },
         {
           "path": "references/opentelemetry-and-context.md",
-          "bytes": 1882
+          "bytes": 1849
         },
         {
           "path": "references/runtime-and-operations.md",
-          "bytes": 1446
+          "bytes": 1421
         },
         {
           "path": "references/tracing-and-logs.md",
-          "bytes": 1988
+          "bytes": 1951
         }
       ],
       "scripts": []
@@ -4905,40 +4905,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 5926,
-        "estimatedTokens": 1482,
-        "totalBytes": 31997,
+        "skillMdBytes": 5830,
+        "estimatedTokens": 1458,
+        "totalBytes": 31066,
         "fileCount": 11,
         "referenceCount": 5,
-        "referenceBytes": 7211,
+        "referenceBytes": 7076,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "a82180c1ab3d5a5bdaf87f7a04c5af7edba99db7939f043af1ebd17ac90d4bd0",
-        "treeSha256": "6de741e3fa66439f47c7f5eb2045576e5b4c6222cb30558537bdd131cdda2bab",
+        "skillMdSha256": "40643c2eafb48b9d882f1f943ea3b54702404e4f5da8b39d6bf48a60461f3126",
+        "treeSha256": "34643f01dc46316826149d67b1a0ce7262d78d01a7eafbba9511b97abd3d7189",
         "fileCount": 11
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 1051
+          "bytes": 1026
         },
         {
           "path": "references/benchmarking-and-regressions.md",
-          "bytes": 1800
+          "bytes": 1766
         },
         {
           "path": "references/cpu-and-latency-profiling.md",
-          "bytes": 1341
+          "bytes": 1318
         },
         {
           "path": "references/memory-size-and-compile-time.md",
-          "bytes": 1526
+          "bytes": 1500
         },
         {
           "path": "references/optimization-workflow.md",
-          "bytes": 1493
+          "bytes": 1466
         }
       ],
       "scripts": []
@@ -4986,32 +4986,32 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 16108,
-        "estimatedTokens": 4027,
-        "totalBytes": 37748,
+        "skillMdBytes": 15668,
+        "estimatedTokens": 3917,
+        "totalBytes": 36611,
         "fileCount": 8,
         "referenceCount": 3,
-        "referenceBytes": 16942,
+        "referenceBytes": 16409,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "360a45ff6bc9c9f514c3633f1feec557be778bb44caaab910486511b3dfc35b1",
-        "treeSha256": "4a22fa096bbcd79a6cf5c4053ea6e10cb3ee586fc1bd09580a559dcf91e8f369",
+        "skillMdSha256": "efc546a1d0910f0eb432e3c1a0eff7c49cb757a28c05be2ddc9a06b3ab4358a1",
+        "treeSha256": "e3867dbd720e7ce384c25718020b750e9930fc52a549e9ecfb342245b8a79018",
         "fileCount": 8
       },
       "references": [
         {
           "path": "examples/workspace-publishing.md",
-          "bytes": 6350
+          "bytes": 6098
         },
         {
           "path": "references/cargo-semver-checks-lints.md",
-          "bytes": 5129
+          "bytes": 4994
         },
         {
           "path": "references/semver-reference.md",
-          "bytes": 5463
+          "bytes": 5317
         }
       ],
       "scripts": []
@@ -5060,112 +5060,112 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9829,
-        "estimatedTokens": 2458,
-        "totalBytes": 49065,
+        "skillMdBytes": 9692,
+        "estimatedTokens": 2423,
+        "totalBytes": 47702,
         "fileCount": 27,
         "referenceCount": 23,
-        "referenceBytes": 38349,
+        "referenceBytes": 37157,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "f13ec715556db36d3abcd9f996bab877c7b1bc45df6e2e3eca351bf978ea8a53",
-        "treeSha256": "04c8a911f0caa13422703ce35e2bbeb27060f4a7b47837d3165c33da2136a910",
+        "skillMdSha256": "142fe19ccb8cf0cff54c05ab238cca0aad2c9f5d9d63c0c2b89754f17d836392",
+        "treeSha256": "7ddf52d80c746e1e810522e5a401b0c71e87a7c882b6578f52b8a5b5f804fba2",
         "fileCount": 27
       },
       "references": [
         {
           "path": "examples/collections-patterns.md",
-          "bytes": 1050
+          "bytes": 1000
         },
         {
           "path": "examples/error-handling-patterns.md",
-          "bytes": 1155
+          "bytes": 1093
         },
         {
           "path": "examples/ownership-patterns.md",
-          "bytes": 814
+          "bytes": 781
         },
         {
           "path": "examples/quickstart-workflows.md",
-          "bytes": 950
+          "bytes": 903
         },
         {
           "path": "examples/trait-design-patterns.md",
-          "bytes": 913
+          "bytes": 869
         },
         {
           "path": "references/conversions.md",
-          "bytes": 1696
+          "bytes": 1650
         },
         {
           "path": "references/errors.md",
-          "bytes": 2524
+          "bytes": 2435
         },
         {
           "path": "references/fmt.md",
-          "bytes": 2391
+          "bytes": 2327
         },
         {
           "path": "references/fs.md",
-          "bytes": 1183
+          "bytes": 1163
         },
         {
           "path": "references/hashmap.md",
-          "bytes": 1890
+          "bytes": 1827
         },
         {
           "path": "references/interior-mutability.md",
-          "bytes": 1167
+          "bytes": 1145
         },
         {
           "path": "references/io.md",
-          "bytes": 2236
+          "bytes": 2159
         },
         {
           "path": "references/iterators.md",
-          "bytes": 3611
+          "bytes": 3528
         },
         {
           "path": "references/ownership-lifetimes.md",
-          "bytes": 2075
+          "bytes": 2034
         },
         {
           "path": "references/path.md",
-          "bytes": 722
+          "bytes": 712
         },
         {
           "path": "references/patterns.md",
-          "bytes": 1388
+          "bytes": 1329
         },
         {
           "path": "references/release-current.md",
-          "bytes": 1744
+          "bytes": 1701
         },
         {
           "path": "references/smart-pointers.md",
-          "bytes": 2431
+          "bytes": 2322
         },
         {
           "path": "references/std-index.md",
-          "bytes": 1270
+          "bytes": 1252
         },
         {
           "path": "references/string.md",
-          "bytes": 2463
+          "bytes": 2371
         },
         {
           "path": "references/style-guide.md",
-          "bytes": 1527
+          "bytes": 1497
         },
         {
           "path": "references/traits-generics.md",
-          "bytes": 1500
+          "bytes": 1466
         },
         {
           "path": "references/vec.md",
-          "bytes": 1649
+          "bytes": 1593
         }
       ],
       "scripts": []
@@ -5214,60 +5214,60 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 17610,
-        "estimatedTokens": 4403,
-        "totalBytes": 94404,
+        "skillMdBytes": 17121,
+        "estimatedTokens": 4281,
+        "totalBytes": 91836,
         "fileCount": 15,
         "referenceCount": 10,
-        "referenceBytes": 69134,
+        "referenceBytes": 67327,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "0f50a40da50e35dc0936463848ffc49eab23d363f4600478c72b21a12d65dae3",
-        "treeSha256": "c8d678fdde0aa3b4638acc01d29429e4ed14172a068834362c495bb88b4a3326",
+        "skillMdSha256": "804f857d6da50a46cd63b7c0a49b05b8ff266984ff909abd4fdf64cc60c58b56",
+        "treeSha256": "c874070a431e375b177dfe1c15990ff993a7963106fb63efcd224226b25afbe6",
         "fileCount": 15
       },
       "references": [
         {
           "path": "references/collections.md",
-          "bytes": 6979
+          "bytes": 6794
         },
         {
           "path": "references/interior-mutability.md",
-          "bytes": 6968
+          "bytes": 6788
         },
         {
           "path": "references/io-streams.md",
-          "bytes": 6701
+          "bytes": 6517
         },
         {
           "path": "references/iterators.md",
-          "bytes": 5974
+          "bytes": 5801
         },
         {
           "path": "references/option-result-combinators.md",
-          "bytes": 6533
+          "bytes": 6356
         },
         {
           "path": "references/process-and-fs.md",
-          "bytes": 7155
+          "bytes": 6953
         },
         {
           "path": "references/smart-pointers.md",
-          "bytes": 6365
+          "bytes": 6204
         },
         {
           "path": "references/std-concurrency.md",
-          "bytes": 7149
+          "bytes": 6963
         },
         {
           "path": "references/std-module-index.md",
-          "bytes": 9326
+          "bytes": 9119
         },
         {
           "path": "references/string-types.md",
-          "bytes": 5984
+          "bytes": 5832
         }
       ],
       "scripts": []
@@ -5316,40 +5316,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 14373,
-        "estimatedTokens": 3594,
-        "totalBytes": 50072,
+        "skillMdBytes": 14133,
+        "estimatedTokens": 3534,
+        "totalBytes": 49123,
         "fileCount": 9,
         "referenceCount": 5,
-        "referenceBytes": 34867,
+        "referenceBytes": 34190,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "1befeca884603d49cdb6a2611dc3bf39c52dbbe42aea75091406a81114f3da23",
-        "treeSha256": "5a471accbaf5c49c88d548937e83d67cba604d24db74ffdc34007f56392508cb",
+        "skillMdSha256": "7191f7f99528fc41fccecf287c81168c85e2ef20e9c62ff6eca124dd4dfda3b6",
+        "treeSha256": "fd6ecb637ddbf24aec1a127baf12cadbc35a7180e6e132d27a1a5c31c4bf1efb",
         "fileCount": 9
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 462
+          "bytes": 435
         },
         {
           "path": "references/api-guidelines-to-clippy.md",
-          "bytes": 13793
+          "bytes": 13557
         },
         {
           "path": "references/clippy-lint-policy.md",
-          "bytes": 13476
+          "bytes": 13163
         },
         {
           "path": "references/production-rust-idioms.md",
-          "bytes": 6668
+          "bytes": 6583
         },
         {
           "path": "references/references.md",
-          "bytes": 468
+          "bytes": 452
         }
       ],
       "scripts": []
@@ -5397,32 +5397,32 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 7914,
-        "estimatedTokens": 1979,
-        "totalBytes": 14533,
+        "skillMdBytes": 7697,
+        "estimatedTokens": 1925,
+        "totalBytes": 14140,
         "fileCount": 7,
         "referenceCount": 3,
-        "referenceBytes": 5914,
+        "referenceBytes": 5770,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "6ec0299c1ddd8409d882c428a3c1e86fecacfbd3ac75f46e7ec7a5f11d573240",
-        "treeSha256": "270ebd9615ca9b89e1f24dc41b9c96be22c76182585bcdfe03d823ce0c1bcfef",
+        "skillMdSha256": "eb3417fc2c71204b65f925796c6ec471c8e17745ecd3d364c165a8c30411e0eb",
+        "treeSha256": "e77c10a65e28be2a7e38f45eab39b43149e3835351280a428bcd94b08a764b3d",
         "fileCount": 7
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 770
+          "bytes": 721
         },
         {
           "path": "references/concurrency-daemon-platform-testing.md",
-          "bytes": 4720
+          "bytes": 4639
         },
         {
           "path": "references/references.md",
-          "bytes": 424
+          "bytes": 410
         }
       ],
       "scripts": []
@@ -5477,52 +5477,52 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 11977,
-        "estimatedTokens": 2995,
-        "totalBytes": 61308,
+        "skillMdBytes": 11787,
+        "estimatedTokens": 2947,
+        "totalBytes": 59994,
         "fileCount": 12,
         "referenceCount": 8,
-        "referenceBytes": 47073,
+        "referenceBytes": 46036,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "ae59cb0a575275d16359bacf66379fa13fa42883719846da369dc07d6a0acf7c",
-        "treeSha256": "d22201a70dd0011112be0e43659f8ea9d3b64094374abb219d79904e275ff829",
+        "skillMdSha256": "b836138204b58d57e659c8d15be7663059125bc9eb7c98d1c27a94b9190b3c34",
+        "treeSha256": "f29bfeebd6e27050e2209582fb54a05fc6467aeddc7d91663c52b70a43a3e0b0",
         "fileCount": 12
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 2304
+          "bytes": 2263
         },
         {
           "path": "references/async-lifetimes-and-callbacks.md",
-          "bytes": 5722
+          "bytes": 5589
         },
         {
           "path": "references/interface-model.md",
-          "bytes": 7272
+          "bytes": 7124
         },
         {
           "path": "references/internals-and-diagnostics.md",
-          "bytes": 5669
+          "bytes": 5534
         },
         {
           "path": "references/language-bindings.md",
-          "bytes": 6737
+          "bytes": 6586
         },
         {
           "path": "references/official-doc-map.md",
-          "bytes": 7343
+          "bytes": 7235
         },
         {
           "path": "references/scaffolding-and-generation.md",
-          "bytes": 6272
+          "bytes": 6102
         },
         {
           "path": "references/testing-packaging-and-upgrades.md",
-          "bytes": 5754
+          "bytes": 5603
         }
       ],
       "scripts": []
@@ -5573,28 +5573,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 7246,
-        "estimatedTokens": 1812,
-        "totalBytes": 9568,
+        "skillMdBytes": 7104,
+        "estimatedTokens": 1776,
+        "totalBytes": 9338,
         "fileCount": 6,
         "referenceCount": 2,
-        "referenceBytes": 1071,
+        "referenceBytes": 1025,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "a0475959bd6794820597bcf0c649a656235dc79969f10a1c0cb17668214de87b",
-        "treeSha256": "b706188e356307a21dd776bbf2c6af11ca94eed065c49749831da2dec622b66c",
+        "skillMdSha256": "600dcaff1b0749240921b9057af190a6391a5b3755b72394f5c505cdeb9b7a36",
+        "treeSha256": "6821ce5a3a220173a77bff381db3ca3969b15aa407239f1bb854580b40f43f89",
         "fileCount": 6
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 590
+          "bytes": 558
         },
         {
           "path": "references/references.md",
-          "bytes": 481
+          "bytes": 467
         }
       ],
       "scripts": []
@@ -5645,36 +5645,36 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 10756,
-        "estimatedTokens": 2689,
-        "totalBytes": 25572,
+        "skillMdBytes": 10586,
+        "estimatedTokens": 2647,
+        "totalBytes": 25081,
         "fileCount": 8,
         "referenceCount": 4,
-        "referenceBytes": 11684,
+        "referenceBytes": 11477,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "7b91763232c3b0b377d1217d715241b0f873ee4c2a27a1b0f17221da2b18faba",
-        "treeSha256": "ce1494a8f5178f18df8660b47558215304733b6e31375c55e729253359e871b7",
+        "skillMdSha256": "a3d89db3529a23a2db2fbe60925e9be28e4e75f90e23f8e5bec268af316dca88",
+        "treeSha256": "034d496ab8e6344bb22624e91704d2d4fd27e70800fefeaeea797b30088925d1",
         "fileCount": 8
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 2106
+          "bytes": 2069
         },
         {
           "path": "references/middleware-and-lifecycle.md",
-          "bytes": 4012
+          "bytes": 3949
         },
         {
           "path": "references/service-boundaries.md",
-          "bytes": 2840
+          "bytes": 2785
         },
         {
           "path": "references/testing.md",
-          "bytes": 2726
+          "bytes": 2674
         }
       ],
       "scripts": []
@@ -5727,44 +5727,44 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 11378,
-        "estimatedTokens": 2845,
-        "totalBytes": 38946,
+        "skillMdBytes": 11240,
+        "estimatedTokens": 2810,
+        "totalBytes": 38361,
         "fileCount": 10,
         "referenceCount": 6,
-        "referenceBytes": 24901,
+        "referenceBytes": 24568,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "adcb24348f22192c616505b99277e4f5700040441ccebb34d8adac27f33b3a58",
-        "treeSha256": "35b69b9de8b9f720320845b26e544bc827cf50a2c76250329b2ac585ba1d04af",
+        "skillMdSha256": "97a880c8268273c715c99f2695c41f8f49fdce4ef87741a3ddf0c84b2031a2fe",
+        "treeSha256": "f30e3e481bc4bf593b69df3fb2e03b5a329db5aadd5a90c81d456cf5e17160bb",
         "fileCount": 10
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 3001
+          "bytes": 2950
         },
         {
           "path": "references/auth-tokens-and-sessions.md",
-          "bytes": 4535
+          "bytes": 4472
         },
         {
           "path": "references/browser-transport-and-input.md",
-          "bytes": 5128
+          "bytes": 5076
         },
         {
           "path": "references/crypto-dependency-boundaries.md",
-          "bytes": 4446
+          "bytes": 4378
         },
         {
           "path": "references/secrets-audit-and-testing.md",
-          "bytes": 3892
+          "bytes": 3845
         },
         {
           "path": "references/threat-model-and-authorization.md",
-          "bytes": 3899
+          "bytes": 3847
         }
       ],
       "scripts": []
@@ -5811,56 +5811,56 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 27452,
-        "estimatedTokens": 6863,
-        "totalBytes": 90870,
+        "skillMdBytes": 26981,
+        "estimatedTokens": 6746,
+        "totalBytes": 88436,
         "fileCount": 22,
         "referenceCount": 9,
-        "referenceBytes": 59455,
+        "referenceBytes": 57680,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "86be2dd35efeb2839dd288bcf8f967454f2ad164473174b1e49d44a19574281c",
-        "treeSha256": "d8106ec5747d24e6aa12f4607705eeed1cfcc80c2426ee08a49d65e978a17d93",
+        "skillMdSha256": "cabb680538c2cd01d9f2e9e508cce00404ec687805a83773c8c11c9255c912aa",
+        "treeSha256": "9aba9165562f1affe38a205e2e2111178f271a480a2d10a6cdfa3c9b8a0b2167",
         "fileCount": 22
       },
       "references": [
         {
           "path": "examples/examples.md",
-          "bytes": 741
+          "bytes": 707
         },
         {
           "path": "references/dependency-direction.md",
-          "bytes": 7158
+          "bytes": 6942
         },
         {
           "path": "references/mixed-root-package-antipattern.md",
-          "bytes": 11288
+          "bytes": 10949
         },
         {
           "path": "references/production-workspace-boundaries.md",
-          "bytes": 4137
+          "bytes": 4037
         },
         {
           "path": "references/references.md",
-          "bytes": 384
+          "bytes": 374
         },
         {
           "path": "references/sa-token-rs-case-study.md",
-          "bytes": 11694
+          "bytes": 11372
         },
         {
           "path": "references/virtual-vs-root-manifest.md",
-          "bytes": 7757
+          "bytes": 7580
         },
         {
           "path": "references/workspace-dependencies.md",
-          "bytes": 8751
+          "bytes": 8413
         },
         {
           "path": "references/workspace-layouts.md",
-          "bytes": 7545
+          "bytes": 7306
         }
       ],
       "scripts": []
@@ -6124,40 +6124,40 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 7621,
-        "estimatedTokens": 1906,
-        "totalBytes": 22177,
+        "skillMdBytes": 7504,
+        "estimatedTokens": 1876,
+        "totalBytes": 21863,
         "fileCount": 7,
         "referenceCount": 5,
-        "referenceBytes": 14399,
+        "referenceBytes": 14207,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "44b267ddd526ea418d90db33107a2fdd3e272d95286d5f274cba524429073d04",
-        "treeSha256": "ff70c5c970a736eaad3eaf535c37ade779e514acdc240c56dd317a65b72dee33",
+        "skillMdSha256": "59a819df08eedb72409dc0c236f859ef6ac984f8234275f8f5ca53087c97dd3b",
+        "treeSha256": "c8374843f2671797b1729c071af2a8287f773c0ebfa84e287260a9936141eb56",
         "fileCount": 7
       },
       "references": [
         {
           "path": "domain.md",
-          "bytes": 2093
+          "bytes": 2042
         },
         {
           "path": "issue-tracker-github.md",
-          "bytes": 5349
+          "bytes": 5299
         },
         {
           "path": "issue-tracker-gitlab.md",
-          "bytes": 4038
+          "bytes": 3992
         },
         {
           "path": "issue-tracker-local.md",
-          "bytes": 1847
+          "bytes": 1817
         },
         {
           "path": "triage-labels.md",
-          "bytes": 1072
+          "bytes": 1057
         }
       ],
       "scripts": []
@@ -6331,28 +6331,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 3961,
-        "estimatedTokens": 991,
-        "totalBytes": 7882,
+        "skillMdBytes": 3926,
+        "estimatedTokens": 982,
+        "totalBytes": 7708,
         "fileCount": 4,
         "referenceCount": 2,
-        "referenceBytes": 3831,
+        "referenceBytes": 3695,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "0c16848b73dea2ab4dcae50e7e968a591d7099e1a90750b4e848e4bba5af7451",
-        "treeSha256": "6b332d0ef551d37148d13f7e52ea37149723c03cca04f902b456068cf9f503ba",
+        "skillMdSha256": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+        "treeSha256": "edd73dedc8fd72bd3948d74382eeab34f3e128c18c949a4db2440f52f41a91eb",
         "fileCount": 4
       },
       "references": [
         {
           "path": "mocking.md",
-          "bytes": 1540
+          "bytes": 1481
         },
         {
           "path": "tests.md",
-          "bytes": 2291
+          "bytes": 2214
         }
       ],
       "scripts": []
@@ -6393,32 +6393,32 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9884,
-        "estimatedTokens": 2471,
-        "totalBytes": 16253,
+        "skillMdBytes": 9748,
+        "estimatedTokens": 2437,
+        "totalBytes": 16004,
         "fileCount": 5,
         "referenceCount": 3,
-        "referenceBytes": 6225,
+        "referenceBytes": 6117,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "40af70e77a764b480b77ce993894fe398af004f8f23188b4f6210a6ea7506f84",
-        "treeSha256": "1a4b9be71ea2fb3c44b7ff6124a4e6b07dea78734d54934cc73094efccdb9e87",
+        "skillMdSha256": "f694615dbfea215a4b3a1114110d1ea6273f93c9cddd95fde75ac7cb9e46dd85",
+        "treeSha256": "88acd75d7a87c8ccf56d18f4c39e454d7ad7b81419a81656e558baf7cb6cc639",
         "fileCount": 5
       },
       "references": [
         {
           "path": "LEARNING-RECORD-FORMAT.md",
-          "bytes": 2698
+          "bytes": 2653
         },
         {
           "path": "MISSION-FORMAT.md",
-          "bytes": 1571
+          "bytes": 1540
         },
         {
           "path": "RESOURCES-FORMAT.md",
-          "bytes": 1956
+          "bytes": 1924
         }
       ],
       "scripts": []
@@ -6461,9 +6461,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 2922,
-        "estimatedTokens": 731,
-        "totalBytes": 3093,
+        "skillMdBytes": 2873,
+        "estimatedTokens": 719,
+        "totalBytes": 3039,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6471,8 +6471,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "ff1ccc97b301381c9d8f5bfd356848391d1d728f582b5cce475ef19577b53b46",
-        "treeSha256": "d9c5c3e01b6be9847ff82ad196197d8b90456f7c4b496c48229bc12b4f1fd822",
+        "skillMdSha256": "f6f8227600d4ccf60ac4f39a27baea1d5a73bbcca3864e11a9e3b3c0ef3e077f",
+        "treeSha256": "e36ecaca1b1854f64d49223b96faaa14fb2116b794448da12d7049a19822a2d0",
         "fileCount": 2
       },
       "references": [],
@@ -6516,9 +6516,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 3082,
-        "estimatedTokens": 771,
-        "totalBytes": 3222,
+        "skillMdBytes": 3012,
+        "estimatedTokens": 753,
+        "totalBytes": 3147,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6526,8 +6526,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "70798d289f4addc4969481df94e08457ade0275ac19ce40e4181b8931b4a8c36",
-        "treeSha256": "620c60c1fb2f525b987dd0fe7fa07116543be026483ffeb9b0780e92ac10ceec",
+        "skillMdSha256": "13c5b992d278aa49f366e6baa8acf76e99e130e7a80ca9b813ff20ff9528e617",
+        "treeSha256": "de97fd8af625198624e698386f9310235b28dea3687f4dd89e3074aeb9fcbb84",
         "fileCount": 2
       },
       "references": [],
@@ -6571,9 +6571,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 5844,
-        "estimatedTokens": 1461,
-        "totalBytes": 5995,
+        "skillMdBytes": 5744,
+        "estimatedTokens": 1436,
+        "totalBytes": 5890,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6581,8 +6581,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "54fbc7ea62b83df39ed23229db0068cc66b509287d5759248f40a239c3e2c47b",
-        "treeSha256": "9300dc4caa31d92349f8d113aaa3c894fb2d0d371be334704d9c0497a1463508",
+        "skillMdSha256": "76b48991f103eff2120af090d659863b3ab223552f8ecf0994be0d147fb630b5",
+        "treeSha256": "a2b05ade8558c20450fc003cb9ff7dcf928d28bd2cedc9520f94bdaac586191a",
         "fileCount": 2
       },
       "references": [],
@@ -6626,28 +6626,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 6634,
-        "estimatedTokens": 1659,
-        "totalBytes": 19695,
+        "skillMdBytes": 6527,
+        "estimatedTokens": 1632,
+        "totalBytes": 19271,
         "fileCount": 4,
         "referenceCount": 2,
-        "referenceBytes": 12921,
+        "referenceBytes": 12609,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "19964a8f7a39ec5e64f50c8f8b2e459a2ff0d95fd9b07a61f8ac3b8bffc66460",
-        "treeSha256": "2262d08a5a7e3438b832da856f112bc05e419e4c7fbdd5cc66e41188764f3ba8",
+        "skillMdSha256": "94383c7d99ec5718f96f1bb62be1f55043f4fc5281c2a2a1e988d3e58327f28d",
+        "treeSha256": "1844a2eddf0efbcbd4af2f161cc51dcfb2d7702f365d6b65868fdda268b18dda",
         "fileCount": 4
       },
       "references": [
         {
           "path": "AGENT-BRIEF.md",
-          "bytes": 8149
+          "bytes": 7942
         },
         {
           "path": "OUT-OF-SCOPE.md",
-          "bytes": 4772
+          "bytes": 4667
         }
       ],
       "scripts": []
@@ -6696,9 +6696,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 9157,
-        "estimatedTokens": 2290,
-        "totalBytes": 9157,
+        "skillMdBytes": 9034,
+        "estimatedTokens": 2259,
+        "totalBytes": 9034,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6706,8 +6706,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "09aa63db205430143799c9dfc7fb456673d0a0ffa3f87fa14116694122f91551",
-        "treeSha256": "babccdf6118effaa83a9b15d02b0ef26721d5f1e52ea45460ccf65bfea5e464a",
+        "skillMdSha256": "1b1694284005af7a90751904d1e2710964b83d8694d67c64b89e5eb13499bb89",
+        "treeSha256": "8024fe46999019700080c6f76087ffc00bd889370c53aca0c8e20395627c0b19",
         "fileCount": 1
       },
       "references": [],
@@ -6750,9 +6750,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 367,
+        "skillMdBytes": 365,
         "estimatedTokens": 92,
-        "totalBytes": 530,
+        "totalBytes": 523,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6760,8 +6760,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "ca0b3693d035be2604b7d1445bd00991b15fe2493d1662bfd6a23b70932bf685",
-        "treeSha256": "b927dc7919178681c43bb3151ee85f94cd73e7ecae6a5727edf39bad1c7694a9",
+        "skillMdSha256": "20100adcaed8608809c8882bb4ee5198ad0aede495c5052bab5ee742b56e6f9c",
+        "treeSha256": "56df2426cf517ece855bb4066e0796bc21fd6750e39edebbd3e54c3d721de1c6",
         "fileCount": 2
       },
       "references": [],
@@ -6806,9 +6806,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 12544,
-        "estimatedTokens": 3136,
-        "totalBytes": 12693,
+        "skillMdBytes": 12421,
+        "estimatedTokens": 3106,
+        "totalBytes": 12565,
         "fileCount": 2,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6816,8 +6816,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "f4a447ba4465ef28944b2a765918b87c9e6b5916aed75e1aeada6dc296955e2b",
-        "treeSha256": "ce204f11e4c870ab33d5dd749f2d0b0f636697ac8967b19e93aadece6d153b22",
+        "skillMdSha256": "0eddd1b92cfa97dc862126580882fada59a357069d232c0c7cc647028996be0e",
+        "treeSha256": "b562ce1d894bdc1c5b6cdab841ae33bf3b6b78d57c2dbab1da603d6d1e91156d",
         "fileCount": 2
       },
       "references": [],
@@ -6866,18 +6866,18 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 4163,
-        "estimatedTokens": 1041,
-        "totalBytes": 14641,
+        "skillMdBytes": 4123,
+        "estimatedTokens": 1031,
+        "totalBytes": 14363,
         "fileCount": 3,
         "referenceCount": 0,
         "referenceBytes": 0,
         "scriptCount": 1,
-        "scriptBytes": 10379
+        "scriptBytes": 10144
       },
       "integrity": {
-        "skillMdSha256": "2fd23f9f0c613e5a3f0566b68bedaef1ee02d752ee990eb5e0098f254ba6629f",
-        "treeSha256": "2499cb9fe6023321094a94c31edbe72689bd64413ef92f13b5f44cbc13839196",
+        "skillMdSha256": "bdf31d48211ea559878f95a4f344aeabf8d85897488ba564382bab0b000daac1",
+        "treeSha256": "84dc0be8595b3bda362775a1290096c01419ca5adab9a8419200dce498f79960",
         "fileCount": 3
       },
       "references": [],
@@ -6932,9 +6932,9 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 43134,
-        "estimatedTokens": 10784,
-        "totalBytes": 43134,
+        "skillMdBytes": 42742,
+        "estimatedTokens": 10686,
+        "totalBytes": 42742,
         "fileCount": 1,
         "referenceCount": 0,
         "referenceBytes": 0,
@@ -6942,8 +6942,8 @@
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "9d91b6ac0405982d330dbd760bd86d120237031173e9aeee629fd83714d0f10a",
-        "treeSha256": "4e90517d9c05e9d2ed1b9a677c51c9d6b8d4b331e90a27bab5774510af463b2c",
+        "skillMdSha256": "92a6b1b66e42e1e9b7c5816d79e48c8fc5636ba25663b5917b0c1abf167f50bf",
+        "treeSha256": "4b7b5f799804e9c2e34d03ef5dbcac3cce9988f6f8cbb34b37f2c1b4eba17db3",
         "fileCount": 1
       },
       "references": [],
@@ -6989,28 +6989,28 @@
         "tools": []
       },
       "contextCost": {
-        "skillMdBytes": 10963,
-        "estimatedTokens": 2741,
-        "totalBytes": 13719,
+        "skillMdBytes": 10886,
+        "estimatedTokens": 2722,
+        "totalBytes": 13617,
         "fileCount": 3,
         "referenceCount": 1,
-        "referenceBytes": 2651,
+        "referenceBytes": 2629,
         "scriptCount": 0,
         "scriptBytes": 0
       },
       "integrity": {
-        "skillMdSha256": "03aecd2f86151018d030f44afb120334299635655a816f7a38953b73fc87f31e",
-        "treeSha256": "74caf3668e08edd74067fe46ff9807d484bf23b723c64bcc78b56559af7b7c03",
+        "skillMdSha256": "551adca942227b44192edba88acd4e8db911f0121ce58ad16944ccf6a896a74a",
+        "treeSha256": "746736cf208d26e5b7f61f3621ce6e26298f2d3532846b620d25d82200396a68",
         "fileCount": 3
       },
       "references": [
         {
           "path": "SKILL-MECHANICS.md",
-          "bytes": 2651
+          "bytes": 2629
         }
       ],
       "scripts": []
     }
   ],
-  "registryHash": "0359cd996d8c1f57446f4eab6762ca20fdfa480f120f900510a6194cd4f5f2eb"
+  "registryHash": "759423d5cdc1959b60a677355e318537db6cff2fe83d92a94023599c709623d8"
 }

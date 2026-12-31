@@ -18,6 +18,7 @@
 - Existing payload/skill skipping now has a manifest-aware `--upgrade` path that preserves modified managed files and defaults to the manifest's recorded components. `--force` remains an explicit replacement path with backup.
 - `--uninstall` preserves protected user data and, without `--force`, modified managed files. It removes only the managed instruction block and deletes an installer-created instruction file only when it becomes empty.
 - The installer tests now total 21 cases, and the full suite totals **71 tests**.
+- `.gitattributes` normalizes text checkouts to LF, keeps Windows command scripts CRLF, and marks binary assets. The generated registry was rebuilt from the normalized working tree so its byte hashes match Linux and Windows checkouts.
 - INSTALL, README, ARCHITECTURE, SECURITY, COMPATIBILITY, USAGE, CONTRIBUTING, and AUDIT describe the new behavior.
 
 ### Limits
