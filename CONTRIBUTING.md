@@ -38,7 +38,7 @@ Do not add a retired name as a new skill. Use the active skill and keep compatib
 ## Modifying the installer or bootstrap
 
 - Use only Node.js built-in modules. Do not add runtime dependencies for the core scripts.
-- Keep `scripts/install.mjs` safe by default: skip existing payload files and skill directories unless `--force`; back up before overwriting; never replace a separate host instruction file, only add or refresh the managed block; refuse home, filesystem root, and the source repository.
+- Keep `scripts/install.mjs` safe by default: skip existing payload files and skill directories unless `--force` or `--upgrade`; back up before overwriting; never replace a separate host instruction file, only add or refresh the managed block; refuse home, filesystem root, and the source repository. Maintain the installation manifest, append-only transaction journal, rollback/recovery, verify, and uninstall behavior, and add tests for every new mutation path. The test-only `NCBPOWER_INSTALL_TEST_FAIL_AFTER` environment variable injects a failure after that many file operations so rollback can be tested; do not use it in normal installation commands.
 - Keep all built-in profiles working: `dsh`, `claude-code`, `codex`, and `generic`. Do not hardcode a host path in the `core/` content; use `{{CORE_HOME}}` or an adapter path.
 - Keep `core/scripts/bootstrap-project.mjs` deterministic and non-destructive. It must never overwrite an existing `AGENTS.md` or `CLAUDE.md`.
 - Keep path handling cross-platform. Do not hardcode `C:\Users\...` in the public source.

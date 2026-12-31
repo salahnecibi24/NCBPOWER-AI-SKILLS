@@ -207,7 +207,7 @@ node "<core>/scripts/ncbpower.mjs" memory migrate
 
 `memory scan` reports duplicate blocks, opposite-polarity conflicts, and credential-shaped content with redacted previews. `memory manifest`/`verify` track file hashes. `memory migrate` is a dry run unless `--apply` is given; apply backs up files and refuses when secrets are found. See [MEMORY.md](MEMORY.md).
 
-To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. `PREFERENCES.md` and `PROJECTS.md` are protected from forced updates; other core files can be replaced by `--force`, so back up local edits to those files before updating.
+To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. `PREFERENCES.md` and `PROJECTS.md` are protected from forced updates; other core files can be replaced by `--force`, so back up local edits to those files before updating. The installation manifest lets `--upgrade` replace unchanged managed files while preserving files you edited; `--verify` reports any difference between the manifest and the installed files.
 
 ## Governance and approvals
 
@@ -274,7 +274,11 @@ This route does not install the approval-gate constitution, the bootstrap, or th
 | Ask for a skill directly | "/tdd" or "Use the security-audit skill." |
 | Preview DSH installation | `node scripts/install.mjs --dry-run` |
 | Preview a Claude Code install | `node scripts/install.mjs --agent claude-code --dry-run` |
-| Update with backup | `node scripts/install.mjs --force` |
+| Verify an installation | `node scripts/install.mjs --verify` |
+| Upgrade managed files safely | `node scripts/install.mjs --upgrade` |
+| Roll back the latest transaction | `node scripts/install.mjs --rollback` |
+| Uninstall NCBPOWER files | `node scripts/install.mjs --uninstall` |
+| Update with backup (explicit replace) | `node scripts/install.mjs --force` |
 | Validate governance policy | `node core/scripts/ncbpower.mjs policy validate` |
 | Validate the skill registry | `node core/scripts/ncbpower.mjs registry validate` |
 | Route a task deterministically | `node core/scripts/ncbpower.mjs route --task "<brief>" --json` |

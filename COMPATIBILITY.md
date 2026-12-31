@@ -31,6 +31,8 @@ The approval gate is a written policy. It is not an operating-system sandbox, an
 
 `--dsh-home` still selects a custom DSH home. `--core-home` overrides the core location for any profile. `--skills-dir` and `--instructions-file` override the adapter paths. `--home` overrides the user home used for default paths, which is useful for tests or a portable workspace.
 
+Every profile records an installation manifest at `<core-home>/.ncbpower-install.json` and transactions under `<core-home>/.ncbpower-transactions/`. Maintenance commands (`--verify`, `--upgrade`, `--rollback`, `--recover`, `--uninstall`) locate the skill directory and instruction file through that manifest, so pass the same `--agent`, `--home`, or `--core-home` that located the installation. `--component` and `--skill` restrict install, upgrade, and uninstall.
+
 DSH keeps the v1 layout (`~/.dsh`) so an existing installation keeps working. Claude Code and Codex share `~/.ncbpower` by default, so their memory and project log have one source. If you use DSH and another profile on the same machine, the default behavior is two cores. Set `--core-home` consistently if you want one shared core; for DSH this writes a managed block into `~/.dsh/AGENTS.md` instead of replacing it with the core. If that file already contains an older full NCBPOWER constitution, back it up and remove the old full copy before switching layout.
 
 ## Governance capability
@@ -90,6 +92,7 @@ The repository tests verify, in temporary homes:
 - the installed core and skill layout for DSH, Claude Code, Codex, and generic profiles;
 - the managed instruction block and its preservation of existing content;
 - safe merge, force backups, and per-profile skill directory paths;
+- the installation manifest, file hashes, verification, upgrade adoption, legacy-token migration, selective component/skill operations, transactional rollback, injected-failure rollback, interrupted-journal recovery, and uninstall preservation;
 - the bootstrap and generated project files;
 - governance policy modes, approvals, audit integrity, and the DSH governance plugin through a simulated host contract;
 - the generated skill registry, deterministic routing, host adapter labels, and the optional Skill Scout router tool and guard handlers through simulated contracts;

@@ -74,6 +74,18 @@ node scripts/install.mjs --agent generic `
 
 Start a new agent session after installation so the instruction file is reloaded.
 
+After installation, the manifest at `<core-home>/.ncbpower-install.json` powers maintenance. Use the same profile and core-home flags as the original install:
+
+```powershell
+node scripts/install.mjs --verify
+node scripts/install.mjs --upgrade
+node scripts/install.mjs --list-transactions
+node scripts/install.mjs --rollback
+node scripts/install.mjs --uninstall
+```
+
+`--verify` checks managed file hashes and the managed instruction-block hash. `--upgrade` replaces only managed files that are unchanged from the manifest and preserves modified files. `--rollback` restores the latest transaction; `--recover` restores the newest interrupted one. `--uninstall` removes managed targets while preserving protected user data and, without `--force`, modified managed files. See [Modes](#modes), [Updating](#updating), and [Rollback and uninstall](#rollback-and-uninstall).
+
 ### Custom DSH home
 
 ```powershell
@@ -108,6 +120,11 @@ The core contains:
 - `integrations/dsh-governance/` — optional DSH Host plugin; copied but not enabled.
 - `integrations/skill-routing/` — routing adapter guidance for DSH, Claude Code, Codex, and generic hosts.
 
+The installer also maintains two records under the core home:
+
+- `.ncbpower-install.json` — schema version, package version, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and every managed file with its SHA-256 and source path;
+- `.ncbpower-transactions/<id>/` — a transaction header, append-only event log, manifest snapshot, and uninstall snapshots.
+
 The skill directory contains **87 skill directories**: **81 active skills** and **6 retired compatibility aliases**. The optional DSH plugin inside `skills/skill-scout/dsh-plugin/` is copied with its skill but is not enabled by this installer; enable it separately from DSH **Plugins**.
 
 All `{{CORE_HOME}}` placeholders in the installed core are replaced with the chosen core path. Project placeholders such as `{{PROJECT_NAME}}` remain until the bootstrap creates a project.
@@ -127,7 +144,7 @@ Read and follow the NCBPOWER core at the start of any project work:
 <!-- NCBPOWER-AI-SKILLS:END -->
 ```
 
-The block points to the absolute core path, the project bootstrap, and the active skill directory. For these profiles, the installer never replaces the whole instruction file. If the file already contains a block, it skips it unless `--force` is used. `--force` refreshes only the block and preserves the content outside it.
+The block points to the absolute core path, the project bootstrap, and the active skill directory. For these profiles, the installer never replaces the whole instruction file. If the file already contains a block, it skips it unless `--force` or `--upgrade` is used. Both refresh only the block and preserve the content outside it.
 
 DSH's default install does not use a managed block; its core `AGENTS.md` is the native global instruction file. If you use `--core-home` with DSH and the core is elsewhere, the installer adds the managed block to `~/.dsh/AGENTS.md`.
 
@@ -135,8 +152,10 @@ DSH's default install does not use a managed block; its core `AGENTS.md` is the 
 
 - Payload and skill backups: `<core-home>/.ncbpower-backups/<timestamp>/`.
 - Instruction-file backups: `<instruction-file>.ncbpower-backup-<timestamp>`.
+- Installation manifest: `<core-home>/.ncbpower-install.json`.
+- Transaction records: `<core-home>/.ncbpower-transactions/<id>/`.
 
-The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` is used; existing instruction content outside the managed block is never removed. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected user data or configuration: they are never replaced, including under `--force`, and are therefore not part of the forced backup set.
+The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` or `--upgrade` applies; existing instruction content outside the managed block is never removed. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected user data or configuration: they are never replaced, including under `--force`, and are therefore not part of the forced backup set.
 
 ## Modes
 
@@ -172,7 +191,47 @@ Replaces existing payload targets and skill directories, except `memory/PREFEREN
 <core-home>/.ncbpower-backups/<timestamp>/
 ```
 
-An existing instruction block is refreshed, and the instruction file is backed up next to itself. Core payload file writes and instruction writes are atomic, and the installer checks target paths for symbolic links before writing; whole skill-directory replacement is not yet transactional. Only use `--force` after reviewing the existing instructions and the backup location.
+An existing instruction block is refreshed, and the instruction file is backed up next to itself. Core payload file writes and instruction writes are atomic, skill-directory replacement is a recorded transaction operation, and the installer checks target paths for symbolic links before writing. Only use `--force` after reviewing the existing instructions and the backup location.
+
+### Upgrade
+
+```powershell
+node scripts/install.mjs --agent claude-code --upgrade --dry-run
+node scripts/install.mjs --agent claude-code --upgrade
+```
+
+`--upgrade` uses the manifest to distinguish a managed file that is unchanged from one the user edited:
+
+- an unchanged managed file is replaced with the current package content and backed up;
+- a modified managed file is preserved and reported;
+- a missing managed file is installed;
+- a managed file no longer present in the package is removed only in upgrade mode when it is unchanged; a modified orphan is preserved and relinquished;
+- legacy `{{CORE_HOME}}` and `{{DSH_HOME}}` tokens in installed core files and memory are migrated, with backups, before the update;
+- the managed instruction block is refreshed.
+
+If no manifest exists, `--upgrade` adopts an existing installation: matching files are recorded in a new manifest and differing files are preserved. Review the output and run `--upgrade` again, or use `--force`, to replace the differing files. When a manifest exists, `--upgrade` defaults to the components recorded in it; `--component` and `--skill` restrict an upgrade to selected components or skills, and can also add a component that was not installed before.
+
+### Selective install and update
+
+```powershell
+node scripts/install.mjs --component core
+node scripts/install.mjs --component skills --skill tdd
+node scripts/install.mjs --upgrade --component core
+node scripts/install.mjs --uninstall --skill tdd
+```
+
+The components are `core`, `skills`, and `instructions`. `--component` accepts a repeated or comma-separated list. `--skill` accepts repeated or comma-separated skill ids. When `--skill` is given without `--component`, only the skills component is selected. Each maintenance action uses the manifest to find the other paths, so the same `--agent`, `--home`, or `--core-home` that located the installation is enough. For the DSH direct profile, the instruction file is the core `AGENTS.md`; use `--component core` rather than `--component instructions`.
+
+### Transactions and recovery
+
+Every managed target operation is appended to `<core-home>/.ncbpower-transactions/<id>/events.jsonl` before the target is changed. The transaction header records the action, status, package version, roots, event-log name, and a manifest snapshot. A handled error rolls the transaction back. If the process is interrupted, the next install or uninstall refuses to continue until you run:
+
+```powershell
+node scripts/install.mjs --recover
+node scripts/install.mjs --rollback --transaction-id <id>
+```
+
+`--recover` rolls back the newest transaction in `in-progress` or `rollback-failed` state. `--rollback` targets the latest transaction that is not already rolled back; use `--transaction-id` for a specific one, and add `--force` before rolling back an older transaction while newer ones are active. Backups and transaction records are retained after rollback and uninstall so the action can be reversed. They are local recovery evidence, not signatures.
 
 ## Custom paths and shared cores
 
@@ -184,8 +243,13 @@ An existing instruction block is refreshed, and the instruction file is backed u
 | `--dsh-home <path>` | Selects a custom DSH home. Ignored as an error for other profiles. |
 | `--skills-dir <path>` | Overrides the skill directory. |
 | `--instructions-file <path>` | Overrides the native instruction file. Required for generic. |
+| `--component <list>` | Selects `core`, `skills`, and/or `instructions` for install, upgrade, or uninstall. |
+| `--skill <list>` | Selects one or more skill ids for install, upgrade, or uninstall. |
+| `--transaction-id <id>` | Selects a specific transaction for `--rollback`. |
 
 Claude Code and Codex share `~/.ncbpower` by default. To share a core between DSH and another profile, use the same `--core-home` for both. For DSH, the installer writes the managed block into its instruction file when the core is elsewhere. If `~/.dsh/AGENTS.md` already contains an older full NCBPOWER constitution, back it up and remove the old full copy before switching layout, or those rules will remain next to the managed block.
+
+An installation manifest is bound to the `coreHome`, `skillsDir`, and `instructionFile` paths it records. Installation and upgrade refuse a different target layout for the same core home; use a different core home, or review and remove the manifest before deliberately relocating the installation.
 
 The generic profile is the extension point for other agents. The installer validates that the instruction file is a file and that the skill directory is a directory (or absent). It then installs the core and skills and updates the instruction file.
 
@@ -197,9 +261,19 @@ The installer refuses to write directly into:
 - a filesystem root;
 - the source repository itself or a directory inside it.
 
-It also refuses a core home and skill directory that are the same path, and refuses to write through symbolic links below the core, skill, or instruction roots. It does not use the network. It writes only the selected core, skill directory, and instruction file. Review `--dry-run` before installing into an existing agent home, and review the managed-block diff in the instruction file after installation.
+It also refuses a core home and skill directory that are the same path, refuses to write through symbolic links below the core, skill, or instruction roots, and rejects a linked transaction root or malformed manifest. It does not use the network. It writes only the selected core, skill directory, instruction file, manifest, and transaction records. Review `--dry-run` before installing into an existing agent home, and review the managed-block diff in the instruction file after installation.
 
 ## Verify the installation
+
+Run the manifest check first. It compares every non-protected managed file with its recorded SHA-256 and compares the managed instruction block with its recorded block hash; it exits non-zero on drift.
+
+```powershell
+node scripts/install.mjs --verify
+node scripts/install.mjs --agent claude-code --verify
+node scripts/install.mjs --list-transactions
+```
+
+Use `--verify` for a changed or missing file report. To inspect the action history, use `--list-transactions`; each line shows the transaction id, status, action, timestamp, operation count, and package version.
 
 1. Confirm the files exist. For DSH:
 
@@ -295,24 +369,43 @@ The script:
 ```powershell
 git pull
 node scripts/install.mjs --agent claude-code --dry-run
-node scripts/install.mjs --agent claude-code --force
+node scripts/install.mjs --agent claude-code --upgrade
 ```
 
-Review the diff and the dry-run output first. Forced updates back up existing payload files, skill directories, and the instruction block. User preferences, project history, and the governance policy (`memory/PREFERENCES.md`, `memory/PROJECTS.md`, `config/governance.policy.json`) are never replaced. Preserve any other local customization in your own skill files before overwriting.
+Review the dry-run and the manifest before updating. `--upgrade` replaces managed files that are unchanged since the last install, preserves modified managed files, refreshes the managed instruction block, and runs the legacy-token migration over core files and memory. Every overwrite is backed up under `<core-home>/.ncbpower-backups/<timestamp>/`; the instruction file is backed up next to itself. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` remain protected.
 
-Including `--force` on a non-DSH profile refreshes both the payload and the instruction block. Without it, existing payload files and skill directories are skipped and an existing managed block is left unchanged.
+For an installation created before the manifest existed, `--upgrade` adopts matching files and preserves differing files. Review the output, then use `--force` if you intentionally want to replace the differing files. `--force` remains available for a complete replacement after review, but it does not preserve modified non-protected files the way `--upgrade` does.
+
+Selective updates:
+
+```powershell
+node scripts/install.mjs --core-home "D:\shared-core" --upgrade --component core
+node scripts/install.mjs --upgrade --component skills --skill tdd
+```
 
 Third-party skills are copied as bundled. To update one, follow its upstream repository and update the version record in [core/memory/SKILL_LIBRARIES.md](core/memory/SKILL_LIBRARIES.md) and [THIRD_PARTY.md](THIRD_PARTY.md) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-## Rollback
+## Rollback and uninstall
 
-The installer does not have an automatic uninstall command.
+```powershell
+node scripts/install.mjs --list-transactions
+node scripts/install.mjs --rollback
+node scripts/install.mjs --rollback --transaction-id 2026-01-01T12-00-00-000Z-1234
+node scripts/install.mjs --recover
+node scripts/install.mjs --uninstall
+node scripts/install.mjs --uninstall --component core
+node scripts/install.mjs --uninstall --skill tdd
+```
 
-- To undo a forced payload or skill update, open the backup path printed by the installer, `<core-home>/.ncbpower-backups/<timestamp>/`, and copy the previous `AGENTS.md`, `memory/`, `bootstrap/`, `scripts/`, or `skills/` entries back.
-- To undo a managed instruction block, restore `<instruction-file>` from its `.ncbpower-backup-<timestamp>` copy. If you only want to remove NCBPOWER, delete the block between the `NCBPOWER-AI-SKILLS:START` and `END` markers after backing up the file.
-- Start a new agent session.
+- `--rollback` restores the latest transaction that is not already rolled back. `--transaction-id` selects a specific transaction; rolling back an older transaction while newer ones are active requires `--force`.
+- `--recover` restores the newest transaction left in `in-progress` or `rollback-failed` state.
+- `--uninstall` removes only files recorded in the manifest. Protected user data (`memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json`) is preserved. A managed file that differs from its manifest hash is preserved unless `--force` is passed.
+- The managed instruction block is removed from a host instruction file while content outside the block is preserved. A file created only for the managed block is deleted when it becomes empty. The core `AGENTS.md` of the DSH direct profile is a core file and follows core-file rules.
+- `--component` and `--skill` restrict removal. The manifest keeps entries for components that were not selected for removal.
+- Backups, transaction journals, the manifest used for rollback, and uninstall snapshots remain after uninstall. A later `--rollback` can restore the uninstalled state.
+- Start a new agent session after a rollback or uninstall.
 
-For a fresh install, remove the files that the installer created only after confirming they were not there before. Keep your own data and backups.
+If you need to restore an individual file by hand, the backups are in `<core-home>/.ncbpower-backups/<timestamp>/`; a host instruction file backup is next to the file as `<instruction-file>.ncbpower-backup-<timestamp>`.
 
 ## Manual installation alternative
 
@@ -331,11 +424,16 @@ For other profiles, the instruction block and shared-core paths are easier to ge
 ## Troubleshooting
 
 - **The agent does not follow the global rules.** Check that the native instruction file exists, contains the managed block or (for DSH) the core, and that you started a new agent session. Some hosts cache instructions until restart.
-- **A native instruction file was not changed.** It may already contain the managed block. Use `--force` after reviewing it to refresh the block.
+- **A native instruction file was not changed.** It may already contain the managed block. Use `--force` or `--upgrade` after reviewing it to refresh the block.
 - **The installer reports an incomplete NCBPOWER block.** The instruction file has a start marker without an end marker, or more than one block. Repair the markers after backing up the file, then rerun.
 - **The global DSH `AGENTS.md` was skipped.** The file already existed. Review it, then use a controlled merge or `--force` after checking the backup.
-- **A skill was skipped.** The skill directory already exists. Use `--force` only after reviewing it.
+- **A skill was skipped.** The skill directory already exists. Use `--force` or `--upgrade` only after reviewing it.
 - **A protected memory file or the governance policy was not updated.** `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are never replaced. Edit them manually if the new defaults are wanted.
+- **The installer refuses to continue after an interrupted run.** A transaction is still `in-progress` or `rollback-failed`. Run `node scripts/install.mjs --recover` (or `--rollback --transaction-id <id>`), then rerun the original command.
+- **A locally edited managed file was not updated by `--upgrade`.** The manifest shows it as modified, so `--upgrade` preserved it. Review the file; use `--force` only if you intend to replace it with the package version.
+- **`--verify` reports changed files.** Either a managed file was edited, or an update was interrupted before the manifest was updated. Compare with the backups and transaction record; use `--rollback`, `--recover`, or `--force` as appropriate.
+- **`--uninstall` kept a file.** It was protected user data or a modified managed file. Both are intentional; use `--force` only for modified managed files.
+- **`--rollback` refuses an older transaction.** Newer active transactions exist. Roll them back first, or pass `--force` if you intentionally want to restore an older state.
 - **The installer refuses a symbolic link.** Replace the linked target with a real directory or file, or run the installer against a different path.
 - **The DSH governance plugin does nothing.** Confirm the `ncbpower-governance` row is enabled, that `<core-home>/lib/governance` exists beside the integration, and that a new session was started. The plugin is copied but not enabled by the installer.
 - **The DSH skill routing plugin does nothing.** Confirm `tool-skill-route`, `preset-skill-scout`, and `tool-skill-scout` are enabled, that `<core-home>/skills-registry.json` and `<core-home>/lib/registry` exist, and that a new session was started. The bundle is copied with the skill but is not enabled by the installer.

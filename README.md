@@ -44,7 +44,7 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Language appendix | 11 language/framework profiles and a rule for other languages |
 | Existing-project constitution | Asks what kind of work is needed, then maps the answer to a skill |
 | Bootstrap script | Creates `AGENTS.md` and `docs/agents/` in a new project |
-| Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, backups, protected user memory, and symlink checks |
+| Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, backups, protected user memory, symlink checks, a hashed installation manifest, transactional rollback, upgrade, uninstall, and selective components |
 | Governance engine | Local policy evaluation with four modes, tool and skill permissions, project scope, sensitive and destructive operation checks, scoped approvals, redaction, and a hash-chained audit log |
 | DSH governance plugin (optional) | A Host plugin at `core/integrations/dsh-governance` that evaluates DSH tool calls through `tools/pre-execute` and uses `tools.guard` for hard denials. The installer copies it but does not enable it. |
 | Skill catalog | Matt Pocock, Emil Kowalski, Taste, Impeccable, Cloudflare Security Audit, Rust/OpenSpec, and NCBPOWER custom |
@@ -54,7 +54,7 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Memory 2.0 | Separated global/project layers, versioned hash manifest, lexical retrieval, duplicate/conflict/secret evidence, and safe dry-run migration |
 | Skill Scout (optional) | Deterministic `skill_route` tool, optional catalog-only routing child, and a scoped guard; DSH plugin remains opt-in |
 | Agent Skills CLI support | Skill-only installation into the agents supported by `npx skills` |
-| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap, policy decisions, approvals, audit integrity, registry integrity, deterministic routing, context levels and budgets, memory layers, manifests, retrieval, conflicts, secret scanning, migration, a simulated DSH Host call path, and the optional routing plugin handlers |
+| Tests | Exercises the installer, safe merge, force backups, instruction blocks, profiles, bootstrap, manifest verification, upgrade adoption, migrations, selective components, transactional rollback, recovery, uninstall, policy decisions, approvals, audit integrity, registry integrity, deterministic routing, context levels and budgets, memory layers, manifests, retrieval, conflicts, secret scanning, migration, a simulated DSH Host call path, and the optional routing plugin handlers |
 
 ## Agent compatibility
 
@@ -102,7 +102,19 @@ node scripts/install.mjs --agent generic `
 
 Start a new agent session after installation so the instruction file is reloaded.
 
-Existing payload files and skill directories are treated as a **safe merge**: missing files and skills are added, while existing ones are skipped. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected: they are created when missing but never replaced, even with `--force`. The installer refuses to write through symbolic links below the core, skill, or instruction roots. For Claude Code, Codex, and generic installs, an existing host instruction file is never replaced: the installer appends or refreshes a managed NCBPOWER block and backs the file up first. DSH's default core `AGENTS.md` is a payload file and follows payload rules. Use `--force` to replace other payload files or skill directories and to refresh a block after review. To target a custom DSH home:
+Maintenance uses the installation manifest at `<core-home>/.ncbpower-install.json`:
+
+```powershell
+node scripts/install.mjs --verify
+node scripts/install.mjs --upgrade
+node scripts/install.mjs --list-transactions
+node scripts/install.mjs --rollback
+node scripts/install.mjs --uninstall
+```
+
+Use the same profile and core-home flags as the original install. The manifest supplies the skill directory and instruction file for verification, rollback, and uninstall. `--upgrade` updates managed files that are unchanged since the last install, preserves modified files, keeps the components recorded in the manifest by default, and runs the legacy-home token migration. `--rollback` restores the latest transaction, and `--recover` repairs an interrupted transaction. `--component core|skills|instructions` and `--skill <id>` restrict an install, upgrade, or uninstall.
+
+Existing payload files and skill directories are treated as a **safe merge**: missing files and skills are added, while existing ones are skipped. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected: they are created when missing but never replaced, even with `--force`. The installer refuses to write through symbolic links below the core, skill, or instruction roots. For Claude Code, Codex, and generic installs, an existing host instruction file is never replaced: the installer appends or refreshes a managed NCBPOWER block and backs the file up first. DSH's default core `AGENTS.md` is a payload file and follows payload rules. Use `--upgrade` to update managed files that are unchanged while preserving edits, or `--force` to replace other payload files or skill directories and to refresh a block after review. To target a custom DSH home:
 
 ```powershell
 node scripts/install.mjs --dsh-home "D:\dsh-home"
@@ -129,7 +141,7 @@ This route does not install the NCBPOWER core, project bootstrap, memory templat
 | `codex` | `~/.ncbpower/` | Managed block in `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | `generic` | `--core-home` or `~/.ncbpower/` | Managed block in the file named by `--instructions-file` | The directory named by `--skills-dir` |
 
-The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, the governance engine, the default policy, the skill registry and router, the context loader, the Memory 2.0 tools, the optional DSH governance integration, the routing adapter guidance, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases.
+The core contains `AGENTS.md`, the constitution and memory files, the bootstrap templates, the bootstrap script, the governance engine, the default policy, the skill registry and router, the context loader, the Memory 2.0 tools, the optional DSH governance integration, the routing adapter guidance, and the license texts. The skill directory contains 87 skill folders: 81 active skills and 6 retired aliases. The installer also maintains `<core-home>/.ncbpower-install.json` and transaction records under `<core-home>/.ncbpower-transactions/`.
 
 The managed block is delimited by:
 
@@ -139,12 +151,13 @@ The managed block is delimited by:
 <!-- NCBPOWER-AI-SKILLS:END -->
 ```
 
-It points to the absolute core path, the project bootstrap, and the active skill directory. Other content in the native instruction file is left in place. Use `--force` to refresh an existing block.
+It points to the absolute core path, the project bootstrap, and the active skill directory. Other content in the native instruction file is left in place. Use `--force` or `--upgrade` to refresh an existing block.
 
 Backups go to:
 
 - `<core-home>/.ncbpower-backups/<timestamp>/` for payload files and skill directories;
-- `<instruction-file>.ncbpower-backup-<timestamp>` for an instruction file.
+- `<instruction-file>.ncbpower-backup-<timestamp>` for an instruction file;
+- `<core-home>/.ncbpower-install.json` for the installation manifest, and `<core-home>/.ncbpower-transactions/<id>/` for the transaction journal, manifest snapshot, and uninstall snapshots. These installer records remain after uninstall so a later `--rollback` can restore the uninstalled state.
 
 DSH keeps the v1 layout by default: its core is `~/.dsh`. Claude Code, Codex, and generic agents use the shared `~/.ncbpower` core. See [INSTALL.md](INSTALL.md) for the full installation, update, verification, and rollback instructions.
 
@@ -220,7 +233,7 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 - [ROUTING.md](ROUTING.md) — deterministic routing signals, scoring, confidence, cache, host adapters, and limits.
 - [CONTEXT.md](CONTEXT.md) — context levels, budgets, reference ranking, cache-friendly ordering, duplicate detection, and measurements.
 - [MEMORY.md](MEMORY.md) — memory layers, manifest hashing, lexical retrieval, conflict/secret evidence, and safe migration.
-- [INSTALL.md](INSTALL.md) — profiles, managed instruction blocks, safe merge, force and backups, custom paths, verification, rollback.
+- [INSTALL.md](INSTALL.md) — profiles, managed instruction blocks, safe merge, manifest and transactions, upgrade, selective install, verification, rollback, and uninstall.
 - [USAGE.md](USAGE.md) — how the approval gate, bootstrap, existing-project intake, and skill routing work in practice.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — layers, execution flow, adapters, design decisions, and limitations.
 - [SKILLS.md](SKILLS.md) — bundled skill catalog and retired aliases.
@@ -234,6 +247,7 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 - **One host-neutral core, thin adapters.** The constitution, memory, templates, and skills do not depend on one agent. Profiles only choose paths and the native instruction file.
 - **Local by default.** No server, database, hosted control plane, or telemetry.
 - **Safe install.** Existing payload files and skill directories are preserved unless the user explicitly asks to replace them. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected and are never replaced. Linked target paths are refused. A separate host instruction file is never replaced; only the managed block is appended or refreshed, with a backup. DSH's direct core `AGENTS.md` is a payload file and follows payload rules.
+- **Recoverable installation.** The installer records every managed target operation in a transaction journal before mutating the target, and writes a manifest of roots, components, instruction metadata (including the managed-block SHA-256), package version, files, and SHA-256 hashes. A handled failure rolls back automatically; `--rollback` restores an earlier transaction; `--recover` repairs the newest interrupted transaction; `--verify` reports drift. Upgrade preserves managed files that the manifest shows as user-modified.
 - **Portable project instructions.** `AGENTS.md` is canonical. The core tells any agent to read `AGENTS.md` and `CLAUDE.md` even when the host uses a different project instruction filename.
 - **Explicit approval.** The model can discover all active skills but must explain and request approval before loading one.
 - **One primary skill per stage.** Overlapping design or engineering skills are not stacked.
@@ -258,6 +272,8 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 - Memory conflicts are detected with a lexical polarity heuristic; review the evidence before editing. The manifest is local integrity evidence, not a signature, and lexical retrieval is not semantic search.
 - Host-level governance is implemented only for DSH in this release, and only when the optional `ncbpower-governance` plugin is installed and enabled. Claude Code, Codex, and generic hosts can use the `ncbpower` CLI and the instruction gate, but have no tool-hook integration here.
 - Automatic project bootstrap is triggered by agent instructions, not by a background filesystem watcher.
+- The installation manifest and transaction journals are local integrity and recovery records, not signatures. `--rollback` defaults to the latest transaction that is not already rolled back; rolling an older transaction requires `--force`. The installer keeps backups and transaction records after uninstall so the uninstall can itself be rolled back.
+- `--force` remains an explicit destructive update: it replaces non-protected managed files and skill directories after backup, including local edits that have not been preserved with `--upgrade`. `--uninstall` preserves protected user data and, without `--force`, modified managed files.
 - Installation targets that contain symbolic links below the core, skill, or instruction roots are refused. Replace the linked target with a real directory or file before installing.
 - Upstream Impeccable/Taste hooks and provider plugins are not activated by the installer. Their skill files are included, and some skill folders may contain upstream plugin files; the Impeccable skill includes an optional DSH hook bundle. Follow each upstream README for optional integration.
 - The skills-only CLI installs skill folders only. It does not install the core, the project bootstrap, the memory templates, or the license texts stored at the repository root. Use the full installer when those matter.
@@ -270,7 +286,7 @@ See [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md) for levels, budgets, evi
 npm test
 ```
 
-The test command runs the installer, governance, DSH integration, registry, router, Skill Scout plugin, context, and memory suites. They check help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry integrity and freshness, deterministic routing fixtures, confidence and uncertainty, aliases, cache invalidation, host adapters, the routing tool and guard handlers, context levels 0–3, budgets, reference ranking, duplicate blocks, memory layers, manifests, lexical retrieval, conflicts, secret scanning, and safe migration. The tests do not need network access and do not launch a real agent host.
+The test command runs the installer, governance, DSH integration, registry, router, Skill Scout plugin, context, and memory suites. The suite currently has **71 tests**. It checks help, dry-run, default DSH installation, safe merge, force backups, protected user memory and policy, symlink refusal, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, manifest contents and hashes, verification, upgrade adoption and replacement, legacy-token migration, selective component and skill operations, rollback, interrupted-transaction recovery, uninstall preservation, injected-failure rollback, managed instruction blocks, four policy modes, tool and skill permissions, approval scopes, expiry and revocation, redaction, audit chain verification and tamper detection, the DSH mapping, a simulated DSH Host call path, registry integrity and freshness, deterministic routing fixtures, confidence and uncertainty, aliases, cache invalidation, host adapters, the routing tool and guard handlers, context levels 0–3, budgets, reference ranking, duplicate blocks, memory layers, manifests, lexical retrieval, conflicts, secret scanning, and safe migration. The tests do not need network access and do not launch a real agent host. CI runs the suite on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
 
 ## License
 
@@ -299,7 +315,7 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 │  ├─ config/governance.policy.json
 │  └─ integrations/     # optional DSH governance and routing adapter guidance
 ├─ registry/     # sources.json, taxonomy.json
-├─ scripts/      # install.mjs, build-registry.mjs
+├─ scripts/      # transactional installer and registry builder
 ├─ skills/       # 81 active skills + 6 retired aliases
 ├─ licenses/     # third-party license texts
 ├─ tests/        # installer, governance, DSH, registry, router, plugin, context, memory

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — Phase 5 transactional installer
+
+### Added
+
+- Installation manifest at `<core-home>/.ncbpower-install.json` with schema/package versions, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and per-file source path, byte size, and SHA-256.
+- Append-only transaction journal under `<core-home>/.ncbpower-transactions/<id>/` with a manifest snapshot, automatic rollback on handled failure, and created-directory tracking.
+- Installer actions: `--upgrade`, `--verify`, `--uninstall`, `--rollback`, `--recover`, `--list-transactions`, `--component`, `--skill`, and `--transaction-id`.
+- Upgrade migration for legacy `{{CORE_HOME}}` and `{{DSH_HOME}}` tokens in installed core files and memory, with backups.
+- Selective install, upgrade, and uninstall by component or skill id.
+- Installer tests for manifest contents and verification, upgrade replacement/adoption, migration, selective operations, rollback, injected-failure rollback, interrupted-journal recovery, uninstall preservation, and instruction-only installs.
+- CI coverage for Node.js 18/20/22/24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS.
+
+### Changed
+
+- The installer writes every managed target mutation to the transaction journal before changing the target. Skill-directory replacement is now a recorded tree operation.
+- Existing payload/skill skipping now has a manifest-aware `--upgrade` path that preserves modified managed files and defaults to the manifest's recorded components. `--force` remains an explicit replacement path with backup.
+- `--uninstall` preserves protected user data and, without `--force`, modified managed files. It removes only the managed instruction block and deletes an installer-created instruction file only when it becomes empty.
+- The installer tests now total 21 cases, and the full suite totals **71 tests**.
+- INSTALL, README, ARCHITECTURE, SECURITY, COMPATIBILITY, USAGE, CONTRIBUTING, and AUDIT describe the new behavior.
+
+### Limits
+
+- The manifest and transaction journals are local recovery/integrity evidence, not signatures or tamper-proof logs.
+- Backups and transaction records are retained after rollback and uninstall; `--rollback` targets the latest non-rolled-back transaction unless forced to an older one.
+- `--force` deliberately replaces non-protected managed files, including local edits; `--uninstall --force` removes modified managed files but still preserves protected user data.
+- Live-host behavior and real-provider benchmarks remain outside this phase.
+
 ## Unreleased — Phase 4 context and memory
 
 ### Added

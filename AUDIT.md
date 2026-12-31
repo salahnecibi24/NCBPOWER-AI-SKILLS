@@ -4,12 +4,13 @@
 > Phase 2 update: the governance engine, CLI, and optional DSH Host plugin are now implemented; see [GOVERNANCE.md](GOVERNANCE.md) and the updated status below.
 > Phase 3 update: the generated skill registry, deterministic metadata router, host adapters, and a scoped guard inside the optional DSH routing child are now implemented; see [REGISTRY.md](REGISTRY.md) and [ROUTING.md](ROUTING.md). Live host activation and broader benchmarks remain open.
 > Phase 4 update: progressive context levels 0–3 with budgets, reference ranking, duplicate detection, and Memory 2.0 with layers, manifests, lexical retrieval, conflict/secret evidence, and dry-run migration are now implemented; see [CONTEXT.md](CONTEXT.md) and [MEMORY.md](MEMORY.md).
+> Phase 5 update: the installer now has a hashed installation manifest, append-only transaction journal, rollback/recovery, verification, upgrade with legacy-token migration, selective component/skill operations, uninstall, and CI runs on Linux, Windows, and macOS; see [INSTALL.md](INSTALL.md).
 > Scope: the repository structure, instructions, Agent Skills metadata, installer, bootstrap, memory files, tests, CI, documentation, and host integration claims.
 > Method: source inspection, deterministic metadata scan of all 87 skill directories, a read-only inspection of the installed DeepSeek Harness (DSH) Service and Event catalogs, and the existing test suite. No third-party skill was executed during this audit.
 
 ## Executive summary
 
-NCBPOWER AI SKILLS already had a coherent host-neutral core, clear priority rules, an approval-first workflow, a working installer for four profiles, a deterministic bootstrap, and a well-attributed skill catalog. Phase 2 added the governance runtime, four policy modes, approvals, audit, and optional DSH enforcement. Phase 3 added the generated machine-readable registry, deterministic metadata routing, host adapter guidance, and the scoped routing-child guard. Phase 4 added progressive context levels 0–3 with budgets and reference ranking, plus Memory 2.0 layers, manifests, lexical retrieval, conflict/secret evidence, and migration. The benchmark/evaluation harness, installer transactions, and broader cross-platform CI remain for later phases.
+NCBPOWER AI SKILLS already had a coherent host-neutral core, clear priority rules, an approval-first workflow, a working installer for four profiles, a deterministic bootstrap, and a well-attributed skill catalog. Phase 2 added the governance runtime, four policy modes, approvals, audit, and optional DSH enforcement. Phase 3 added the generated machine-readable registry, deterministic metadata routing, host adapter guidance, and the scoped routing-child guard. Phase 4 added progressive context levels 0–3 with budgets and reference ranking, plus Memory 2.0 layers, manifests, lexical retrieval, conflict/secret evidence, and migration. Phase 5 added a hashed installation manifest, transactional journal and rollback/recovery, verification, safe upgrade with legacy-token migration, selective component/skill operations, uninstall, and Node 18/Windows/macOS CI. The benchmark/evaluation harness and remaining bootstrap/host expansion work remain for Phase 6.
 
 Two confirmed data/safety defects were fixed in Phase 1:
 
@@ -36,6 +37,7 @@ The instruction file write is now atomic, and target-path preflight rejects syml
 | Skills whose body exceeds ~5,000 estimated tokens (4 bytes/token) | 7 |
 | Existing tests before Phase 1 | 10 pass |
 | Tests after Phase 1 | 13 pass |
+| Tests after Phase 5 | 71 pass locally |
 
 ## Layers inspected
 
@@ -45,12 +47,12 @@ The instruction file write is now atomic, and target-path preflight rejects syml
 | Project templates | `AGENTS.md` and `docs/agents/*` | Created safely; absolute paths are used for the core and repository root, which limits portability. |
 | Agent Skills format | Directory layout, `SKILL.md`, frontmatter fields, names, descriptions, local links | Required spec fields pass. Three skills use non-spec top-level fields. Links flagged by the scan are template examples, not broken references. |
 | Skill catalog | Sources, versions, licenses, retired aliases, script presence | Attribution is documented. Phase 3 adds the generated registry, risk, context cost, and integrity checks. Eight skills carry scripts or script-like assets. |
-| Installer | Profiles, path handling, merge/force, backups, instruction block | Safe merge works; two defects fixed in Phase 1; no transaction, uninstall, rollback command, manifest, or selective install yet. |
+| Installer | Profiles, path handling, merge/force, backups, instruction block, manifest, transactions, upgrade, uninstall | Safe merge works; two Phase 1 defects fixed. Phase 5 adds manifest file/hash records, append-only transaction journal, rollback/recovery, verification, upgrade adoption/migration, selective component/skill operations, and uninstall. |
 | Bootstrap | Project detection, templates, project log | Node/Rust/Python/Go/PHP/Ruby/Flutter/Dart/.NET basics are detected. Framework-level detection and monorepos are missing. |
 | Context management | Progressive disclosure, budgets, duplicate instructions, cache ordering | Phase 4 adds levels 0–3, explicit budgets, reference ranking, stable prefix hashes, and duplicate-block evidence. Not automatically wired into the DSH tool pipeline. |
 | Memory | Preferences, project log, skill sources, licenses, constitution | Plain Markdown with one source of truth. Phase 4 adds global/project layers, schema-versioned manifests, lexical retrieval, duplicate/conflict/secret evidence, and dry-run migration. |
-| Tests and CI | Installer, governance, routing, registry, context, memory, and simulated DSH suites; workflow matrix | 63 tests pass locally; CI runs Node 20/22/24 on Linux and Node 24 on Windows. Node 18, macOS, live-host, recovery, and benchmark tests remain open. |
-| Documentation | README, ARCHITECTURE, INSTALL, USAGE, COMPATIBILITY, GOVERNANCE, REGISTRY, ROUTING, CONTEXT, MEMORY, SECURITY, SKILLS, THIRD_PARTY, CHANGELOG | Clear and mostly accurate after the phase updates; package/core version bump remains deferred to the release phase. |
+| Tests and CI | Installer, governance, routing, registry, context, memory, and simulated DSH suites; workflow matrix | 71 tests pass locally; CI runs Node 18/20/22/24 on Linux, Node 24 on Windows, and Node 24 on macOS. Live-host, real-provider benchmark, and broader bootstrap tests remain open. |
+| Documentation | README, ARCHITECTURE, INSTALL, USAGE, COMPATIBILITY, GOVERNANCE, REGISTRY, ROUTING, CONTEXT, MEMORY, SECURITY, SKILLS, THIRD_PARTY, CHANGELOG | Updated through Phase 5, including installer transactions, manifest, upgrade, uninstall, recovery, and CI coverage; package/core version bump remains deferred to the release phase. |
 | Host integration | DSH Event and Service catalogs | DSH exposes `tools/pre-execute`, `tools/post-execute`, `approval/request`, and a tools guard surface. Phase 2 added the optional governance plugin. Phase 3 added a deterministic `skill_route` tool and a scoped guard inside the optional routing child; the guard and tool handlers were tested against simulated Host contracts, not a live profile. |
 
 ## Agent Skills specification check
@@ -83,6 +85,11 @@ Confirmed by executable tests:
 - The bootstrap creates project instructions once and skips a second run.
 - Protected user memory is preserved under `--force`.
 - Linked target directories are rejected before writes.
+- The installation manifest records version, roots, components, instruction metadata with the managed-block SHA-256, and per-file SHA-256 values; `--verify` passes and reports file and block drift.
+- Upgrade replaces unchanged managed files, preserves modified files, adopts a legacy installation without a manifest, and migrates legacy home tokens.
+- Selective component and skill install/upgrade/uninstall preserve the other components.
+- Transactions roll back on injected failure, `--rollback` restores install and uninstall states, and `--recover` restores an interrupted journal.
+- Uninstall preserves protected data and modified managed files, while `--force` removes modified managed files but not protected data.
 - Registry validation detects stale hashes and tampering; context levels 0–3, budgets, and reference selection behave as specified.
 - Memory layers, manifests, lexical retrieval, conflict/secret evidence, and dry-run migration are covered by tests.
 
@@ -112,13 +119,13 @@ Severity reflects impact on the repository's stated goals. "Resolved" means the 
 | F5 | Medium | Skill Scout's routing child has the `skill` loading capability available even though its persona forbids use. The capability is required to publish the DSH catalog, so it needs a scoped guard rather than removal. | Resolved in Phase 3 for the optional DSH bundle: scoped tool guard plus `/name` injection filter; simulated Host tests, not live-enabled. |
 | F6 | Medium | No machine-readable skill registry, pinned integrity checks, risk classification, dependency/tool data, or license/compatibility validation. Eight skills carry scripts. | Resolved in Phase 3: generated registry with source/commit/license provenance, risk, requirements, context cost, integrity hashes, and validation tests. The Cloudflare snapshot remains unpinned. |
 | F7 | Medium | Routing has no deterministic fallback, no confidence or uncertainty output, no overlap/conflict detection, no cache-validity model, and no trivial-task bypass. `ask-emil` and `ask-matt` have identical descriptions. | Resolved in Phase 3: deterministic metadata router, confidence/uncertainty, conflicts/overlap groups, cache validation, trivial-task skip, and fixed routing fixtures. The duplicate descriptions remain, but both router helpers are excluded from automatic routing. |
-| F8 | Medium | Project bootstrap detects languages but not Laravel/PHP frameworks, React/Vue/Angular/Svelte, Python frameworks, Flutter packages, or monorepos. It writes absolute paths into generated project instructions. | Open — later phase. |
-| F9 | Medium | Memory has no versioning, conflict detection, deduplication, relevance retrieval, migration, or secret detection. `--force` could also replace other user-customized core files; only the two highest-risk files are protected now. | Resolved in Phase 4: separated layers, schema-versioned manifest, lexical retrieval, duplicate/conflict evidence, secret scanning, and dry-run/backup migration. The installer protection scope remains a Phase 5 concern. |
-| F10 | Medium | The installer has no transaction, uninstall, rollback command, selective installation, independent core/skill updates, upgrade migrations, integrity verification, or installation manifest. An interruption can leave a partial install. | Open — Phase 5. |
+| F8 | Medium | Project bootstrap detects languages but not Laravel/PHP frameworks, React/Vue/Angular/Svelte, Python frameworks, Flutter packages, or monorepos. It writes absolute paths into generated project instructions. | Open — Phase 6. |
+| F9 | Medium | Memory has no versioning, conflict detection, deduplication, relevance retrieval, migration, or secret detection. `--force` could also replace other user-customized core files; only the two highest-risk files are protected now. | Resolved for the update path in Phase 5: `--upgrade` preserves modified managed files using the manifest, and `--uninstall` preserves modified files unless forced. `--force` remains an explicit replacement of non-protected files after backup. |
+| F10 | Medium | The installer has no transaction, uninstall, rollback command, selective installation, independent core/skill updates, upgrade migrations, integrity verification, or installation manifest. An interruption can leave a partial install. | Resolved in Phase 5: manifest with file hashes, append-only transaction journal, automatic rollback, explicit rollback/recovery, verify, upgrade with legacy-token migration, selective components/skills, and uninstall. |
 | F11 | Medium | No benchmark or evaluation harness. There are no reproducible metrics for routing accuracy, context cost, approval interruptions, correctness, or security regressions. | Open — Phase 6. |
-| F12 | Medium | Test coverage is limited to installation and bootstrap. There are no governance, registry, routing, memory, security, or adapter tests, and CI does not run any of the planned layers. | Partially addressed through Phase 4: governance, approvals, audit, simulated DSH, registry, router, plugin-handler, adapter, context, memory, secret-scan, and migration tests exist. Recovery, benchmark, Node 18, macOS, and live-host suites remain. |
+| F12 | Medium | Test coverage is limited to installation and bootstrap. There are no governance, registry, routing, memory, security, or adapter tests, and CI does not run any of the planned layers. | Partially addressed through Phase 5: governance, approvals, audit, simulated DSH, registry, router, plugin-handler, adapter, context, memory, secret-scan, migration, and installer transaction/recovery tests exist. Benchmark, live-host, and broader bootstrap tests remain. |
 | F13 | Low | `THIRD_PARTY.md` reported the custom content as version 2.0.0 while the package is 2.1.0. | Fixed in Phase 1. |
-| F14 | Low | The documented Node floor is 18, but CI covers only 20, 22, and 24. Cross-platform CI lacks macOS. | Open — Phase 6. |
+| F14 | Low | The documented Node floor is 18, but CI covers only 20, 22, and 24. Cross-platform CI lacks macOS. | Resolved in Phase 5: CI covers Node 18/20/22/24 on Linux, Node 24 on Windows, and Node 24 on macOS. |
 | F15 | Low | Optional host-specific frontmatter fields (`argument-hint`, `version`, `user-invocable`) are outside the Agent Skills field table. | Documented; no behavior change planned. |
 | F16 | Medium | Third-party skills include executable scripts, DSH plugin folders, and hook bundles without a risk classification or approval flag. | Resolved in Phase 3: registry risk classification covers the 8 script-bearing skills (5 medium, 3 high) plus the custom routing skill at medium; the governance engine consumes it. Risk labels remain author-assigned. |
 | F17 | Low | The audit's local-link scan produced false positives for intentional template examples in `domain-modeling` and `wayfinder`. | No change; these are documentation examples. |
@@ -157,6 +164,16 @@ Severity reflects impact on the repository's stated goals. "Resolved" means the 
 - Core instructions, preferences, and the bootstrap skill template describe progressive loading and Memory 2.0. The installer test scan explicitly exempts only the migration module that defines the legacy token literals.
 - The context and memory suites plus the previous suites bring the total to **63 passing tests**.
 - Documentation: [CONTEXT.md](CONTEXT.md), [MEMORY.md](MEMORY.md), README, ARCHITECTURE, INSTALL, USAGE, SECURITY, REGISTRY, and this audit.
+
+## Phase 5 changes
+
+- `scripts/install.mjs` adds a schema-versioned installation manifest at `<core-home>/.ncbpower-install.json` with package version, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and per-file source path, byte size, and SHA-256.
+- The installer adds an append-only transaction event log under `<core-home>/.ncbpower-transactions/<id>/`, a manifest snapshot, automatic rollback on a handled failure, `--rollback`, `--recover`, and `--list-transactions`. File targets are validated against the transaction roots before restore.
+- `--upgrade` replaces unchanged managed files, preserves modified managed files, installs missing files, adopts a legacy installation without a manifest, cleans up unchanged orphaned managed files, and runs the legacy-token migration over core files and protected memory. `--force` remains an explicit replacement path.
+- `--component core|skills|instructions`, `--skill`, `--uninstall`, and `--verify` provide selective and atomic maintenance. Uninstall preserves protected data and modified managed files unless `--force`; it removes the managed instruction block and deletes an installer-created instruction file only when it becomes empty.
+- The installer tests expand from 13 to 21 cases, covering manifest contents, verification, upgrade replacement/adoption, migration, selective operations, rollback, injected-failure rollback, interrupted-journal recovery, uninstall preservation, and instruction-only installs. The full suite is **71 passing tests**.
+- CI now runs Node 18/20/22/24 on Linux, Node 24 on Windows, and Node 24 on macOS.
+- Documentation: [INSTALL.md](INSTALL.md), [SECURITY.md](SECURITY.md), [ARCHITECTURE.md](ARCHITECTURE.md), [COMPATIBILITY.md](COMPATIBILITY.md), [USAGE.md](USAGE.md), README, CONTRIBUTING, and this audit.
 
 ## Phase acceptance criteria
 

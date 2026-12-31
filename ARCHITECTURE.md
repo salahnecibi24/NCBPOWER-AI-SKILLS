@@ -95,7 +95,7 @@ The `core/` directory is host-neutral content. The `skills/` directory follows t
 | `licenses/` | Third-party license texts |
 | `LICENSE` | Custom MIT license |
 
-The installer also writes a managed instruction block into the host's native instruction file unless the core `AGENTS.md` is itself that native file (DSH's default).
+The installer also writes a managed instruction block into the host's native instruction file unless the core `AGENTS.md` is itself that native file (DSH's default). It writes generated records at `<core-home>/.ncbpower-install.json` and `<core-home>/.ncbpower-transactions/`; these are installer state, not source payload.
 
 ## Path tokens
 
@@ -121,7 +121,7 @@ An adapter decides the core path, the native instruction file, and the skills di
 
 Claude Code and Codex share the `~/.ncbpower` core by default. DSH keeps `~/.dsh` to preserve its existing layout and memory. `--core-home` can unify cores or use a custom location; `--home`, `--dsh-home`, `--instructions-file`, and `--skills-dir` override individual paths.
 
-The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- NCBPOWER-AI-SKILLS:END -->`. For a host that uses it, the installer appends it when absent and refreshes it only with `--force`. It backs up the host instruction file before any change and never replaces the whole file. DSH's default core `AGENTS.md` is the native file itself and follows payload rules.
+The managed block is delimited by `<!-- NCBPOWER-AI-SKILLS:START -->` and `<!-- NCBPOWER-AI-SKILLS:END -->`. For a host that uses it, the installer appends it when absent and refreshes it with `--force` or `--upgrade`. It records a before-snapshot, backs up the host instruction file before any change, and never replaces the whole file. DSH's default core `AGENTS.md` is the native file itself and follows payload rules. The installer records the creation/ownership state and SHA-256 of the managed block in the installation manifest.
 
 ## Session flow
 
@@ -201,12 +201,19 @@ Memory 2.0 keeps the same Markdown files but adds explicit global/project layers
 - Default other core: `~/.ncbpower`.
 - Default behavior: safe merge. Existing payload files, skill directories, and managed instruction blocks are skipped. `memory/PREFERENCES.md`, `memory/PROJECTS.md`, and `config/governance.policy.json` are protected user data and are never replaced.
 - `--force`: backs up payload targets under `<core-home>/.ncbpower-backups/<timestamp>/`, backs up the native instruction file next to itself, and replaces or refreshes the existing targets except the protected memory files.
-- Core payload files and instruction files are written atomically; target paths below the core, skill, and instruction roots are checked for symbolic links before any write starts. Whole skill-directory replacement is still a remove-and-copy operation and will be addressed with transactions in Phase 5.
+- `--upgrade`: uses the manifest to replace unchanged managed files, preserve modified managed files, install missing managed files, run the legacy-token migration, refresh the managed instruction block, and default to the components recorded in the manifest. Without a manifest it adopts matching files and preserves differing files. It is the non-destructive update path.
+- `--uninstall`: removes manifest targets, supports `--component` and `--skill`, preserves protected data, and preserves modified managed files unless `--force` is given. It removes the managed instruction block and deletes the instruction file only when that file was created by the installer and becomes empty.
+- `--verify`: compares managed files with manifest SHA-256 values and checks the managed instruction block.
 - `--dry-run`: prints what would happen without writing.
 - `--dsh-home`: selects a non-default DSH home.
 - `--instructions-file` and `--skills-dir`: select native paths explicitly; both are required for `generic`.
+- `--component` and `--skill`: restrict install, upgrade, or uninstall to selected components or skill ids.
 
-The installer refuses the user's home directory, a filesystem root, the source repository, and identical core and skill directories. It writes only the selected core, skill directory, and native instruction file. It does not use the network.
+The installer writes `<core-home>/.ncbpower-install.json` with schema version, package version, roots, components, instruction metadata including the managed-block SHA-256, registry hash, and each managed file's relative path, source path, byte size, and SHA-256. Every managed target mutation is written to an append-only event log under `<core-home>/.ncbpower-transactions/<id>/` before the target changes. A handled error rolls the operation back by restoring the previous files, manifest, and created-directory state. `--rollback` restores a recorded transaction, and `--recover` restores the newest interrupted or failed-rollback transaction. Backups and transaction records remain after rollback and uninstall. The journal and manifest are local recovery/integrity evidence, not signatures.
+
+Core payload files and instruction files are written atomically; skill directories are replaced as a recorded tree operation; target paths below the core, skill, and instruction roots are checked for symbolic links before any write starts. The installer also rejects a linked transaction root and invalid manifests.
+
+The installer refuses the user's home directory, a filesystem root, the source repository, and identical core and skill directories. It writes only the selected core, skill directory, instruction file, manifest, and transaction records. It does not use the network.
 
 ## Skills-only install
 
@@ -231,7 +238,13 @@ The test command runs Node's built-in test runner and only Node APIs. The instal
 - the installed bootstrap and its generated project files;
 - the Claude Code profile and its managed instruction block, including append, skip, and force-refresh;
 - the Codex profile paths;
-- the generic profile and its required options.
+- the generic profile and its required options;
+- manifest schema, roots, components, instruction metadata, file list, source paths, and SHA-256 values;
+- verification success and drift reporting;
+- transactional rollback of install and uninstall, injected-failure rollback, and interrupted-journal recovery;
+- upgrade behavior for managed, modified, missing, legacy-placeholder, and adopted files;
+- selective component and skill install, upgrade, and uninstall;
+- uninstall preservation of protected data and modified managed files, including instruction-block removal.
 
 The governance and DSH integration suites cover:
 
@@ -274,7 +287,7 @@ The command is:
 npm test
 ```
 
-The third-party test files inside `skills/security-audit` are upstream tests and are intentionally not part of this repository's test command. They exercise the bundled security-audit skill itself and depend on upstream tooling.
+CI runs that command on Node.js 18, 20, 22, and 24 on Linux, Node.js 24 on Windows, and Node.js 24 on macOS. It also validates the default policy, the generated registry, deterministic routing, progressive context, and memory hygiene. The third-party test files inside `skills/security-audit` are upstream tests and are intentionally not part of this repository's test command. They exercise the bundled security-audit skill itself and depend on upstream tooling.
 
 ## Design decisions
 
@@ -295,6 +308,6 @@ The third-party test files inside `skills/security-audit` are upstream tests and
 
 This repository bundles the curated core and the Rust/OpenSpec bundle. It does not include the old duplicate copies, the HyperFrames video bundle, GitNexus, or the Vercel `find-skills` utility. Those were outside the approved package scope. Projects can install them separately.
 
-The installer does not include an uninstall command. Rollback uses the backup directories and manual restore. Host-level governance is provided only for DSH in this release, through the optional `core/integrations/dsh-governance` plugin.
+The installer includes transactional recovery, upgrade, verify, selective operations, and uninstall. Transaction journals and manifests are local, unsigned evidence; they are not tamper-proof against a user with file access. Host-level governance is provided only for DSH in this release, through the optional `core/integrations/dsh-governance` plugin.
 
 Upstream hooks and provider plugins are not activated by the installer. Their skill files are present, and the Impeccable skill includes an optional DeepSeek Harness hook bundle; optional integrations must be configured from their upstream documentation.

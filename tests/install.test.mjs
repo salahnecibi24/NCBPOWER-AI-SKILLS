@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,8 +10,39 @@ import test from "node:test";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const installer = path.join(repoRoot, "scripts", "install.mjs");
 
-function run(args, cwd = repoRoot) {
-  return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+function run(args, cwd = repoRoot, env = {}) {
+  return spawnSync(process.execPath, args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+  });
+}
+
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function writeJson(filePath, value) {
+  fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+function transactionDirs(coreHome) {
+  const root = path.join(coreHome, ".ncbpower-transactions");
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(root, entry.name))
+    .sort((left, right) => fs.statSync(left).mtimeMs - fs.statSync(right).mtimeMs);
+}
+
+function latestTransactionDir(coreHome) {
+  const dirs = transactionDirs(coreHome);
+  assert.ok(dirs.length > 0, "transaction directory exists");
+  return dirs[dirs.length - 1];
 }
 
 function tempDir(prefix) {
@@ -139,6 +171,31 @@ test("default install writes the governed payload and skills", () => {
     for (const source of Object.values(installedRegistry.sources)) {
       assert.equal(fs.existsSync(path.join(target, source.installedLicenseFile)), true, source.installedLicenseFile);
     }
+
+    const manifest = readJson(path.join(target, ".ncbpower-install.json"));
+    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.package.version, readJson(path.join(repoRoot, "package.json")).version);
+    assert.deepEqual(manifest.components, ["core", "skills"]);
+    assert.equal(manifest.roots.coreHome, target);
+    assert.equal(manifest.roots.skillsDir, path.join(target, "skills"));
+    assert.equal(manifest.instruction, null);
+    assert.equal(manifest.registryHash, sha256File(path.join(target, "skills-registry.json")));
+    assert.ok(manifest.files.length > 800);
+    assert.equal(manifest.files.some((entry) => entry.protected), true);
+    for (const entry of manifest.files) {
+      assert.ok(["core", "skills"].includes(entry.component));
+      assert.match(entry.sha256, /^[a-f0-9]{64}$/, entry.path);
+      assert.equal(typeof entry.source, "string", entry.path);
+      const targetPath = entry.component === "core"
+        ? path.join(target, entry.path.split("/").join(path.sep))
+        : path.join(target, "skills", entry.path.split("/").join(path.sep));
+      assert.equal(fs.existsSync(targetPath), true, entry.path);
+      assert.equal(sha256File(targetPath), entry.sha256, entry.path);
+    }
+
+    const verify = run([installer, "--dsh-home", target, "--verify"]);
+    assert.equal(verify.status, 0, verify.stderr);
+    assert.match(verify.stdout, /Verification passed/);
 
     const unresolved = listFiles(target)
       .filter((file) => /\.(md|mjs|json|txt)$/i.test(file))
@@ -510,6 +567,275 @@ test("generic accepts explicit instruction and skill paths", () => {
     const missing = run([installer, "--agent", "generic", "--home", home]);
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /--instructions-file is required/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("upgrade migrates placeholders, replaces managed files, and preserves user edits", () => {
+  const workspace = tempDir("ncbpower-upgrade-");
+  const target = path.join(workspace, "target");
+  try {
+    const first = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(first.status, 0, first.stderr);
+
+    const prefs = path.join(target, "memory", "PREFERENCES.md");
+    const agents = path.join(target, "AGENTS.md");
+    const textFile = path.join(target, "lib", "text.mjs");
+    const manifestPath = path.join(target, ".ncbpower-install.json");
+    fs.appendFileSync(prefs, "\nMIGRATE-SENTINEL {{DSH_HOME}}/memory\n", "utf8");
+    fs.appendFileSync(agents, "\nUSER-AGENTS-EDIT\n", "utf8");
+    fs.appendFileSync(textFile, "\n// OLD-MANAGED-CONTENT\n", "utf8");
+
+    const manifest = readJson(manifestPath);
+    const textEntry = manifest.files.find((entry) => entry.component === "core" && entry.path === "lib/text.mjs");
+    assert.ok(textEntry, "text.mjs manifest entry");
+    textEntry.sha256 = sha256File(textFile);
+    textEntry.bytes = fs.statSync(textFile).size;
+    writeJson(manifestPath, manifest);
+
+    const upgrade = run([installer, "--dsh-home", target, "--upgrade"]);
+    assert.equal(upgrade.status, 0, upgrade.stderr);
+    assert.match(upgrade.stdout, /Mode: upgrade/);
+    assert.match(upgrade.stdout, /Components: core/);
+    assert.match(upgrade.stdout, /MIGRATE .*PREFERENCES\.md/);
+    assert.match(upgrade.stdout, /Upgrade migration: replaced legacy home tokens/);
+    assert.match(upgrade.stdout, /OVERWRITE .*text\.mjs/);
+    assert.equal(fs.existsSync(path.join(target, "skills")), false);
+
+    const prefsAfter = fs.readFileSync(prefs, "utf8");
+    assert.match(prefsAfter, /MIGRATE-SENTINEL/);
+    assert.equal(prefsAfter.includes("{{DSH_HOME}}"), false);
+    assert.equal(prefsAfter.includes(`${target}/memory`), true);
+    assert.match(fs.readFileSync(agents, "utf8"), /USER-AGENTS-EDIT/);
+    assert.equal(fs.readFileSync(textFile, "utf8").includes("OLD-MANAGED-CONTENT"), false);
+
+    const after = readJson(manifestPath);
+    const textAfter = after.files.find((entry) => entry.component === "core" && entry.path === "lib/text.mjs");
+    assert.equal(textAfter.sha256, sha256File(textFile));
+
+    const verify = run([installer, "--dsh-home", target, "--verify"]);
+    assert.notEqual(verify.status, 0);
+    assert.match(verify.stdout, /CHANGED .*AGENTS\.md/);
+    assert.match(verify.stdout, /Verification failed/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("upgrade without a manifest adopts matching files and preserves differing files", () => {
+  const workspace = tempDir("ncbpower-adopt-");
+  const target = path.join(workspace, "target");
+  try {
+    const first = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(first.status, 0, first.stderr);
+    const manifestPath = path.join(target, ".ncbpower-install.json");
+    fs.rmSync(manifestPath);
+
+    const agents = path.join(target, "AGENTS.md");
+    fs.appendFileSync(agents, "\nADOPTION-USER-EDIT\n", "utf8");
+
+    const upgrade = run([installer, "--dsh-home", target, "--upgrade", "--component", "core"]);
+    assert.equal(upgrade.status, 0, upgrade.stderr);
+    assert.match(upgrade.stdout, /Adoption upgrade/);
+    assert.match(fs.readFileSync(agents, "utf8"), /ADOPTION-USER-EDIT/);
+
+    const manifest = readJson(manifestPath);
+    assert.equal(manifest.files.some((entry) => entry.path === "AGENTS.md"), false);
+    assert.equal(manifest.files.some((entry) => entry.path === "lib/text.mjs"), true);
+    const verify = run([installer, "--dsh-home", target, "--verify"]);
+    assert.equal(verify.status, 0, verify.stderr);
+    assert.match(verify.stdout, /Verification passed/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("component and skill selection install and uninstall independently", () => {
+  const workspace = tempDir("ncbpower-selective-");
+  const target = path.join(workspace, "target");
+  const manifestPath = path.join(target, ".ncbpower-install.json");
+  try {
+    const core = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(core.status, 0, core.stderr);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), true);
+    assert.equal(fs.existsSync(path.join(target, "skills", "tdd")), false);
+
+    const skill = run([installer, "--dsh-home", target, "--component", "skills", "--skill", "tdd"]);
+    assert.equal(skill.status, 0, skill.stderr);
+    assert.equal(fs.existsSync(path.join(target, "skills", "tdd", "SKILL.md")), true);
+    assert.equal(readJson(manifestPath).components.includes("core"), true);
+    assert.equal(readJson(manifestPath).components.includes("skills"), true);
+
+    const uninstallSkill = run([installer, "--dsh-home", target, "--uninstall", "--skill", "tdd"]);
+    assert.equal(uninstallSkill.status, 0, uninstallSkill.stderr);
+    assert.equal(fs.existsSync(path.join(target, "skills", "tdd")), false);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), true);
+    assert.deepEqual(readJson(manifestPath).components, ["core"]);
+
+    const uninstallCore = run([installer, "--dsh-home", target, "--uninstall"]);
+    assert.equal(uninstallCore.status, 0, uninstallCore.stderr);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), false);
+    assert.equal(fs.existsSync(manifestPath), false);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("uninstall preserves protected data and modified managed files unless forced", () => {
+  const workspace = tempDir("ncbpower-uninstall-safe-");
+  const target = path.join(workspace, "target");
+  const forcedTarget = path.join(workspace, "forced-target");
+  try {
+    for (const [currentTarget, force] of [[target, false], [forcedTarget, true]]) {
+      const install = run([installer, "--dsh-home", currentTarget, "--component", "core"]);
+      assert.equal(install.status, 0, install.stderr);
+      const agents = path.join(currentTarget, "AGENTS.md");
+      fs.appendFileSync(agents, "\nUNINSTALL-USER-EDIT\n", "utf8");
+
+      const args = [installer, "--dsh-home", currentTarget, "--uninstall"];
+      if (force) args.push("--force");
+      const result = run(args);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /PRESERVE .*PREFERENCES\.md/);
+      if (!force) assert.match(result.stdout, /PRESERVE-MODIFIED .*AGENTS\.md/);
+      assert.match(result.stdout, /Removed:/);
+      assert.equal(fs.existsSync(path.join(currentTarget, "memory", "PREFERENCES.md")), true);
+      assert.equal(fs.existsSync(path.join(currentTarget, "lib", "text.mjs")), false);
+      assert.equal(fs.existsSync(path.join(currentTarget, ".ncbpower-install.json")), false);
+      assert.equal(fs.existsSync(agents), !force);
+    }
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("rollback restores installed and uninstalled states", () => {
+  const workspace = tempDir("ncbpower-rollback-");
+  const target = path.join(workspace, "target");
+  const manifestPath = path.join(target, ".ncbpower-install.json");
+  try {
+    const install = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(install.status, 0, install.stderr);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), true);
+
+    const rollbackInstall = run([installer, "--dsh-home", target, "--rollback"]);
+    assert.equal(rollbackInstall.status, 0, rollbackInstall.stderr);
+    assert.match(rollbackInstall.stdout, /Rolled back transaction/);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), false);
+    assert.equal(fs.existsSync(manifestPath), false);
+
+    const reinstall = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(reinstall.status, 0, reinstall.stderr);
+    const uninstall = run([installer, "--dsh-home", target, "--uninstall"]);
+    assert.equal(uninstall.status, 0, uninstall.stderr);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), false);
+    assert.equal(fs.existsSync(manifestPath), false);
+
+    const rollbackUninstall = run([installer, "--dsh-home", target, "--rollback"]);
+    assert.equal(rollbackUninstall.status, 0, rollbackUninstall.stderr);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), true);
+    assert.equal(fs.existsSync(manifestPath), true);
+
+    const verify = run([installer, "--dsh-home", target, "--verify"]);
+    assert.equal(verify.status, 0, verify.stderr);
+    assert.match(verify.stdout, /Verification passed/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("injected failure rolls the transaction back", () => {
+  const workspace = tempDir("ncbpower-fault-");
+  const target = path.join(workspace, "target");
+  try {
+    const install = run(
+      [installer, "--dsh-home", target, "--component", "core"],
+      repoRoot,
+      { NCBPOWER_INSTALL_TEST_FAIL_AFTER: "5" },
+    );
+    assert.notEqual(install.status, 0);
+    assert.match(install.stderr, /Injected install failure/);
+    assert.match(install.stderr, /rolled back/);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), false);
+    assert.equal(fs.existsSync(path.join(target, ".ncbpower-install.json")), false);
+
+    const list = run([installer, "--dsh-home", target, "--list-transactions"]);
+    assert.equal(list.status, 0, list.stderr);
+    assert.match(list.stdout, /rolled-back\s+install/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("recover restores an interrupted transaction from its journal", () => {
+  const workspace = tempDir("ncbpower-recover-");
+  const target = path.join(workspace, "target");
+  try {
+    const install = run([installer, "--dsh-home", target, "--component", "core"]);
+    assert.equal(install.status, 0, install.stderr);
+    const journalPath = path.join(latestTransactionDir(target), "journal.json");
+    const journal = readJson(journalPath);
+    journal.status = "in-progress";
+    writeJson(journalPath, journal);
+
+    const recover = run([installer, "--dsh-home", target, "--recover"]);
+    assert.equal(recover.status, 0, recover.stderr);
+    assert.match(recover.stdout, /Recovered transaction/);
+    assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), false);
+    assert.equal(fs.existsSync(path.join(target, ".ncbpower-install.json")), false);
+
+    const list = run([installer, "--dsh-home", target, "--list-transactions"]);
+    assert.equal(list.status, 0, list.stderr);
+    assert.match(list.stdout, /rolled-back\s+install/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("instructions-only install verifies and uninstalls the managed block", () => {
+  const workspace = tempDir("ncbpower-instructions-only-");
+  const home = path.join(workspace, "home");
+  const coreHome = path.join(workspace, "core");
+  const instructionFile = path.join(workspace, "agent", "INSTRUCTIONS.md");
+  const skillsDir = path.join(workspace, "agent", "skills");
+  try {
+    fs.mkdirSync(path.dirname(instructionFile), { recursive: true });
+    fs.writeFileSync(instructionFile, "# Host rules\n\nKEEP-INSTRUCTION\n", "utf8");
+    const install = run([
+      installer,
+      "--agent", "generic",
+      "--home", home,
+      "--core-home", coreHome,
+      "--instructions-file", instructionFile,
+      "--skills-dir", skillsDir,
+      "--component", "instructions",
+    ]);
+    assert.equal(install.status, 0, install.stderr);
+    const installed = fs.readFileSync(instructionFile, "utf8");
+    assert.match(installed, /KEEP-INSTRUCTION/);
+    assert.match(installed, /NCBPOWER-AI-SKILLS:START/);
+    assert.deepEqual(readJson(path.join(coreHome, ".ncbpower-install.json")).components, ["instructions"]);
+
+    const verify = run([installer, "--core-home", coreHome, "--verify"]);
+    assert.equal(verify.status, 0, verify.stderr);
+    assert.match(verify.stdout, /Verification passed/);
+
+    fs.writeFileSync(
+      instructionFile,
+      installed.replace("Read and follow the NCBPOWER core", "Read TAMPERED-INSTRUCTION"),
+      "utf8",
+    );
+    const drifted = run([installer, "--core-home", coreHome, "--verify"]);
+    assert.notEqual(drifted.status, 0);
+    assert.match(drifted.stdout, /CHANGED-INSTRUCTION-BLOCK/);
+
+    const uninstall = run([installer, "--core-home", coreHome, "--uninstall"]);
+    assert.equal(uninstall.status, 0, uninstall.stderr);
+    const content = fs.readFileSync(instructionFile, "utf8");
+    assert.match(content, /KEEP-INSTRUCTION/);
+    assert.equal(content.includes("NCBPOWER-AI-SKILLS:START"), false);
+    assert.equal(fs.existsSync(path.join(coreHome, ".ncbpower-install.json")), false);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }
