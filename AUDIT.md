@@ -1,0 +1,143 @@
+# Repository and Architecture Audit — Phase 1
+
+> Audited: 2026-12-31.
+> Scope: the repository structure, instructions, Agent Skills metadata, installer, bootstrap, memory files, tests, CI, documentation, and host integration claims.
+> Method: source inspection, deterministic metadata scan of all 87 skill directories, a read-only inspection of the installed DeepSeek Harness (DSH) Service and Event catalogs, and the existing test suite. No third-party skill was executed during this audit.
+
+## Executive summary
+
+NCBPOWER AI SKILLS already has a coherent host-neutral core, clear priority rules, an approval-first workflow, a working installer for four profiles, a deterministic bootstrap, and a well-attributed skill catalog. It does not yet have an enforceable governance runtime, a machine-readable skill registry, adaptive approvals, context management, memory versioning, or a benchmark suite.
+
+Two confirmed data/safety defects were fixed in Phase 1:
+
+1. `--force` replaced `memory/PREFERENCES.md` and `memory/PROJECTS.md`, destroying user preferences and project history.
+2. The installer followed a linked target directory such as `core/memory` and wrote outside the selected installation root.
+
+The instruction file write is now atomic, and target-path preflight rejects symlink traversal before any write begins. The existing test suite was extended from 10 to 13 tests; all pass.
+
+## Measured repository facts
+
+| Fact | Value |
+|---|---:|
+| Skill directories | 87 |
+| Active skills | 81 |
+| Retired compatibility aliases | 6 |
+| Skill payload bytes | ~7.75 MB |
+| `SKILL.md` bytes | 857,877 |
+| Maximum `SKILL.md` size | 43,134 bytes (`write-swift`) |
+| Skills with bundled executable files | 8 |
+| Required Agent Skills fields present | 87 / 87 |
+| Name matches directory | 87 / 87 |
+| Description length maximum | 912 characters |
+| Duplicate descriptions | 2 skills (`ask-emil`, `ask-matt`) |
+| Skills whose body exceeds ~5,000 estimated tokens (4 bytes/token) | 7 |
+| Existing tests before Phase 1 | 10 pass |
+| Tests after Phase 1 | 13 pass |
+
+## Layers inspected
+
+| Layer | What was checked | Result |
+|---|---|---|
+| Global instructions | Priority, approval gate, bootstrap, routing, memory, safety, existing-project intake | Consistent and host-neutral; no policy conflict found. |
+| Project templates | `AGENTS.md` and `docs/agents/*` | Created safely; absolute paths are used for the core and repository root, which limits portability. |
+| Agent Skills format | Directory layout, `SKILL.md`, frontmatter fields, names, descriptions, local links | Required spec fields pass. Three skills use non-spec top-level fields. Links flagged by the scan are template examples, not broken references. |
+| Skill catalog | Sources, versions, licenses, retired aliases, script presence | Attribution is documented, but no machine-readable registry or integrity checks exist. Eight skills carry scripts or scripts-like assets. |
+| Installer | Profiles, path handling, merge/force, backups, instruction block | Safe merge works; two defects fixed in Phase 1; no transaction, uninstall, rollback command, manifest, or selective install yet. |
+| Bootstrap | Project detection, templates, project log | Node/Rust/Python/Go/PHP/Ruby/Flutter/Dart/.NET basics are detected. Framework-level detection and monorepos are missing. |
+| Memory | Preferences, project log, skill sources, licenses, constitution | Plain Markdown with one source of truth. No versioning, conflict detection, retrieval, secret scan, or migration. |
+| Tests and CI | Installer and bootstrap tests, workflow matrix | 13 tests cover installation and bootstrap. No tests for governance, routing, registry, memory, security scanning, or benchmarks. |
+| Documentation | README, ARCHITECTURE, INSTALL, USAGE, COMPATIBILITY, SECURITY, SKILLS, THIRD_PARTY, CHANGELOG | Clear and mostly accurate; version drift and the new Phase 1 behavior required updates. |
+| Host integration | DSH Event and Service catalogs | DSH exposes `tools/pre-execute`, `tools/post-execute`, `approval/request`, and a tools guard surface. The current Skill Scout plugin is still configuration-only and its gate is instruction-level. |
+
+## Agent Skills specification check
+
+Source checked: [Agent Skills specification](https://agentskills.io/specification) and the pinned specification source at commit `2d3e01f590f68bee2cb76a3200823e93b2cc9eaa`.
+
+Confirmed:
+
+- Every skill directory has `SKILL.md`.
+- Every skill has a `name` and a non-empty `description`.
+- Every `name` matches its directory and uses lowercase letters, digits, and hyphens.
+- All names are under 64 characters and all descriptions are under 1,024 characters.
+- Progressive-disclosure directories (`references/`, `scripts/`, `assets/`) are allowed by the spec; the repository uses them in the expected way.
+- Retired aliases use the host-compatible `disable-model-invocation` extension; they are intentionally not model-invocable.
+
+Compatibility notes:
+
+- `argument-hint` is present on `handoff` and `teach`, and `version` and `user-invocable` are present on `impeccable`. These are host-specific top-level fields, not fields in the Agent Skills table. They are currently tolerated but should be understood as host extensions, not portable spec metadata.
+- The OpenSpec skills declare `allowed-tools: Bash(openspec:*)` and `compatibility: Requires openspec CLI.` These are valid shape-wise, but tool-pattern support is host-dependent.
+- Several skills leave `license` absent; their licenses are recorded by library metadata rather than each skill. The registry planned for Phase 3 must make that provenance explicit.
+
+## Confirmed capabilities versus instruction-level assumptions
+
+Confirmed by executable tests:
+
+- Installation into the DSH, Claude Code, Codex, and generic profiles creates the expected layout.
+- Safe merge skips existing payload and skill directories.
+- `--force` creates backups and replaces non-protected targets.
+- A managed instruction block is appended, skipped, refreshed, and backed up.
+- The bootstrap creates project instructions once and skips a second run.
+- Protected user memory is preserved under `--force`.
+- Linked target directories are rejected before writes.
+
+Confirmed by source inspection (not yet verified as an installed host integration):
+
+- DSH provides a `tools/pre-execute` waterfall, a `tools/post-execute` waterfall, `tools/guard`, and an `approval/request` waterfall. A DSH governance plugin can use these surfaces.
+- The current Skill Scout bundle adds a preset and a `skill_scout` tool. Its `tool-skill` mount is what publishes the skill catalog in DSH, so removing it would break catalog publication. Least-privilege enforcement therefore needs a guard that blocks the `skill` tool for the scout while the catalog is still published.
+- The Skill Scout plugin's prohibition on loading skill bodies is prompt-level today. The catalog is emitted by the loaded tool plugin, and the capability remains available unless a host-level guard blocks it.
+
+Not verified in this audit:
+
+- Real Claude Code, Codex, or other host hook execution.
+- Real-provider benchmark behavior.
+- Runtime load of a new governance plugin inside DSH. That belongs to Phase 2 and must be labeled as simulated or actual according to what was run.
+
+## Findings and priority
+
+Severity reflects impact on the repository's stated goals. "Resolved" means the Phase 1 change includes a regression test.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| F1 | High | `--force` overwrote `memory/PREFERENCES.md` and `memory/PROJECTS.md`, destroying user preferences and project history. Reproduced with sentinel text. | Resolved in Phase 1. |
+| F2 | High | A linked `memory` directory (Windows junction or symlink) was followed and wrote outside the selected installation root. Reproduced with a sentinel outside the root. | Resolved in Phase 1: preflight and per-write checks reject links. |
+| F3 | Medium | The managed instruction file was written with a truncate-then-write operation; an interruption could lose the host's instruction file. | Resolved in Phase 1: atomic temp-file plus rename, with backup. |
+| F4 | High | Enforcement is instruction-level only. There is no skill authorization engine, tool permission check, project-scope check, destructive-operation guard, structured approval record, or audit trail. | Open — Phase 2. |
+| F5 | Medium | Skill Scout's routing child has the `skill` loading capability available even though its persona forbids use. The capability is required to publish the DSH catalog, so it needs a scoped guard rather than removal. | Open — Phase 2/3. |
+| F6 | Medium | No machine-readable skill registry, pinned integrity checks, risk classification, dependency/tool data, or license/compatibility validation. Eight skills carry scripts. | Open — Phase 3. |
+| F7 | Medium | Routing has no deterministic fallback, no confidence or uncertainty output, no overlap/conflict detection, no cache-validity model, and no trivial-task bypass. `ask-emil` and `ask-matt` have identical descriptions. | Open — Phase 3. |
+| F8 | Medium | Project bootstrap detects languages but not Laravel/PHP frameworks, React/Vue/Angular/Svelte, Python frameworks, Flutter packages, or monorepos. It writes absolute paths into generated project instructions. | Open — Phase 4/5. |
+| F9 | Medium | Memory has no versioning, conflict detection, deduplication, relevance retrieval, migration, or secret detection. `--force` could also replace other user-customized core files; only the two highest-risk files are protected now. | Open — Phase 4 (partially mitigated). |
+| F10 | Medium | The installer has no transaction, uninstall, rollback command, selective installation, independent core/skill updates, upgrade migrations, integrity verification, or installation manifest. An interruption can leave a partial install. | Open — Phase 5. |
+| F11 | Medium | No benchmark or evaluation harness. There are no reproducible metrics for routing accuracy, context cost, approval interruptions, correctness, or security regressions. | Open — Phase 6. |
+| F12 | Medium | Test coverage is limited to installation and bootstrap. There are no governance, registry, routing, memory, security, or adapter tests, and CI does not run any of the planned layers. | Open — Phase 2–6. |
+| F13 | Low | `THIRD_PARTY.md` reported the custom content as version 2.0.0 while the package is 2.1.0. | Fixed in Phase 1. |
+| F14 | Low | The documented Node floor is 18, but CI covers only 20, 22, and 24. Cross-platform CI lacks macOS. | Open — Phase 6. |
+| F15 | Low | Optional host-specific frontmatter fields (`argument-hint`, `version`, `user-invocable`) are outside the Agent Skills field table. | Documented; no behavior change planned. |
+| F16 | Medium | Third-party skills include executable scripts, DSH plugin folders, and hook bundles without a risk classification or approval flag. | Open — Phase 2/3. |
+| F17 | Low | The audit's local-link scan produced false positives for intentional template examples in `domain-modeling` and `wayfinder`. | No change; these are documentation examples. |
+
+## Phase 1 changes
+
+- `scripts/install.mjs`
+  - Added protected target handling for `memory/PREFERENCES.md` and `memory/PROJECTS.md`.
+  - Added symlink detection for installation roots and nested target paths.
+  - Added a preflight pass that checks source trees, target directories, instruction file targets, and the backup directory before writes begin.
+  - Added atomic file write and atomic copy helpers for payload and instruction files.
+  - Added type-conflict checks (file vs directory) and explicit errors for unsupported layouts.
+  - Added an action count for protected targets in the installer summary.
+- `tests/install.test.mjs`
+  - Added tests for protected user memory, linked core directories, and linked instruction files.
+  - Added a cross-platform symlink helper that skips unsupported environments rather than failing incorrectly.
+- `README.md`, `INSTALL.md`, `ARCHITECTURE.md`, `SECURITY.md`, `THIRD_PARTY.md`, and `CHANGELOG.md`
+  - Document the new protection and symlink behavior and the corrected version reference.
+
+## Phase acceptance criteria
+
+| Phase | Acceptance criteria for this upgrade |
+|---|---|
+| 1 — Audit and critical fixes | Audit recorded; user memory and symlink defects reproduced and fixed; 13+ tests pass; docs updated. |
+| 2 — Governance enforcement and security | Policy engine supports strict/balanced/autonomous/custom; approvals carry task/session/project/skill/operation scope; destructive and sensitive operations are blocked without approval; audit records are redacted and hash-chained; DSH integration is labeled enforced only when the optional hook plugin is installed; unsupported hosts degrade to advisory behavior; tests cover every rule and decision. |
+| 3 — Registry and routing | `skills-registry.json` validates with zero errors and zero integrity mismatches; routing uses metadata only; deterministic routing reports confidence and uncertainty; overlap/conflict detection works; cache invalidates on context change; trivial tasks do not spawn a subagent; fallback works without subagents; adapters exist for DSH, Claude Code, Codex, and generic hosts; routing accuracy is measured on a fixed fixture set. |
+| 4 — Context and memory | Level 0 never reads a skill body; levels 1–3 load progressively; budgets are enforced and reported; duplicate-instruction detection reports evidence; memory layers are separated; manifest versioning, conflict detection, lexical retrieval, secret scanning, and safe migration have tests; no benchmark claim is made without recorded results. |
+| 5 — Installer and host compatibility | Installation is transactional or recoverable from a journal; rollback and uninstall restore/remove exactly the managed targets; installation manifests record version, files, and hashes; selective and independent updates work; upgrades run migrations; all platforms are tested; user data and existing configuration are preserved. |
+| 6 — Tests, benchmark, and documentation | Unit, integration, recovery, security, registry, routing, memory, and adapter tests run in CI; benchmark fixtures and a mocked-provider path are deterministic; real-provider runs require explicit authorization and record model/config; documentation matches the implementation and states verified versus simulated compatibility. |

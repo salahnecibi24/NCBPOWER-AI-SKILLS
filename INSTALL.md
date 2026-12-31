@@ -126,7 +126,7 @@ DSH's default install does not use a managed block; its core `AGENTS.md` is the 
 - Payload and skill backups: `<core-home>/.ncbpower-backups/<timestamp>/`.
 - Instruction-file backups: `<instruction-file>.ncbpower-backup-<timestamp>`.
 
-The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` is used; existing instruction content outside the managed block is never removed.
+The installer applies the same safe-merge rules to existing payload files and skill directories. Existing skill directories are skipped unless `--force` is used; existing instruction content outside the managed block is never removed. `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data: they are never replaced, including under `--force`, and are therefore not part of the forced backup set.
 
 ## Modes
 
@@ -134,6 +134,7 @@ The installer applies the same safe-merge rules to existing payload files and sk
 
 - Missing payload files and skills are installed.
 - Existing payload files and skill directories are **skipped**.
+- Existing `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data and are never replaced.
 - An existing native instruction file is preserved. The installer appends the managed block when it is absent and skips it when it is present.
 - Any existing instruction file that is changed is backed up first.
 - The output lists every action and prints a summary.
@@ -155,13 +156,13 @@ Shows the planned actions and summary without writing anything. Use it before a 
 node scripts/install.mjs --agent claude-code --force
 ```
 
-Replaces existing payload targets and skill directories. Before replacing, each existing file or skill directory is copied to:
+Replaces existing payload targets and skill directories, except `memory/PREFERENCES.md` and `memory/PROJECTS.md`, which are always preserved. Before replacing, each existing file or skill directory is copied to:
 
 ```text
 <core-home>/.ncbpower-backups/<timestamp>/
 ```
 
-An existing instruction block is refreshed, and the instruction file is backed up next to itself. Only use `--force` after reviewing the existing instructions and the backup location.
+An existing instruction block is refreshed, and the instruction file is backed up next to itself. Core payload file writes and instruction writes are atomic, and the installer checks target paths for symbolic links before writing; whole skill-directory replacement is not yet transactional. Only use `--force` after reviewing the existing instructions and the backup location.
 
 ## Custom paths and shared cores
 
@@ -186,7 +187,7 @@ The installer refuses to write directly into:
 - a filesystem root;
 - the source repository itself or a directory inside it.
 
-It also refuses a core home and skill directory that are the same path. It does not use the network. It writes only the selected core, skill directory, and instruction file. Review `--dry-run` before installing into an existing agent home, and review the managed-block diff in the instruction file after installation.
+It also refuses a core home and skill directory that are the same path, and refuses to write through symbolic links below the core, skill, or instruction roots. It does not use the network. It writes only the selected core, skill directory, and instruction file. Review `--dry-run` before installing into an existing agent home, and review the managed-block diff in the instruction file after installation.
 
 ## Verify the installation
 
@@ -253,7 +254,7 @@ node scripts/install.mjs --agent claude-code --dry-run
 node scripts/install.mjs --agent claude-code --force
 ```
 
-Review the diff and the dry-run output first. Forced updates back up existing payload files, skill directories, and the instruction block. Preserve local customization in `<core-home>/memory/PREFERENCES.md` or in your own skill files before overwriting.
+Review the diff and the dry-run output first. Forced updates back up existing payload files, skill directories, and the instruction block. User preferences and project history (`memory/PREFERENCES.md`, `memory/PROJECTS.md`) are never replaced. Preserve any other local customization in your own skill files before overwriting.
 
 Including `--force` on a non-DSH profile refreshes both the payload and the instruction block. Without it, existing payload files and skill directories are skipped and an existing managed block is left unchanged.
 
@@ -290,6 +291,8 @@ For other profiles, the instruction block and shared-core paths are easier to ge
 - **The installer reports an incomplete NCBPOWER block.** The instruction file has a start marker without an end marker, or more than one block. Repair the markers after backing up the file, then rerun.
 - **The global DSH `AGENTS.md` was skipped.** The file already existed. Review it, then use a controlled merge or `--force` after checking the backup.
 - **A skill was skipped.** The skill directory already exists. Use `--force` only after reviewing it.
+- **A protected memory file was not updated.** `memory/PREFERENCES.md` and `memory/PROJECTS.md` are never replaced. Edit them manually if the new defaults are wanted.
+- **The installer refuses a symbolic link.** Replace the linked target with a real directory or file, or run the installer against a different path.
 - **A generic install says a path is required.** `--agent generic` requires both `--instructions-file` and `--skills-dir`.
 - **An agent has no global instruction file.** Use a local reference file with the generic profile to install the core and skills, then paste the generated block into the host's custom-instructions field. See [COMPATIBILITY.md](COMPATIBILITY.md).
 - **A path contains spaces.** Quote it in PowerShell and in the installer options.

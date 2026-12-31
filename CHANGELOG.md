@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Phase 1 audit fixes
+
+### Added
+
+- Repository and architecture audit: [AUDIT.md](AUDIT.md).
+- Installer regression tests for protected user memory, linked core directories, and linked instruction files.
+
+### Fixed
+
+- `--force` no longer replaces `memory/PREFERENCES.md` or `memory/PROJECTS.md`.
+- The installer no longer follows symbolic links below the selected core, skill, or instruction roots.
+- Payload and instruction writes use an atomic temporary-file-and-rename path.
+- `THIRD_PARTY.md` now reports the custom content version as 2.1.0, matching `package.json`.
+
 ## 2.1.0 — 2026-12-31
 
 Skill Scout and custom skill packaging.

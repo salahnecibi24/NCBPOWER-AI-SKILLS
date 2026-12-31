@@ -164,7 +164,7 @@ The installed memory files are plain Markdown:
 
 They live under `<core>/memory/`. The agent maintains administrative memory and the project log. An inferred preference is shown before it is added. An explicit preference is recorded.
 
-To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. A forced update can replace these files, so back up local edits before updating.
+To customize the system, edit `<core>/memory/PREFERENCES.md` and the relevant constitution. Keep one source of truth: do not copy long rules into every project. `PREFERENCES.md` and `PROJECTS.md` are protected from forced updates; other core files can be replaced by `--force`, so back up local edits to those files before updating.
 
 ## Language
 

@@ -42,7 +42,7 @@ Agent systems fail in predictable ways: skills load when they do not fit, new pr
 | Language appendix | 11 language/framework profiles and a rule for other languages |
 | Existing-project constitution | Asks what kind of work is needed, then maps the answer to a skill |
 | Bootstrap script | Creates `AGENTS.md` and `docs/agents/` in a new project |
-| Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, and backups |
+| Installer | Installs the core and skills for DSH, Claude Code, Codex, or a generic agent with safe merge, dry-run, managed instruction blocks, backups, protected user memory, and symlink checks |
 | Skill catalog | Matt Pocock, Emil Kowalski, Taste, Impeccable, Cloudflare Security Audit, Rust/OpenSpec, and NCBPOWER custom |
 | Skill Scout (optional) | Catalog-only routing child and DSH plugin for pre-task skill approval; instruction-enforced |
 | Agent Skills CLI support | Skill-only installation into the agents supported by `npx skills` |
@@ -92,7 +92,7 @@ node scripts/install.mjs --agent generic `
 
 Start a new agent session after installation so the instruction file is reloaded.
 
-Existing payload files and skill directories are treated as a **safe merge**: missing files and skills are added, while existing ones are skipped. For Claude Code, Codex, and generic installs, an existing host instruction file is never replaced: the installer appends or refreshes a managed NCBPOWER block and backs the file up first. DSH's default core `AGENTS.md` is a payload file and follows payload rules. Use `--force` to replace payload files or skill directories and to refresh a block after review. To target a custom DSH home:
+Existing payload files and skill directories are treated as a **safe merge**: missing files and skills are added, while existing ones are skipped. `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data: they are created when missing but never replaced, even with `--force`. The installer refuses to write through symbolic links below the core, skill, or instruction roots. For Claude Code, Codex, and generic installs, an existing host instruction file is never replaced: the installer appends or refreshes a managed NCBPOWER block and backs the file up first. DSH's default core `AGENTS.md` is a payload file and follows payload rules. Use `--force` to replace other payload files or skill directories and to refresh a block after review. To target a custom DSH home:
 
 ```powershell
 node scripts/install.mjs --dsh-home "D:\dsh-home"
@@ -168,6 +168,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 
 ## Documentation
 
+- [AUDIT.md](AUDIT.md) — the Phase 1 repository and architecture audit.
 - [COMPATIBILITY.md](COMPATIBILITY.md) — supported agents, the core-plus-adapter model, the generic route, and the skills CLI.
 - [INSTALL.md](INSTALL.md) — profiles, managed instruction blocks, safe merge, force and backups, custom paths, verification, rollback.
 - [USAGE.md](USAGE.md) — how the approval gate, bootstrap, existing-project intake, and skill routing work in practice.
@@ -182,7 +183,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 
 - **One host-neutral core, thin adapters.** The constitution, memory, templates, and skills do not depend on one agent. Profiles only choose paths and the native instruction file.
 - **Local by default.** No server, database, hosted control plane, or telemetry.
-- **Safe install.** Existing payload files and skill directories are preserved unless the user explicitly asks to replace them. A separate host instruction file is never replaced; only the managed block is appended or refreshed, with a backup. DSH's direct core `AGENTS.md` is a payload file and follows payload rules.
+- **Safe install.** Existing payload files and skill directories are preserved unless the user explicitly asks to replace them. `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data and are never replaced. Linked target paths are refused. A separate host instruction file is never replaced; only the managed block is appended or refreshed, with a backup. DSH's direct core `AGENTS.md` is a payload file and follows payload rules.
 - **Portable project instructions.** `AGENTS.md` is canonical. The core tells any agent to read `AGENTS.md` and `CLAUDE.md` even when the host uses a different project instruction filename.
 - **Explicit approval.** The model can discover all active skills but must explain and request approval before loading one.
 - **One primary skill per stage.** Overlapping design or engineering skills are not stacked.
@@ -199,6 +200,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 - The approval gate is a written policy, not an operating-system sandbox or a hard technical lock. It reduces variance; it is not a security boundary.
 - The optional `skill-scout` DSH plugin adds a dedicated routing tool, but the pre-task scout step is still instruction-level. Hosts that do not install the plugin keep the standard proposal gate.
 - Automatic project bootstrap is triggered by agent instructions, not by a background filesystem watcher.
+- Installation targets that contain symbolic links below the core, skill, or instruction roots are refused. Replace the linked target with a real directory or file before installing.
 - Upstream Impeccable/Taste hooks and provider plugins are not activated by the installer. Their skill files are included, and some skill folders may contain upstream plugin files; the Impeccable skill includes an optional DSH hook bundle. Follow each upstream README for optional integration.
 - The skills-only CLI installs skill folders only. It does not install the core, the project bootstrap, the memory templates, or the license texts stored at the repository root. Use the full installer when those matter.
 - Third-party skills keep their own scripts, dependencies, and behaviors. Review a skill before using it on sensitive work.
@@ -210,7 +212,7 @@ The full list, retired-name map, and source commits are in [SKILLS.md](SKILLS.md
 npm test
 ```
 
-The test command runs [tests/install.test.mjs](tests/install.test.mjs), which checks help, dry-run, default DSH installation, safe merge, force backups, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, and managed instruction blocks. It does not need network access.
+The test command runs [tests/install.test.mjs](tests/install.test.mjs), which checks help, dry-run, default DSH installation, safe merge, force backups, protected user memory, symlink refusal, the bootstrap, generated project files, the Claude Code profile, the Codex profile, the generic profile, and managed instruction blocks. It does not need network access.
 
 ## License
 
@@ -220,7 +222,7 @@ Custom NCBPOWER content is MIT licensed; see [LICENSE](LICENSE). Bundled third-p
 
 ```text
 .
-├─ README.md
+├─ README.md, AUDIT.md
 ├─ COMPATIBILITY.md, INSTALL.md, USAGE.md, ARCHITECTURE.md, SKILLS.md
 ├─ CONTRIBUTING.md, SECURITY.md, THIRD_PARTY.md, CHANGELOG.md
 ├─ LICENSE, package.json, .gitignore

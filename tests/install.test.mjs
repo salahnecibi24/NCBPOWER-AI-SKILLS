@@ -31,6 +31,16 @@ function listFiles(root) {
   return files;
 }
 
+function tryLink(linkPath, targetPath, type) {
+  try {
+    fs.symlinkSync(targetPath, linkPath, type);
+    return true;
+  } catch (error) {
+    if (["EPERM", "EACCES", "ENOTSUP", "UNKNOWN"].includes(error.code)) return false;
+    throw error;
+  }
+}
+
 test("installer help works", () => {
   const result = run([installer, "--help"]);
   assert.equal(result.status, 0);
@@ -149,6 +159,90 @@ test("force mode backs up and replaces existing targets", () => {
     assert.ok(skillBackup, "skill backup");
     assert.match(fs.readFileSync(agentsBackup, "utf8"), /SENTINEL-AGENTS/);
     assert.match(fs.readFileSync(skillBackup, "utf8"), /SENTINEL-SKILL/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("force mode preserves protected user preferences and project history", () => {
+  const workspace = tempDir("ncbpower-userdata-");
+  const target = path.join(workspace, "target");
+  try {
+    const first = run([installer, "--dsh-home", target]);
+    assert.equal(first.status, 0, first.stderr);
+
+    const preferences = path.join(target, "memory", "PREFERENCES.md");
+    const projects = path.join(target, "memory", "PROJECTS.md");
+    const agents = path.join(target, "AGENTS.md");
+    fs.appendFileSync(preferences, "\nSENTINEL-PREFERENCE\n");
+    fs.appendFileSync(projects, "\nSENTINEL-PROJECT\n");
+    fs.appendFileSync(agents, "\nSENTINEL-AGENTS\n");
+
+    const forced = run([installer, "--dsh-home", target, "--force"]);
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.match(forced.stdout, /PROTECT .*PREFERENCES\.md/);
+    assert.match(forced.stdout, /PROTECT .*PROJECTS\.md/);
+    assert.match(forced.stdout, /protected=2/);
+    assert.match(fs.readFileSync(preferences, "utf8"), /SENTINEL-PREFERENCE/);
+    assert.match(fs.readFileSync(projects, "utf8"), /SENTINEL-PROJECT/);
+    assert.doesNotMatch(fs.readFileSync(agents, "utf8"), /SENTINEL-AGENTS/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("installer refuses a linked core directory before writing", (t) => {
+  const workspace = tempDir("ncbpower-link-");
+  const target = path.join(workspace, "target");
+  const outside = path.join(workspace, "outside");
+  try {
+    const first = run([installer, "--dsh-home", target]);
+    assert.equal(first.status, 0, first.stderr);
+
+    fs.cpSync(path.join(target, "memory"), outside, { recursive: true });
+    fs.rmSync(path.join(target, "memory"), { recursive: true, force: true });
+    if (!tryLink(path.join(target, "memory"), outside, process.platform === "win32" ? "junction" : "dir")) {
+      t.skip("symbolic links are not creatable in this environment");
+      return;
+    }
+    fs.appendFileSync(path.join(outside, "PREFERENCES.md"), "\nOUTSIDE-SENTINEL\n");
+    fs.appendFileSync(path.join(target, "AGENTS.md"), "\nAGENTS-SENTINEL\n");
+
+    const forced = run([installer, "--dsh-home", target, "--force"]);
+    assert.notEqual(forced.status, 0);
+    assert.match(forced.stderr, /Refusing to follow symbolic link/);
+    assert.match(fs.readFileSync(path.join(outside, "PREFERENCES.md"), "utf8"), /OUTSIDE-SENTINEL/);
+    assert.match(fs.readFileSync(path.join(target, "AGENTS.md"), "utf8"), /AGENTS-SENTINEL/);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("installer refuses a linked instruction file", (t) => {
+  const workspace = tempDir("ncbpower-linked-instructions-");
+  const home = path.join(workspace, "home");
+  const agentDir = path.join(workspace, "custom-agent");
+  const instructionFile = path.join(agentDir, "INSTRUCTIONS.md");
+  const outside = path.join(workspace, "outside-instructions.md");
+  try {
+    fs.mkdirSync(agentDir, { recursive: true });
+    fs.mkdirSync(home, { recursive: true });
+    fs.writeFileSync(outside, "# Existing rules\n\nKEEP-OUTSIDE\n", "utf8");
+    if (!tryLink(instructionFile, outside, "file")) {
+      t.skip("file symbolic links are not creatable in this environment");
+      return;
+    }
+    const result = run([
+      installer,
+      "--agent", "generic",
+      "--home", home,
+      "--instructions-file", instructionFile,
+      "--skills-dir", path.join(agentDir, "skills"),
+    ]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /symbolic link/i);
+    assert.match(fs.readFileSync(outside, "utf8"), /KEEP-OUTSIDE/);
+    assert.equal(fs.existsSync(path.join(agentDir, "skills")), false);
   } finally {
     fs.rmSync(workspace, { recursive: true, force: true });
   }

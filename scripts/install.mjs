@@ -12,6 +12,10 @@ const customLicense = path.join(repoRoot, "LICENSE");
 const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 const START_MARKER = "<!-- NCBPOWER-AI-SKILLS:START -->";
 const END_MARKER = "<!-- NCBPOWER-AI-SKILLS:END -->";
+const PROTECTED_PAYLOAD_PATHS = new Set([
+  path.join("memory", "PREFERENCES.md"),
+  path.join("memory", "PROJECTS.md"),
+]);
 
 function printHelp() {
   console.log(`NCBPOWER AI SKILLS installer v${packageJson.version}
@@ -52,6 +56,15 @@ Safe merge:
 Backups:
   Payload and skill backups: <core-home>/.ncbpower-backups/<timestamp>/
   Instruction-file backups: <instruction-file>.ncbpower-backup-<timestamp>
+
+Protected user data:
+  memory/PREFERENCES.md and memory/PROJECTS.md are never replaced, even with
+  --force. Existing content is left in place and reported as PROTECT.
+
+Symbolic links:
+  The installer refuses to write through symbolic links below the core, skill,
+  and instruction directories. Replace a linked target with a real directory
+  or file before installing.
 `);
 }
 
@@ -187,6 +200,93 @@ function isWithin(base, target) {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
+function lstatOrNull(target) {
+  return fs.lstatSync(target, { throwIfNoEntry: false });
+}
+
+function assertNoSymlinkWithin(root, target, label) {
+  const rootResolved = path.resolve(root);
+  const targetResolved = path.resolve(target);
+  const relative = path.relative(rootResolved, targetResolved);
+  if (relative === "") return;
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`Refusing to install ${label} outside its root: ${targetResolved}`);
+  }
+  let current = rootResolved;
+  for (const part of relative.split(path.sep)) {
+    if (!part) continue;
+    current = path.join(current, part);
+    const stat = lstatOrNull(current);
+    if (stat?.isSymbolicLink()) {
+      throw new Error(`Refusing to follow symbolic link while installing ${label}: ${current}`);
+    }
+  }
+}
+
+function assertFileTarget(target, label) {
+  const stat = lstatOrNull(target);
+  if (stat?.isSymbolicLink()) {
+    throw new Error(`Refusing to replace symbolic link for ${label}: ${target}`);
+  }
+  if (stat?.isDirectory()) {
+    throw new Error(`Target ${label} is a directory, not a file: ${target}`);
+  }
+}
+
+function writeFileAtomic(targetPath, content) {
+  const directory = path.dirname(targetPath);
+  const previousStat = lstatOrNull(targetPath);
+  fs.mkdirSync(directory, { recursive: true });
+  const temporary = path.join(
+    directory,
+    `.${path.basename(targetPath)}.ncbpower-tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  );
+  let descriptor;
+  try {
+    descriptor = fs.openSync(temporary, "wx");
+    fs.writeFileSync(descriptor, content);
+    fs.fsyncSync(descriptor);
+    fs.closeSync(descriptor);
+    descriptor = undefined;
+    if (previousStat && !previousStat.isSymbolicLink()) {
+      try { fs.chmodSync(temporary, previousStat.mode & 0o777); } catch { /* best effort */ }
+    }
+    fs.renameSync(temporary, targetPath);
+  } catch (error) {
+    if (descriptor !== undefined) {
+      try { fs.closeSync(descriptor); } catch { /* best effort */ }
+    }
+    try { fs.unlinkSync(temporary); } catch { /* best effort */ }
+    throw error;
+  }
+}
+
+function copyFileAtomic(source, targetPath) {
+  const directory = path.dirname(targetPath);
+  fs.mkdirSync(directory, { recursive: true });
+  const temporary = path.join(
+    directory,
+    `.${path.basename(targetPath)}.ncbpower-tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  );
+  try {
+    fs.copyFileSync(source, temporary);
+    fs.renameSync(temporary, targetPath);
+  } catch (error) {
+    try { fs.unlinkSync(temporary); } catch { /* best effort */ }
+    throw error;
+  }
+}
+
+function assertNoSymlinksInSource(sourcePath) {
+  for (const entry of fs.readdirSync(sourcePath, { withFileTypes: true })) {
+    const full = path.join(sourcePath, entry.name);
+    if (entry.isSymbolicLink()) {
+      throw new Error(`Refusing to install symbolic link from source: ${full}`);
+    }
+    if (entry.isDirectory()) assertNoSymlinksInSource(full);
+  }
+}
+
 function buildInstructionBlock({ coreHome, skillsDir, newline = "\n" }) {
   const memory = path.join(coreHome, "memory");
   const lines = [
@@ -206,10 +306,14 @@ function buildInstructionBlock({ coreHome, skillsDir, newline = "\n" }) {
 }
 
 function planInstructionWrite(instructionFile, blockForNewline, force) {
-  const exists = fs.existsSync(instructionFile);
-  if (exists && fs.statSync(instructionFile).isDirectory()) {
+  const targetStat = lstatOrNull(instructionFile);
+  if (targetStat?.isSymbolicLink()) {
+    throw new Error(`Instruction file is a symbolic link: ${instructionFile}`);
+  }
+  if (targetStat?.isDirectory()) {
     throw new Error(`Instruction file is a directory: ${instructionFile}`);
   }
+  const exists = targetStat !== undefined;
   const original = exists ? fs.readFileSync(instructionFile, "utf8") : "";
   const startCount = original.split(START_MARKER).length - 1;
   const endCount = original.split(END_MARKER).length - 1;
@@ -287,6 +391,118 @@ function main() {
     throw new Error("Instruction file must not be inside the core home unless it is the core AGENTS.md.");
   }
 
+  const protectedPayloadTargets = new Set(
+    [...PROTECTED_PAYLOAD_PATHS].map((relative) => path.resolve(coreHome, relative)),
+  );
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const backupRoot = path.join(coreHome, ".ncbpower-backups", timestamp);
+
+  function preflightSourceFile(_source, targetPath) {
+    const targetStat = lstatOrNull(targetPath);
+    if (targetStat?.isSymbolicLink()) {
+      if (options.force && !protectedPayloadTargets.has(path.resolve(targetPath))) {
+        throw new Error(`Refusing to replace symbolic link: ${targetPath}`);
+      }
+      return;
+    }
+    if (targetStat?.isDirectory() && options.force && !protectedPayloadTargets.has(path.resolve(targetPath))) {
+      throw new Error(`Refusing to replace a directory with a file: ${targetPath}`);
+    }
+  }
+
+  function preflightSourceTree(sourceDir, targetDir, label, anchor) {
+    assertNoSymlinkWithin(anchor, targetDir, label);
+    const targetDirStat = lstatOrNull(targetDir);
+    if (targetDirStat && !targetDirStat.isDirectory()) {
+      throw new Error(`Target ${label} path is not a directory: ${targetDir}`);
+    }
+    for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+      const source = path.join(sourceDir, entry.name);
+      const targetPath = path.join(targetDir, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error(`Refusing to install symbolic link from source: ${source}`);
+      }
+      if (entry.isDirectory()) {
+        const targetStat = lstatOrNull(targetPath);
+        if (targetStat) {
+          if (targetStat.isSymbolicLink()) {
+            throw new Error(`Refusing to follow symbolic link while installing ${label}: ${targetPath}`);
+          }
+          if (!targetStat.isDirectory()) {
+            if (options.force) throw new Error(`Target ${label} path is not a directory: ${targetPath}`);
+            continue;
+          }
+          preflightSourceTree(source, targetPath, label, anchor);
+        }
+      } else if (entry.isFile()) {
+        preflightSourceFile(source, targetPath);
+      }
+    }
+  }
+
+  function preflightInstall() {
+    if (!useDirectCore) {
+      assertNoSymlinkWithin(path.dirname(instructionFile), instructionFile, "instruction file");
+      const instructionStat = lstatOrNull(instructionFile);
+      if (instructionStat?.isSymbolicLink()) {
+        throw new Error(`Instruction file is a symbolic link: ${instructionFile}`);
+      }
+      if (instructionStat?.isDirectory()) {
+        throw new Error(`Instruction file is a directory: ${instructionFile}`);
+      }
+    }
+    for (const sourceTree of [
+      path.join(payloadRoot, "memory"),
+      path.join(payloadRoot, "bootstrap"),
+      path.join(payloadRoot, "scripts"),
+      licensesRoot,
+    ]) {
+      assertNoSymlinksInSource(sourceTree);
+    }
+    for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
+      if (entry.isDirectory()) assertNoSymlinksInSource(path.join(skillsRoot, entry.name));
+    }
+    preflightSourceFile(null, path.join(coreHome, "AGENTS.md"));
+    for (const [sourceDir, targetDir, label] of [
+      [path.join(payloadRoot, "memory"), path.join(coreHome, "memory"), "core payload"],
+      [path.join(payloadRoot, "bootstrap"), path.join(coreHome, "bootstrap"), "core payload"],
+      [path.join(payloadRoot, "scripts"), path.join(coreHome, "scripts"), "core payload"],
+      [licensesRoot, path.join(coreHome, "memory", "licenses"), "licenses"],
+    ]) {
+      preflightSourceTree(sourceDir, targetDir, label, coreHome);
+    }
+    preflightSourceFile(null, path.join(coreHome, "memory", "licenses", "NCBPOWER-AI-SKILLS-MIT.txt"));
+    assertNoSymlinkWithin(coreHome, backupRoot, "backup directory");
+    const backupStat = lstatOrNull(backupRoot);
+    if (backupStat && !backupStat.isDirectory()) {
+      throw new Error(`Backup path is not a directory: ${backupRoot}`);
+    }
+    for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
+      const source = path.join(skillsRoot, entry.name);
+      const targetPath = path.join(skillsDir, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error(`Refusing to install symbolic link from source: ${source}`);
+      }
+      if (entry.isDirectory()) {
+        const targetStat = lstatOrNull(targetPath);
+        if (targetStat?.isSymbolicLink()) {
+          if (options.force) {
+            throw new Error(`Refusing to replace symbolic link skill directory: ${targetPath}`);
+          }
+          continue;
+        }
+        if (targetStat && !targetStat.isDirectory() && options.force) {
+          throw new Error(`Refusing to replace a non-directory with skill directory: ${targetPath}`);
+        }
+        assertNoSymlinkWithin(skillsDir, targetPath, "skill directory");
+      } else if (entry.isFile()) {
+        preflightSourceFile(source, targetPath);
+      }
+    }
+  }
+
+  preflightInstall();
+
   const instructionPlan = useDirectCore
     ? null
     : planInstructionWrite(
@@ -295,9 +511,7 @@ function main() {
         options.force,
       );
 
-  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const backupRoot = path.join(coreHome, ".ncbpower-backups", timestamp);
-  const stats = { copied: 0, overwritten: 0, skipped: 0 };
+  const stats = { copied: 0, overwritten: 0, skipped: 0, protected: 0 };
   const changed = [];
   let payloadBackups = 0;
 
@@ -320,8 +534,9 @@ function main() {
     }
     const destination = path.join(backupRoot, relative);
     if (!options.dryRun) {
+      assertNoSymlinkWithin(coreHome, destination, "backup");
       fs.mkdirSync(path.dirname(destination), { recursive: true });
-      fs.cpSync(targetPath, destination, { recursive: true, force: true });
+      fs.cpSync(targetPath, destination, { recursive: true, force: true, dereference: false });
     }
     payloadBackups += 1;
     return destination;
@@ -335,7 +550,7 @@ function main() {
       suffix += 1;
     }
     if (!options.dryRun) {
-      fs.copyFileSync(instructionFile, destination);
+      copyFileAtomic(instructionFile, destination);
     }
     return destination;
   }
@@ -349,15 +564,26 @@ function main() {
   }
 
   function installFile(source, targetPath, { renderTokens = false } = {}) {
-    const exists = fs.existsSync(targetPath);
-    if (exists && !options.force) {
+    const targetStat = lstatOrNull(targetPath);
+    if (targetStat && !options.force) {
       stats.skipped += 1;
       record("skip", targetPath);
       return;
     }
+    if (targetStat && protectedPayloadTargets.has(path.resolve(targetPath))) {
+      stats.protected += 1;
+      record("protect", targetPath);
+      return;
+    }
+    if (targetStat?.isSymbolicLink()) {
+      throw new Error(`Refusing to replace symbolic link: ${targetPath}`);
+    }
+    if (targetStat?.isDirectory()) {
+      throw new Error(`Refusing to replace a directory with a file: ${targetPath}`);
+    }
 
     let backupPath = null;
-    if (exists) {
+    if (targetStat) {
       backupPath = backupPayload(targetPath);
       stats.overwritten += 1;
       record("overwrite", targetPath, backupPath);
@@ -367,25 +593,39 @@ function main() {
     }
 
     if (options.dryRun) return;
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    if (exists) removeIfNeeded(targetPath);
     if (renderTokens) {
-      fs.writeFileSync(targetPath, render(fs.readFileSync(source, "utf8")), "utf8");
+      writeFileAtomic(targetPath, render(fs.readFileSync(source, "utf8")));
     } else {
-      fs.copyFileSync(source, targetPath);
+      copyFileAtomic(source, targetPath);
     }
   }
 
   function installTree(sourceDir, targetDir, { renderTokens = false } = {}) {
-    if (!fs.existsSync(targetDir)) {
-      if (!options.dryRun) fs.mkdirSync(targetDir, { recursive: true });
+    const targetDirStat = lstatOrNull(targetDir);
+    if (targetDirStat?.isSymbolicLink()) {
+      throw new Error(`Refusing to follow symbolic link while installing: ${targetDir}`);
     }
+    if (targetDirStat && !targetDirStat.isDirectory()) {
+      throw new Error(`Target is not a directory: ${targetDir}`);
+    }
+    if (!targetDirStat && !options.dryRun) fs.mkdirSync(targetDir, { recursive: true });
     for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
       const source = path.join(sourceDir, entry.name);
       const targetPath = path.join(targetDir, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error(`Refusing to install symbolic link from source: ${source}`);
+      }
       if (entry.isDirectory()) {
-        if (fs.existsSync(targetPath) && !fs.statSync(targetPath).isDirectory()) {
-          installFile(source, targetPath, { renderTokens });
+        const targetStat = lstatOrNull(targetPath);
+        if (targetStat?.isSymbolicLink()) {
+          throw new Error(`Refusing to follow symbolic link while installing: ${targetPath}`);
+        }
+        if (targetStat && !targetStat.isDirectory()) {
+          if (options.force) {
+            throw new Error(`Target is not a directory: ${targetPath}`);
+          }
+          stats.skipped += 1;
+          record("skip", targetPath);
           continue;
         }
         installTree(source, targetPath, { renderTokens });
@@ -396,19 +636,28 @@ function main() {
   }
 
   function installSkills() {
-    if (!fs.existsSync(skillsDir) && !options.dryRun) fs.mkdirSync(skillsDir, { recursive: true });
+    if (!lstatOrNull(skillsDir) && !options.dryRun) fs.mkdirSync(skillsDir, { recursive: true });
     for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
       const source = path.join(skillsRoot, entry.name);
       const targetPath = path.join(skillsDir, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error(`Refusing to install symbolic link from source: ${source}`);
+      }
       if (entry.isDirectory()) {
-        const exists = fs.existsSync(targetPath);
-        if (exists && !options.force) {
+        const targetStat = lstatOrNull(targetPath);
+        if (targetStat && !options.force) {
           stats.skipped += 1;
           record("skip", targetPath);
           continue;
         }
+        if (targetStat?.isSymbolicLink()) {
+          throw new Error(`Refusing to replace symbolic link skill directory: ${targetPath}`);
+        }
+        if (targetStat && !targetStat.isDirectory()) {
+          throw new Error(`Refusing to replace a non-directory with skill directory: ${targetPath}`);
+        }
         let backupPath = null;
-        if (exists) {
+        if (targetStat) {
           backupPath = backupPayload(targetPath);
           stats.overwritten += 1;
           record("overwrite", targetPath, backupPath);
@@ -417,8 +666,8 @@ function main() {
           record("copy", targetPath);
         }
         if (!options.dryRun) {
-          if (exists) removeIfNeeded(targetPath);
-          fs.cpSync(source, targetPath, { recursive: true, force: true });
+          if (targetStat) removeIfNeeded(targetPath);
+          fs.cpSync(source, targetPath, { recursive: true, force: true, dereference: false });
         }
       } else if (entry.isFile()) {
         installFile(source, targetPath);
@@ -463,8 +712,7 @@ function main() {
         record("update-instruction", instructionFile, instructionBackup);
       }
       if (!options.dryRun) {
-        fs.mkdirSync(path.dirname(instructionFile), { recursive: true });
-        fs.writeFileSync(instructionFile, instructionPlan.content, "utf8");
+        writeFileAtomic(instructionFile, instructionPlan.content);
       }
     }
   }
@@ -482,7 +730,7 @@ function main() {
     console.log(`${item.action.toUpperCase()} ${item.path}${suffix}`);
   }
   console.log("");
-  console.log(`Summary: copied=${stats.copied}, overwritten=${stats.overwritten}, skipped=${stats.skipped}`);
+  console.log(`Summary: copied=${stats.copied}, overwritten=${stats.overwritten}, skipped=${stats.skipped}, protected=${stats.protected}`);
   if (!useDirectCore) {
     if (instructionPlan.action === "skip") {
       console.log("Existing NCBPOWER instruction block was left unchanged. Use --force to refresh it.");
@@ -493,6 +741,9 @@ function main() {
     } else if (instructionPlan.action === "update") {
       console.log("NCBPOWER instruction block was refreshed; other content was preserved.");
     }
+  }
+  if (stats.protected > 0) {
+    console.log("Protected user data was left in place (memory/PREFERENCES.md, memory/PROJECTS.md).");
   }
   if (stats.overwritten > 0 || stats.skipped > 0) {
     console.log(useDirectCore

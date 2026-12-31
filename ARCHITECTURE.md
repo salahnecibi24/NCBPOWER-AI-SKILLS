@@ -149,8 +149,9 @@ Project memory is not copied into global memory. Administrative records are upda
 - Profiles: `dsh`, `claude-code`, `codex`, and `generic`.
 - Default DSH target: `DSH_HOME` or `~/.dsh`.
 - Default other core: `~/.ncbpower`.
-- Default behavior: safe merge. Existing payload files, skill directories, and managed instruction blocks are skipped.
-- `--force`: backs up payload targets under `<core-home>/.ncbpower-backups/<timestamp>/`, backs up the native instruction file next to itself, and replaces or refreshes the existing targets.
+- Default behavior: safe merge. Existing payload files, skill directories, and managed instruction blocks are skipped. `memory/PREFERENCES.md` and `memory/PROJECTS.md` are protected user data and are never replaced.
+- `--force`: backs up payload targets under `<core-home>/.ncbpower-backups/<timestamp>/`, backs up the native instruction file next to itself, and replaces or refreshes the existing targets except the protected memory files.
+- Core payload files and instruction files are written atomically; target paths below the core, skill, and instruction roots are checked for symbolic links before any write starts. Whole skill-directory replacement is still a remove-and-copy operation and will be addressed with transactions in Phase 5.
 - `--dry-run`: prints what would happen without writing.
 - `--dsh-home`: selects a non-default DSH home.
 - `--instructions-file` and `--skills-dir`: select native paths explicitly; both are required for `generic`.
@@ -175,6 +176,8 @@ That route bypasses the installer, the core, the project bootstrap, the memory f
 - default DSH installation and file/token checks;
 - safe merge and skip behavior;
 - force-mode backups and replacement;
+- protected user memory under force;
+- refusal of linked core and instruction-file targets;
 - the installed bootstrap and its generated project files;
 - the Claude Code profile and its managed instruction block, including append, skip, and force-refresh;
 - the Codex profile paths;
